@@ -181,6 +181,34 @@
       ]
     },
     {
+      "id": "AgentsDeep",
+      "default": false,
+      "module": "agents",
+      "name": "Agents (deep): dynamic agent risk, agent permission blast radius (OAuth/app roles), custom security attribute evaluation for Conditional Access filters, and agent sign-in activity (inactive agents)",
+      "permissions": [
+        {
+          "resource": "graph",
+          "value": "IdentityRiskyUser.Read.All",
+          "why": "Entra ID Protection risky agents (identityProtection/riskyAgents)"
+        },
+        {
+          "resource": "graph",
+          "value": "Application.Read.All",
+          "why": "App role assignments and delegated OAuth grants of agent identities (permission blast radius)"
+        },
+        {
+          "resource": "graph",
+          "value": "CustomSecAttributeAssignment.Read.All",
+          "why": "Resolve custom security attributes on agent identities to evaluate Conditional Access attribute filters"
+        },
+        {
+          "resource": "graph",
+          "value": "AuditLog.Read.All",
+          "why": "Sign-in logs of agent identities and agent users to detect inactive enabled agents"
+        }
+      ]
+    },
+    {
       "id": "Access",
       "default": false,
       "module": "access",

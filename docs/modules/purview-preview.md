@@ -17,7 +17,7 @@ On an existing installation, run `./setup/Update-Gapsio.ps1` with the same `-Fea
 | Licences | `subscribedSkus` and user licence details | 15 DLP capabilities with the number of users per plan |
 | Purview roles | Entra role assignments and PIM eligibility | Holders of 8 Purview-related roles, active and eligible |
 | Sensitivity labels | Graph `dataSecurityAndGovernance`, falling back to `informationProtection` | Label inventory |
-| Devices and activity | 12 Advanced Hunting probes (`DeviceInfo`, `CloudAppEvents`, `AlertInfo`, `DeviceFileEvents`) | Endpoint DLP readiness, DLP matches, alerts and file activity |
+| Devices and activity | 13 Advanced Hunting probes (`DeviceInfo`, `CloudAppEvents`, `AlertInfo`, `DeviceFileEvents`), incl. AI/Copilot DLP signals and cross-check against devices running local AI agents | Endpoint DLP readiness, DLP matches, AI/agent DLP events, alerts, file activity and combined local-agent DLP gaps |
 
 - The timer `CollectPurviewPreview` runs every 6 hours.
 - Results go to `state/purview-preview-latest.json`.

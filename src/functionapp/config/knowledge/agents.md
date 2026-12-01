@@ -63,12 +63,39 @@ Rated **separately for the agent identity and the agent user**, because a policy
 Gapsio accounts for the fact that **"All users" does not include agent users**; they must be targeted via
 "All agent users" or individually.
 
+## Deep agent insights (`AgentsDeep`)
+
+Optional feature `AgentsDeep` (off by default, read-only permissions) enriches cloud agents and Entra-backed local
+agents without changing the default `Agents` permission set:
+
+- **Dynamic agent risk** (`identityProtection/riskyAgents`, `IdentityRiskyUser.Read.All`): flags agents at medium or
+  high risk, and raises a Critical/High finding when no enabled Conditional Access policy enforces controls for that
+  risk level.
+- **Permission blast radius** (`appRoleAssignments` & `oauth2PermissionGrants`, `Application.Read.All`): lists
+  application and delegated permissions granted to agent identities and flags high-risk write/admin scopes (High when
+  combined with missing Conditional Access or zero guardrails).
+- **Custom security attribute evaluation** (`CustomSecAttributeAssignment.Read.All`): resolves `customSecurityAttributes`
+  on `agentIdentity` and evaluates `agentIdServicePrincipalFilter` rules (`-eq`, `-ne`, `-in`, `-notin`, `-startsWith`,
+  `-contains`, `-and`/`-or`) so agents move from *Unclear* to *Protected*, *Excluded* or *Not covered*.
+- **Agent sign-in activity** (`auditLogs/signIns`, `AuditLog.Read.All`, persisted in `state/agent-activity.json`):
+  flags enabled agent identities inactive for more than `GAPSIO_AGENT_INACTIVE_DAYS` days (default 60).
+
+## MCP & Tools
+
+The *Agents › MCP & Tools* tab aggregates every MCP server reported across cloud and local agents into one governance
+view: kind (`local` / `remote`), command or endpoint, how many agents and devices use it, and risk flags (unpinned
+`npx`/`uvx` package, external endpoint, unencrypted `http://`). Remote MCP servers over plain HTTP raise a High
+finding.
+
 ## Local agents
 
 AI agents running on endpoints (coding assistants, IDE extensions …) from Defender AgentsInfo: vendor, device, user,
 **auto-approve**, trusted and related processes and **local MCP servers** – including unpinned `npx`/`uvx` packages.
+When a local agent also receives a Microsoft Entra Agent ID (Ignite 2026: e.g. GitHub Copilot CLI, Claude Code),
+Gapsio matches it to both its endpoint device and its Entra identity (with Conditional Access evaluation). Supported
+local agents without an Entra Agent ID are flagged in tenants that already use Entra Agent ID.
 Each local agent is combined with the device's protection state (tamper protection, local exclusions, ASR below the
-minimum, passive mode).
+minimum, passive mode, AI network inspection and Microsoft Execution Containers (MXC) policy status when configured).
 
 ### Runtime protection for local agents
 

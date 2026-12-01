@@ -173,6 +173,21 @@
     'g.runtime': ['Runtime protection', 'Laufzeitschutz'], 'g.onlyNoRuntime': ['Only without runtime protection', 'Nur ohne Laufzeitschutz'],
     'g.runtime.i': ['Defender runtime protection for AI agents as set by the policies that reach the device (Windows). A value set locally on the device is not visible.', 'Defender-Laufzeitschutz für KI-Agents laut den Richtlinien, die das Gerät erreichen (Windows). Ein lokal am Gerät gesetzter Wert ist nicht sichtbar.'],
     'rp.Block': ['Block', 'Block'], 'rp.Audit': ['Audit only', 'Nur Audit'], 'rp.Off': ['Off', 'Aus'], 'rp.NotConfigured': ['Not configured', 'Nicht konfiguriert'], 'rp.Conflict': ['Policy conflict', 'Richtlinienkonflikt'],
+    'g.tab.mcp': ['MCP & Tools (%s)', 'MCP & Tools (%s)'],
+    'g.mcp.lede': ['Aggregated view of all MCP servers across cloud and local agents: where each server is used, whether it runs unpinned from a public registry or uses unencrypted HTTP.', 'Gesamtsicht aller MCP-Server über Cloud- und lokale Agents: wo welcher Server genutzt wird, ob Pakete ohne feste Version geladen werden oder unverschlüsseltes HTTP verwendet wird.'],
+    'g.mcp.kind': ['Kind', 'Typ'], 'g.mcp.endpoint': ['Command / Endpoint', 'Befehl / Endpoint'], 'g.mcp.flags': ['Flags', 'Hinweise'],
+    'g.mcp.agents': ['Agents', 'Agents'], 'g.mcp.devices': ['Devices', 'Geräte'], 'g.mcp.unencrypted': ['Unencrypted HTTP', 'Unverschlüsseltes HTTP'],
+    'g.mcp.onlyRisky': ['Only unencrypted or unpinned', 'Nur unverschlüsselt oder ungepinnt'],
+    'g.mcp.none': ['No MCP servers reported by cloud or local agents.', 'Keine MCP-Server von Cloud- oder lokalen Agents gemeldet.'],
+    'g.risk': ['Dynamic risk', 'Dynamisches Risiko'], 'g.highRiskPerms': ['High-risk permissions', 'Kritische Berechtigungen'],
+    'g.grantedPerms': ['Granted permissions', 'Gewährte Berechtigungen'], 'g.lastActive': ['Last sign-in', 'Letzte Anmeldung'],
+    'g.inactiveDays': ['%s days inactive', '%s Tage inaktiv'], 'g.platCat': ['Ecosystem', 'Ökosystem'],
+    'g.platCat.Microsoft': ['Microsoft', 'Microsoft'], 'g.platCat.ThirdParty': ['Third-party', 'Drittanbieter'],
+    'g.netInsp': ['AI network inspection', 'KI-Netzwerkinspektion'], 'g.mxc': ['Execution container (MXC)', 'Execution Container (MXC)'],
+    'g.mxc.Configured': ['Configured', 'Konfiguriert'], 'g.mxc.NotConfigured': ['Not configured', 'Nicht konfiguriert'], 'g.mxc.NotSupported': ['Windows only', 'Nur Windows'],
+    'g.entraLocal': ['Entra Agent ID', 'Entra Agent ID'],
+    'cat.AgentRisk': ['Agent risk', 'Agent-Risiko'], 'cat.AgentPermissions': ['Agent permissions', 'Agent-Rechte'], 'cat.McpServer': ['MCP server', 'MCP-Server'],
+    'coll.mcpServers': ['MCP server', 'MCP-Server'],
     'rp.NotSupported': ['Windows only', 'Nur Windows'], 'rp.Unknown': ['Unknown value', 'Unbekannter Wert'],
     'dv.aiAgent': ['AI agent runtime protection (policy)', 'KI-Agent-Laufzeitschutz (Richtlinie)'],
     'g.vendor': ['Vendor', 'Hersteller'], 'g.device': ['Device', 'Gerät'], 'g.user': ['User', 'Benutzer'], 'g.autoApprove': ['Auto-approve', 'Auto-Approve'], 'g.mcp': ['MCP servers', 'MCP-Server'],
@@ -208,6 +223,7 @@
     'coll.policyConflicts': ['Policy conflict', 'Policy-Konflikt'], 'coll.detectionRules': ['Detection rule', 'Detection-Regel'],
     'posture.rerun': ['This view needs a newer endpoint run – start one with “Collect now”.', 'Diese Ansicht braucht einen neueren Endpoint-Lauf – mit „Jetzt erfassen“ starten.'],
     'pcf.lede': ['Settings that reach the same devices from two or more Intune policies with different values. Intune treats all policy types as equal: a setting in conflict may not be applied at all, and a conflicting ASR rule is left out of the merged rule set. Microsoft shows this per device – here it is the whole fleet.', 'Einstellungen, die dieselben Geräte aus zwei oder mehr Intune-Richtlinien mit unterschiedlichen Werten erreichen. Intune behandelt alle Richtlinientypen gleichrangig: Eine Einstellung im Konflikt wird möglicherweise gar nicht angewendet, und eine ASR-Regel im Konflikt fehlt im zusammengeführten Regelsatz. Microsoft zeigt das pro Gerät – hier ist es die ganze Flotte.'],
+    'pcf.filtered': ['Assignment filter active', 'Zuweisungsfilter aktiv'], 'pcf.filters': ['Assignment filters', 'Zuweisungsfilter'],
     'pcf.fact.settings': ['settings in conflict', 'Einstellungen im Konflikt'], 'pcf.fact.asr': ['of them ASR rules', 'davon ASR-Regeln'], 'pcf.fact.devices': ['devices in the largest conflict', 'Geräte im größten Konflikt'],
     'pcf.onlyAsr': ['ASR rules only', 'Nur ASR-Regeln'], 'pcf.values': ['Values and policies', 'Werte und Richtlinien'], 'pcf.devices': ['Devices', 'Geräte'], 'pcf.byAssignment': ['shared assignment', 'gemeinsame Zuweisung'],
     'pcf.effect': ['Effect', 'Wirkung'], 'pcf.effect.asr': ['The conflicting rule is not added to the merged ASR rule set of these devices – it may not be active at all.', 'Die Regel im Konflikt wird nicht in den zusammengeführten ASR-Regelsatz dieser Geräte übernommen – sie ist möglicherweise gar nicht aktiv.'],
@@ -2152,11 +2168,39 @@
       const all = arr(ag.agents);
       const cloud = all.filter(a => a.agentType !== 'Local');
       const local = all.filter(a => a.agentType === 'Local');
+      const mcps = arr(ag.mcpServers);
       const active = params.get('tab') || 'cloud';
-      main.append(tabs('agents', [['cloud', t('g.tab.cloud', cloud.length)], ['local', t('g.tab.local', local.length)]], active));
+      main.append(tabs('agents', [['cloud', t('g.tab.cloud', cloud.length)], ['local', t('g.tab.local', local.length)], ['mcp', t('g.tab.mcp', mcps.length)]], active));
       const mono = (v) => v ? h('span', { class: 'mono small' }, v) : h('span', { class: 'muted' }, '–');
 
-      if (active === 'local') {
+      if (active === 'mcp') {
+        main.append(h('p', { class: 'muted small' }, t('g.mcp.lede')));
+        const mcpFlags = (m) => {
+          const out = [];
+          if (m.unencrypted) out.push(t('g.mcp.unencrypted'));
+          if (m.unpinned) out.push(t('g.unpinned'));
+          if (m.external) out.push(t('g.external'));
+          return out;
+        };
+        main.append(dataTable({
+          name: 'mcp-servers', rows: mcps, sort: (a, b) => (b.unencrypted === true) - (a.unencrypted === true) || (b.unpinned === true) - (a.unpinned === true) || (b.agentCount || 0) - (a.agentCount || 0),
+          search: m => `${m.name || ''} ${m.command || ''} ${m.endpoint || ''} ${arr(m.agents).join(' ')} ${arr(m.devices).join(' ')}`,
+          filters: [
+            { label: t('g.mcp.kind'), options: [...new Set(mcps.map(m => m.kind).filter(Boolean))].sort(), test: (m, v) => m.kind === v },
+            { type: 'check', label: t('g.mcp.onlyRisky'), test: m => m.unencrypted === true || m.unpinned === true }],
+          columns: [
+            { title: t('g.mcp'), text: m => m.name || '–' },
+            { title: t('g.mcp.kind'), text: m => m.kind || '–' },
+            { title: t('g.mcp.endpoint'), cell: m => mono(m.endpoint || m.command), text: m => m.endpoint || m.command || '–' },
+            { title: t('g.mcp.flags'), cell: m => { const fl = mcpFlags(m); return fl.length ? h('span', { class: m.unencrypted ? 'state bad' : 'state warn' }, fl.join(', ')) : h('span', { class: 'muted' }, '–'); }, text: m => mcpFlags(m).join(', ') },
+            { title: t('g.mcp.agents'), text: m => num(m.agentCount || 0) },
+            { title: t('g.mcp.devices'), text: m => num(m.deviceCount || 0) }],
+          detail: m => dl([
+            [t('g.mcp.agents'), arr(m.agents).length ? list(m.agents) : null],
+            [t('g.mcp.devices'), arr(m.devices).length ? list(m.devices) : null]]),
+          empty: t('g.mcp.none')
+        }));
+      } else if (active === 'local') {
         main.append(h('p', { class: 'muted small' }, t('g.local.lede')));
         // Defender runtime protection for AI agents on the agent's device (configured by policy; empty = not evaluated yet)
         const runtimeCell = (v) => !v ? h('span', { class: 'muted' }, '–')
@@ -2185,6 +2229,10 @@
             { title: t('g.runtime'), cell: a => runtimeCell(a.device && a.device.runtimeProtection), text: a => (a.device && a.device.runtimeProtection) ? code('rp', a.device.runtimeProtection) : '–' },
             { title: t('g.deviceState'), cell: a => { const b = devState(a); return b.length ? h('span', { class: 'state bad' }, b.join(', ')) : (a.device && a.device.tamper ? h('span', { class: 'state good' }, t('g.deviceOk')) : h('span', { class: 'muted' }, '–')); }, text: a => devState(a).join(', ') }],
           detail: a => dl([[t('g.process'), a.process ? h('span', { class: 'mono' }, a.process) : null], [t('g.trusted'), a.trustedProcess === null || a.trustedProcess === undefined ? null : (a.trustedProcess ? t('yes') : t('no'))],
+            [t('g.entraLocal'), a.agentId ? h('span', { class: 'mono small' }, a.agentId) : null],
+            [t('g.caAgent'), a.agentId && a.caIdentity ? caCell(a.caIdentity) : null],
+            [t('g.netInsp'), a.device && a.device.networkInspection ? code('rp', a.device.networkInspection) : null],
+            [t('g.mxc'), a.device && a.device.mxcContainment ? t(`g.mxc.${a.device.mxcContainment}`) : null],
             [t('g.version'), a.version], [t('g.devGroup'), a.device && a.device.group], [t('g.avMode'), a.device && a.device.avMode ? code('mode', a.device.avMode) : null],
             [t('g.asrBelow'), a.device && a.device.asrBelowMinimum !== null && a.device.asrBelowMinimum !== undefined ? String(a.device.asrBelowMinimum) : null],
             [t('g.mcpList'), arr(a.mcpServers).length ? list(arr(a.mcpServers).map(m => `${m.name}${m.command ? ` – ${m.command}` : ''}${m.endpoint ? ` – ${m.endpoint}` : ''}${m.unpinned ? ` (${t('g.unpinned')})` : ''}`)) : t('none')],
@@ -2196,11 +2244,12 @@
           name: 'cloud-agents', rows: cloud, sort: (a, b) => (caClass(b.caIdentity && b.caIdentity.status) === 'bad') - (caClass(a.caIdentity && a.caIdentity.status) === 'bad') || String(a.name).localeCompare(String(b.name)),
           search: r => `${r.name} ${r.platform} ${r.blueprintAppId || ''} ${r.agentId || ''} ${r.agentUserId || ''} ${r.agentUserUpn || ''} ${r.blueprintName || ''}`,
           filters: [
+            { label: t('g.platCat'), options: [...new Set(cloud.map(r => r.platformCategory).filter(Boolean))].sort(), optionLabel: c => L[`g.platCat.${c}`] ? t(`g.platCat.${c}`) : c, test: (r, v) => r.platformCategory === v },
             { label: t('d.platform'), options: [...new Set(cloud.map(r => r.platform).filter(Boolean))].sort(), test: (r, v) => r.platform === v },
             { label: t('g.caAgent'), options: [...new Set(cloud.map(r => r.caIdentity && r.caIdentity.status).filter(Boolean))].sort(), optionLabel: s => code('ca', s), test: (r, v) => r.caIdentity && r.caIdentity.status === v },
             { type: 'check', label: t('g.onlyOpen'), test: r => caClass(r.caIdentity && r.caIdentity.status) === 'bad' || (r.caUser && caClass(r.caUser.status) === 'bad') }],
           columns: [
-            { title: t('g.agent'), cell: r => h('span', null, r.name || '–', h('br'), h('span', { class: 'muted small' }, `${r.platform || ''}${r.agentEnabled === false ? ` · ${t('g.disabled')}` : ''}`)), text: r => r.name },
+            { title: t('g.agent'), cell: r => h('span', null, r.name || '–', h('br'), h('span', { class: 'muted small' }, `${r.platform || ''}${r.agentEnabled === false ? ` · ${t('g.disabled')}` : ''}${r.riskLevel && ['high', 'medium'].includes(r.riskLevel) ? ` · ${t('g.risk')}: ${r.riskLevel}` : ''}`)), text: r => r.name },
             { title: t('g.bpId'), cell: r => mono(r.blueprintAppId), text: r => r.blueprintAppId },
             { title: t('g.agentId'), cell: r => mono(r.agentId), text: r => r.agentId },
             { title: t('g.userId'), cell: r => mono(r.agentUserId), text: r => r.agentUserId },
@@ -2216,6 +2265,9 @@
             [t('g.guardrails'), r.guardrails === null || r.guardrails === undefined ? null : (r.guardrails === 0 ? h('span', { class: 'state warn' }, t('none')) : String(r.guardrails))],
             [t('g.tools'), r.tools === null && r.dataSources === null ? null : `${r.tools ?? '–'} / ${r.dataSources ?? '–'}`],
             [t('g.permissions'), r.permissions ?? null], [t('g.sharedWith'), r.sharedWith ?? null],
+            [t('g.risk'), r.riskLevel ? h('span', { class: r.riskLevel === 'high' ? 'state bad' : r.riskLevel === 'medium' ? 'state warn' : 'muted' }, `${r.riskLevel}${r.riskState ? ` (${r.riskState})` : ''}`) : null],
+            [t('g.highRiskPerms'), arr(r.highRiskPermissions).length ? h('span', { class: 'state warn' }, arr(r.highRiskPermissions).join(', ')) : null],
+            [t('g.lastActive'), r.lastActive ? `${fmtDate(r.lastActive)}${r.inactiveDays !== null && r.inactiveDays !== undefined ? ` (${t('g.inactiveDays', r.inactiveDays)})` : ''}` : null],
             [t('g.endpoints'), arr(r.endpoints).length ? list(arr(r.endpoints).map(e => `${e.url || '?'}${e.transport ? ` – ${e.transport}` : ''}${e.external ? ` (${t('g.external')})` : ''}`)) : null],
             [t('g.mcpList'), arr(r.mcpServers).length ? list(arr(r.mcpServers).map(m => `${m.name || '?'}${m.kind ? ` – ${m.kind}` : ''}${m.endpoint && m.endpoint !== m.name ? ` – ${m.endpoint}` : ''}`)) : null],
             [t('g.connected'), arr(r.connectedAgents).length ? list(r.connectedAgents) : null], [t('g.channels'), arr(r.channels).length ? arr(r.channels).join(', ') : null],
@@ -2257,7 +2309,7 @@
         empty: t('c.none')
       }));
       const weak = (ca) => ca && !['Protected', 'NoAgentId', 'UserContext'].includes(ca.status);
-      const open = arr(ag.agents).filter(a => a.agentType !== 'Local' && ((a.agentId && weak(a.caIdentity)) || (a.agentUserId && weak(a.caUser))));
+      const open = arr(ag.agents).filter(a => (a.agentId && weak(a.caIdentity)) || (a.agentUserId && weak(a.caUser)));
       main.append(h('h2', null, t('c.weak')), h('p', { class: 'muted small' }, t('c.weak.lede')), dataTable({
         name: 'agents-unprotected', rows: open, search: r => `${r.name} ${r.agentId || ''} ${r.agentUserUpn || ''}`,
         columns: [
@@ -2671,12 +2723,13 @@
           { label: t('x.platform'), options: [...new Set(rows.map(r => r.platform))].sort(), test: (r, v) => r.platform === v },
           { type: 'check', label: t('pcf.onlyAsr'), test: r => r.isAsrRule === true }],
         columns: [
-          { title: t('x.setting'), cell: r => h('span', null, r.setting, h('br'), h('span', { class: 'muted small mono' }, r.definitionId)), text: r => r.setting },
+          { title: t('x.setting'), cell: r => h('span', null, r.setting, r.filtered ? [' ', h('span', { class: 'tag warn' }, t('pcf.filtered'))] : null, h('br'), h('span', { class: 'muted small mono' }, r.definitionId)), text: r => r.setting },
           { title: t('x.platform'), text: r => r.platform },
           { title: t('pcf.values'), cell: r => h('ul', { class: 'plain small' }, arr(r.values).map(v => h('li', null, h('b', null, String(v.value)), ' – ', arr(v.policies).map(p => p.name).join(', ')))), text: r => arr(r.values).map(v => `${v.value}: ${arr(v.policies).map(p => p.name).join(', ')}`).join(' | ') },
           { title: t('pcf.devices'), cell: r => noDev(r) ? h('span', { class: 'muted small' }, t('pcf.byAssignment')) : h('span', { title: arr(r.deviceNames).join(', ') }, num(r.devices)), text: r => noDev(r) ? t('pcf.byAssignment') : String(r.devices) }],
         detail: r => h('div', null, dl([
           [t('pcf.effect'), r.isAsrRule ? t('pcf.effect.asr') : t('pcf.effect.setting')],
+          [t('pcf.filters'), arr(r.filters).length ? list(arr(r.filters).map(f => `${f.policyName}: ${f.mode} ${f.name}`)) : null],
           [t('pcf.policies'), h('ul', null, arr(r.values).flatMap(v => arr(v.policies).map(p => h('li', null, `${p.name}: ${v.value} (${arr(p.assignments).map(assignText).join(', ')})`))))],
           [t('f.device'), arr(r.deviceNames).length ? arr(r.deviceNames).join(', ') + (r.devices > arr(r.deviceNames).length ? ' …' : '') : null]])),
         empty: t('pcf.none')

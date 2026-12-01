@@ -32,6 +32,8 @@ function New-GapsioDevice {
         sensorHealth = $null; exposure = $null; joinType = $null; lastUser = $null; intuneDeviceId = $null; managedBy = $null
         inventoryAt = $null; localMergeDisabled = $null
         aiAgentProtection = $null   # runtime protection for local AI agents as configured by policy (Posture.ps1); $null = not evaluated
+        aiAgentNetworkInspection = $null   # network inspection for local AI agents (AiAgentNetworkInspection)
+        mxcContainment = $null   # Microsoft Execution Containers (MXC) containment policy (preview)
         avMode = $null; avModeText = 'Unknown'; signatureUpToDate = $null; platformUpToDate = $null; engineUpToDate = $null
         avSignatureVersion = $null; avEngineVersion = $null; avPlatformVersion = $null; avSignatureTime = $null; agentVersion = $null
         checks = [ordered]@{}; networkProtectionSource = $null; localExclusions = 0; localExclusionsHighRisk = 0; policyExclusions = $null; policyExclusionPolicyIds = @(); exclusionAlerts = 0; asr = $null; asrBelowMinimum = $null; asrBlocked = $null
@@ -152,22 +154,50 @@ function Get-GapsioResponseFindings {
 #endregion
 
 #region Policies (Intune / security settings management)
+function Get-GapsioAssignmentFilters {
+    # Intune assignment filters (id -> @{ id; name; platform; rule }). Uses DeviceManagementConfiguration.Read.All (already in Core).
+    $map = @{}
+    try {
+        $rows = @(Invoke-GapsioGraph -Beta -All -Path 'deviceManagement/assignmentFilters?$select=id,displayName,platform,rule')
+        foreach ($f in $rows) {
+            if (-not $f -or -not $f.id) { continue }
+            $map[([string]$f.id).ToLowerInvariant()] = [pscustomobject]@{
+                id       = [string]$f.id
+                name     = [string](Get-GapsioProp $f 'displayName')
+                platform = [string](Get-GapsioProp $f 'platform')
+                rule     = [string](Get-GapsioProp $f 'rule')
+            }
+        }
+    }
+    catch { }   # optional enrichment – missing/unavailable endpoint degrades quietly
+    $map
+}
+
 function Get-GapsioAssignmentText {
     # Assignment texts: "All devices", "All users", "Group: <name>", "Excluded: <name>" (translated in the portal)
-    param([object[]]$Assignments, [hashtable]$GroupNames)
+    # When an Intune assignment filter is attached, appends " [Filter include/exclude: <name>]" so admins see it.
+    param([object[]]$Assignments, [hashtable]$GroupNames, [hashtable]$FilterNames = @{})
     $out = foreach ($a in @($Assignments)) {
         if ($null -eq $a) { continue }
         $t = Get-GapsioProp $a 'target'
         $type = [string](Get-GapsioProp $t '@odata.type')
         $gid = [string](Get-GapsioProp $t 'groupId')
         $gname = if ($gid) { Resolve-GapsioGroupName -GroupId $gid -Cache $GroupNames } else { $null }
-        switch -Wildcard ($type) {
+        $base = switch -Wildcard ($type) {
             '*allDevicesAssignmentTarget' { 'All devices'; break }
             '*allLicensedUsersAssignmentTarget' { 'All users'; break }
             '*exclusionGroupAssignmentTarget' { "Excluded: $gname"; break }
             '*groupAssignmentTarget' { "Group: $gname"; break }
             default { $type }
         }
+        $fid = [string](Get-GapsioProp $t 'deviceAndAppManagementAssignmentFilterId')
+        $ftype = ([string](Get-GapsioProp $t 'deviceAndAppManagementAssignmentFilterType')).ToLowerInvariant()
+        if ($fid -and $ftype -in 'include', 'exclude') {
+            $fObj = if ($FilterNames) { $FilterNames[$fid.ToLowerInvariant()] } else { $null }
+            $fname = if ($fObj -and $fObj.name) { $fObj.name } else { $fid }
+            "$base [Filter $ftype`: $fname]"
+        }
+        else { $base }
     }
     @($out)
 }
@@ -328,12 +358,13 @@ function Get-GapsioEndpointPolicies {
     templates, legacy device configuration) and extracts exclusions and setting values.
     #>
     $groupNames = @{}
+    $assignmentFilters = Get-GapsioAssignmentFilters
     $targets = @{}   # policyId -> raw Intune assignments (for per-device exclusion counts)
     $exclusions = [System.Collections.Generic.List[object]]::new()
     $settingValues = [System.Collections.Generic.List[object]]::new()
     $policies = [System.Collections.Generic.List[object]]::new()
-    # Windows: Defender CSP; macOS: com.apple.managedclient.preferences_<key> (com.microsoft.wdav); Linux: linux_mdatp_*
-    $relevant = '^linux_|defender|mdatp|antivirus|exclu|attacksurfacereduction|controlledfolderaccess|tamperprotection|networkprotection|' + $script:GapsioDeviceControlSetting + '|' +
+    # Windows: Defender CSP (+ AI agent runtime/network/MXC); macOS: com.apple.managedclient.preferences_<key>; Linux: linux_mdatp_*
+    $relevant = '^linux_|defender|mdatp|antivirus|exclu|attacksurfacereduction|controlledfolderaccess|tamperprotection|networkprotection|aiagent|executioncontainer|' + $script:GapsioDeviceControlSetting + '|' +
     '^com\.apple\.managedclient\.preferences_(allowedthreats|disallowedthreatactions|enablerealtimeprotection|enforcementlevel.*|exclusions.*|passivemode|scanarchives|threattypesettings.*|automaticsamplesubmission.*|cloudblocklevel|enabled|diagnosticlevel|behaviormonitoring|ignoreexclusions)$'
 
     # 1) Settings Catalog (incl. endpoint security policies and security settings management from the Defender portal)
@@ -358,7 +389,7 @@ function Get-GapsioEndpointPolicies {
 
         $assign = Invoke-GapsioGraphSafe -Beta -All -Context "Assignments of policy '$($cp.name)'" -Path "deviceManagement/configurationPolicies('$($cp.id)')/assignments"
         $targets[[string]$cp.id] = @($assign)
-        $assignText = Get-GapsioAssignmentText -Assignments @($assign) -GroupNames $groupNames
+        $assignText = Get-GapsioAssignmentText -Assignments @($assign) -GroupNames $groupNames -FilterNames $assignmentFilters
         $tmpl = Get-GapsioProp $cp 'templateReference'
         $platform = Get-GapsioPlatformText ([string]$cp.platforms)
         $policies.Add([pscustomobject]@{
@@ -412,7 +443,7 @@ function Get-GapsioEndpointPolicies {
         if ($hits.Count -eq 0) { continue }
         $assign = Invoke-GapsioGraphSafe -Beta -All -Context "Assignments of template '$($it.displayName)'" -Path "deviceManagement/intents/$($it.id)/assignments"
         $targets[[string]$it.id] = @($assign)
-        $assignText = Get-GapsioAssignmentText -Assignments @($assign) -GroupNames $groupNames
+        $assignText = Get-GapsioAssignmentText -Assignments @($assign) -GroupNames $groupNames -FilterNames $assignmentFilters
         $policies.Add([pscustomobject]@{ id = $it.id; name = $it.displayName; kind = 'EndpointSecurityTemplate'; platforms = 'Windows'; template = $it.templateId; lastModified = [string]$it.lastModifiedDateTime; assignments = $assignText })
         foreach ($h in $hits) {
             $vals = @()
@@ -443,7 +474,7 @@ function Get-GapsioEndpointPolicies {
         if ($found.Count -eq 0) { continue }
         $assign = Invoke-GapsioGraphSafe -Beta -All -Context "Assignments of '$($dc.displayName)'" -Path "deviceManagement/deviceConfigurations/$($dc.id)/assignments"
         $targets[[string]$dc.id] = @($assign)
-        $assignText = Get-GapsioAssignmentText -Assignments @($assign) -GroupNames $groupNames
+        $assignText = Get-GapsioAssignmentText -Assignments @($assign) -GroupNames $groupNames -FilterNames $assignmentFilters
         $policies.Add([pscustomobject]@{ id = $dc.id; name = $dc.displayName; kind = 'LegacyConfiguration'; platforms = 'Windows'; template = [string]$dc.'@odata.type'; lastModified = [string]$dc.lastModifiedDateTime; assignments = $assignText })
         foreach ($f in $found) {
             $type = $legacyMap[$f[0]]
@@ -455,7 +486,7 @@ function Get-GapsioEndpointPolicies {
         }
     }
 
-    [pscustomobject]@{ Exclusions = $exclusions.ToArray(); SettingValues = $settingValues.ToArray(); Policies = $policies.ToArray(); Targets = $targets }
+    [pscustomobject]@{ Exclusions = $exclusions.ToArray(); SettingValues = $settingValues.ToArray(); Policies = $policies.ToArray(); Targets = $targets; AssignmentFilters = $assignmentFilters }
 }
 #endregion
 
@@ -3023,7 +3054,7 @@ function Invoke-GapsioEndpointCollection {
     $baselineResults = Test-GapsioBaseline -Baseline $baseline -SettingValues $pol.SettingValues -Devices $devices
     # Posture checks on top of the endpoint data (Posture.ps1); a failure in one of them must not fail the run
     $conflicts = @(); $deviceControl = $null; $disruption = $null; $detections = $null
-    try { $conflicts = @(Get-GapsioPolicyConflicts -SettingValues $pol.SettingValues -Devices $devices -Targets $pol.Targets) } catch { Add-GapsioWarning "Policy conflicts: $($_.Exception.Message)" }
+    try { $conflicts = @(Get-GapsioPolicyConflicts -SettingValues $pol.SettingValues -Devices $devices -Targets $pol.Targets -AssignmentFilters $pol.AssignmentFilters) } catch { Add-GapsioWarning "Policy conflicts: $($_.Exception.Message)" }
     try { $deviceControl = Get-GapsioDeviceControl -SettingValues $pol.SettingValues -Devices $devices -Targets $pol.Targets } catch { Add-GapsioWarning "Device control: $($_.Exception.Message)" }
     try { $disruption = Get-GapsioDisruptionReadiness -Devices $devices -Coverage $coverage } catch { Add-GapsioWarning "Attack disruption readiness: $($_.Exception.Message)" }
     try { $detections = Get-GapsioDetectionRules } catch { Add-GapsioWarning "Custom detection rules: $($_.Exception.Message)" }

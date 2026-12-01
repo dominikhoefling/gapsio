@@ -6,6 +6,19 @@ a **patch** version only fixes bugs. Update with `./setup/Update-Gapsio.ps1 -Res
 
 ## [Unreleased]
 
+### Added
+- **Agents – Ignite 2026 / Agent 365 depth** (optional feature `AgentsDeep` for deep Graph signals; base views need no new permissions):
+  - **Dynamic agent risk** (`identityProtection/riskyAgents`): flags risky agents and raises a Critical/High finding when no enabled Conditional Access policy enforces controls for that risk level.
+  - **Agent permission blast radius**: reads `appRoleAssignments` and `oauth2PermissionGrants` of agent identities and flags high-risk write/admin permissions (elevated to High when combined with missing CA or zero guardrails).
+  - **Custom security attribute evaluation**: resolves `customSecurityAttributes` on `agentIdentity` to evaluate Conditional Access `agentIdServicePrincipalFilter` rules instead of leaving them *Unclear*.
+  - **Inactive enabled agents**: tracks agent sign-in activity across runs (`state/agent-activity.json`) and flags enabled agents inactive for more than `GAPSIO_AGENT_INACTIVE_DAYS` (default 60) days.
+  - **Local agents with Entra Agent ID & 3rd-party platform classification**: matches Entra-backed local agents (e.g. GitHub Copilot CLI, Claude Code) to both their endpoint device and Conditional Access coverage, flags supported local agents without Entra Agent ID in Entra-Agent-ID tenants, and classifies cloud agents into Microsoft vs. third-party ecosystems.
+  - **Aggregated MCP & Tools view** (*Agents › MCP & Tools*): central inventory of all MCP servers across cloud and local agents with agent/device counts and a High finding for remote MCP servers using unencrypted HTTP.
+  - **AI network inspection & MXC readiness**: tracks `AiAgentNetworkInspection` and Intune Microsoft Execution Containers (MXC) policies on Windows devices alongside `AiAgentProtection`.
+- **Purview DLP for AI agents**: new Advanced Hunting probe for Copilot/AI agent DLP events and a combined finding when devices running local AI agents report no Endpoint DLP activity.
+- **Intune assignment filter awareness in policy conflicts**: reads `deviceManagement/assignmentFilters` (no new permission), eliminates false-positive conflicts between opposite include/exclude filters on the same filter ID, and flags remaining filtered conflicts in the portal and finding detail.
+- **Audit evidence mapping**: added `purviewpreview` (`purview`), `digest` (`ServiceChange`) and the new agent categories (`AgentRisk`, `AgentPermissions`, `McpServer`, `Combined`) to `control-mapping.json` for ISO/IEC 27001:2022 and NIS2 Art. 21(2).
+
 ## [0.11.1] – 2026-11-20
 
 Fixes for the change digest. No new permissions.
