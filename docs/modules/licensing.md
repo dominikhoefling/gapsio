@@ -66,6 +66,7 @@ Aggregated findings carry `deviceCount` and `deviceSample` like fleet findings a
 - A device used by one licensed and one unlicensed person counts as **licensed** (the licensed user covers it).
 - Guests and disabled accounts: disabled accounts with a plan are listed as *Account disabled*; guests are included if they hold a plan.
 - Server licences (Defender for Servers) are not visible in Graph; servers are only counted.
+- Linux: since Defender for Endpoint supports Linux desktops (GA December 2026), a Linux device counts as a **client** (user licence) when Defender reports it as a workstation, its distribution names a desktop edition, or it is enrolled in Intune (Intune manages only Linux desktops). Every other Linux device is treated as a server.
 - `DeviceLogonEvents` is not available for macOS/Linux in the same depth as Windows; Macs without Intune often end up as *no user*.
 - The 5-device allowance is a Product Terms rule, not something Microsoft enforces technically; treat the *above n devices* hint as a prompt to look, not a violation.
 

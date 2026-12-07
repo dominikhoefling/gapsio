@@ -25,6 +25,13 @@
 - **GPO-only settings** (e.g. *Turn off Microsoft Defender Antivirus*, `ThreatIdDefaultAction`) are only visible when
   they are delivered through Intune ADMX or show up as registry changes in the last 30 days.
 - **Effective settings in the Defender portal** (per device): no public API; Gapsio uses Advanced Hunting instead.
+- **Defender capabilities from late 2026 without an API** – not rated because nothing reports their state yet:
+  the *Preview features* page in the Defender portal (Gapsio rates the update channels it is scoped to instead),
+  clipboard protection against ClickFix-style paste-and-run lures, and vulnerability shielding (network protection
+  blocking exploits of known vulnerabilities before a patch is installed). Network protection itself is rated.
+  Intune's CIS benchmark auditing (preview) reports compliance in Intune; Gapsio keeps its own MDAV baseline.
+- **Intune software compliance policies** (preview) have no documented Graph schema; the related agents check
+  matches setting IDs by pattern and skips itself with a notice when the endpoint is not available.
 - **Policy conflicts** are derived from the Intune policies and their assignments, not from the conflict state Intune
   reports per device. Devices without an Entra device ID are only matched by "all devices/users" assignments.
   Opposite include/exclude Intune assignment filters on the same filter ID are excluded as non-conflicting; other

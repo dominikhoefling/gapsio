@@ -200,12 +200,17 @@ foreach ($fd in $feeds) {
         if (-not $list.Count) { $empty.Add("$($fd.name) (feed has no entries – retired or moved?)") }
         foreach ($it in $list) {
             if ($null -eq $it -or -not ($it.PSObject.Properties.Name -contains 'title')) { continue }
-            if ($fd.filter -and ([string]$it.title) -notmatch "(?i)$($fd.filter)") { continue }
-            if (([string]$it.title) -match $promo) { continue }
-            $d = $null; try { $d = [DateTime]::Parse([string]$it.pubDate, [Globalization.CultureInfo]::InvariantCulture).ToUniversalTime() } catch { }
+            # InnerText, not [string]$it.description: a CDATA field (WordPress feeds such as the Microsoft Security
+            # blog) comes back as an XmlElement and would be printed as "System.Xml.XmlElement"
+            $field = { param($n) $node = $it.SelectSingleNode($n); if ($node) { $node.InnerText } else { '' } }
+            $title = Strip (& $field 'title')
+            if ($fd.filter -and $title -notmatch "(?i)$($fd.filter)") { continue }
+            if ($title -match $promo) { continue }
+            $d = $null; try { $d = [DateTime]::Parse((& $field 'pubDate'), [Globalization.CultureInfo]::InvariantCulture).ToUniversalTime() } catch { }
             if ($d -and $d -lt $since) { continue }
-            $desc = Strip ([string]$it.description); if ($desc.Length -gt 320) { $desc = $desc.Substring(0, 317) + '…' }
-            $items.Add((New-Item2 -Source $fd.name -Topic $fd.topic -Title ([string]$it.title) -Url ([string]$it.link) -Date $(if ($d) { $d.ToString('yyyy-MM-dd') } else { '' }) -Summary $desc))
+            $desc = Strip ((& $field 'description') -replace '(?s)<p>The post .*? appeared first on .*$', '')
+            if ($desc.Length -gt 320) { $desc = $desc.Substring(0, 317) + '…' }
+            $items.Add((New-Item2 -Source $fd.name -Topic $fd.topic -Title $title -Url (& $field 'link').Trim() -Date $(if ($d) { $d.ToString('yyyy-MM-dd') } else { '' }) -Summary $desc))
         }
     } catch { Write-Warning "RSS parse failed ($($fd.name)): $($_.Exception.Message)" }
 }

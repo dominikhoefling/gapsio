@@ -124,13 +124,50 @@ check for the whole fleet.
     (network inspection for agents without their own event interface), is not rated: the Intune profile did not
     offer it in every tenant at the time of writing.
 
+## Standing privileged roles
+
+Agent identities and agent users that hold a **privileged Entra directory role permanently** (not activated just in
+time through PIM) are a finding in *AgentPermissions*: Critical for Global Administrator and Privileged Role
+Administrator, High otherwise. Privileged means Microsoft's `isPrivileged` flag on the role definition, or a known
+admin role (Security, Application, Conditional Access, Exchange, SharePoint, Intune, User, Authentication …
+Administrator). Gapsio reads `roleAssignmentScheduleInstances` (assigned vs. activated; needs Entra ID P2) and falls
+back to plain `roleAssignments` without P2, where every assignment counts as standing. Permission:
+`RoleManagement.Read.Directory` (feature `Core`, already granted). Snapshot field `agentRolesStatus`, summary
+`privilegedRoleAgents`.
+
+## Device code flow and software compliance
+
+Two tenant-wide checks run only when **local agents** exist:
+
+- **Device code flow not blocked** (Medium; Low when only report-only policies block it) – coding agents and CLI
+  tools sign in with the device code flow, and device code phishing is one of the most abused attack paths. Gapsio
+  looks for an enabled Conditional Access policy with *Authentication flows › Device code flow* and *Block*. Skipped
+  when security defaults are on or the policies could not be read.
+- **No Intune software compliance policy** (Low, Windows devices with local agents) – Intune's *software compliance*
+  policy (public preview, Ignite 2026) marks a Windows device noncompliant when restricted software is installed
+  (MSI product code or package family name). Assigned together with *require compliant device* in Conditional
+  Access, it keeps unapproved local agents away from corporate data. Read from the settings-catalog compliance
+  endpoint (beta, `DeviceManagementConfiguration.Read.All`, feature `Core`).
+
+!!! warning "Preview"
+    Microsoft has not documented the Graph schema of software compliance policies yet. Gapsio recognises them by the
+    setting IDs (*restricted / prohibited / unapproved software*) or the template name and has not confirmed the match
+    against a tenant with such a policy. When the endpoint cannot be read, the check is skipped with a notice
+    (`softwareComplianceStatus` in the snapshot).
+
+## Connected platforms
+
+The summary counts `thirdPartyAgents`: agents on platforms that Agent 365 connects from outside Microsoft
+(Salesforce Agentforce, AWS Bedrock AgentCore, Google Vertex AI, Databricks, Snowflake, Anthropic, OpenAI, Oracle,
+SAP, ServiceNow, UiPath …). These are matched before Microsoft keywords, so *Databricks on Azure* stays third-party.
+
 ## Findings
 
 Agents without Conditional Access or sponsor, orphaned agent users, unknown blueprints, cloud agents without Entra
 Agent ID, agents without guardrails (Defender reports an explicitly empty `Guardrails` value for a published, active
 agent), agent endpoints flagged as externally connected, local agents with auto-approve, unpinned MCP servers, local
-agents on weakened devices, devices with local agents and no (or audit-only) Defender runtime protection, security
-defaults enabled.
+agents on weakened devices, devices with local agents and no (or audit-only) Defender runtime protection, agents with standing privileged
+Entra roles, device code flow not blocked, no software compliance policy for local agents, security defaults enabled.
 
 !!! note "Licences"
     Entra Agent ID and Agent 365 require the corresponding licences. The agent APIs are in Microsoft Graph *beta*.

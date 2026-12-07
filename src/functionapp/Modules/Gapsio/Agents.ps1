@@ -205,12 +205,17 @@ function Test-GapsioCustomAttributeRule {
 
 function Get-GapsioAgentPlatformCategory {
     # Classifies an agent's platform into Local, Microsoft, or ThirdParty (for Ignite 2026 connected platforms breakdown).
+    # Agent 365 connects third-party platforms (Salesforce Agentforce, AWS Bedrock AgentCore, Google Vertex AI, Databricks,
+    # Snowflake, Anthropic, OpenAI, Oracle, SAP, ServiceNow, UiPath …); they are checked first because some of them are
+    # hosted on or integrate with Azure and would otherwise match a Microsoft keyword.
     param([string]$Platform, [string]$AgentType)
     if ($AgentType -eq 'Local') { return 'Local' }
     $p = ([string]$Platform).ToLowerInvariant()
-    if (-not $p -or $p -match 'microsoft|copilot|foundry|azure|entra|sharepoint|teams|m365|autopilot|office|power') { return 'Microsoft' }
+    if ($p -match $script:GapsioThirdPartyAgentPlatformPattern) { return 'ThirdParty' }
+    if (-not $p -or $p -match 'microsoft|copilot|foundry|azure|entra|sharepoint|teams|m365|autopilot|office|power|dynamics|fabric') { return 'Microsoft' }
     'ThirdParty'
 }
+$script:GapsioThirdPartyAgentPlatformPattern = 'agentforce|salesforce|bedrock|agentcore|aws|amazon|vertex|google|databricks|snowflake|anthropic|openai|oracle|\bsap\b|joule|servicenow|uipath|workday|zendesk|atlassian|slack'
 
 $script:GapsioAgentActivityStatus = 'Unknown'
 function Get-GapsioAgentActivity {
@@ -545,10 +550,12 @@ function Get-GapsioAgentEndpoints {
 }
 
 function Get-GapsioCaPolicies {
+    # Read is $false when the policies could not be read (a warning was logged) – an empty list is then not "no policies".
+    $warnBefore = @(Get-GapsioWarnings).Count
     $pol = Invoke-GapsioGraphV1First -All -Context 'Conditional Access policies (Policy.Read.All)' -Path 'identity/conditionalAccess/policies'
     $sd = $null
     try { $sd = Invoke-GapsioGraph -Path 'policies/identitySecurityDefaultsEnforcementPolicy' } catch { }
-    [pscustomobject]@{ Policies = @($pol | Where-Object { $_ }); SecurityDefaults = [bool](Get-GapsioProp $sd 'isEnabled') }
+    [pscustomobject]@{ Policies = @($pol | Where-Object { $_ }); SecurityDefaults = [bool](Get-GapsioProp $sd 'isEnabled'); Read = ($null -ne $pol -or @(Get-GapsioWarnings).Count -eq $warnBefore) }
 }
 
 function Get-GapsioCaControls {
@@ -642,6 +649,107 @@ function Get-GapsioAgentCaCoverage {
     elseif (@($hits | Where-Object { $_.uncertain }).Count) { 'Unclear' }
     else { 'NotCovered' }
     [pscustomobject]@{ status = $status; policies = $hits }
+}
+
+$script:GapsioPrivilegedRolePattern = '(?i)^(Global Administrator|Privileged Role Administrator|Privileged Authentication Administrator|Security Administrator|Application Administrator|Cloud Application Administrator|Conditional Access Administrator|Authentication Administrator|User Administrator|Groups Administrator|Exchange Administrator|SharePoint Administrator|Intune Administrator|Hybrid Identity Administrator|Directory Writers|Helpdesk Administrator|Partner Tier[12] Support|Domain Name Administrator|External Identity Provider Administrator|Security Operator)$'
+$script:GapsioAgentRolesStatus = 'Unknown'
+function Get-GapsioAgentDirectoryRoles {
+    <#
+    .SYNOPSIS
+    Entra directory roles held by agent identities and agent users (RoleManagement.Read.Directory, feature Core).
+    Reads role assignment schedule instances to tell standing assignments from PIM activations; without Entra ID P2
+    that endpoint fails and plain role assignments are used (every assignment then counts as standing).
+    Returns hashtable principalId (lowercase) -> @( @{ role; roleId; privileged; standing; permanent; scope } ).
+    #>
+    param([string[]]$PrincipalIds)
+    $map = @{}
+    $script:GapsioAgentRolesStatus = 'NotAvailable'
+    $ids = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
+    foreach ($i in @($PrincipalIds)) { if ($i) { $null = $ids.Add([string]$i) } }
+    if (-not $ids.Count) { $script:GapsioAgentRolesStatus = 'NotNeeded'; return $map }
+    $defs = @{}
+    try {
+        foreach ($d in @(Invoke-GapsioGraph -All -Path 'roleManagement/directory/roleDefinitions?$select=id,templateId,displayName,isPrivileged')) {
+            if (-not $d) { continue }
+            foreach ($k in @([string]$d.id, [string](Get-GapsioProp $d 'templateId'))) { if ($k) { $defs[$k.ToLowerInvariant()] = $d } }
+        }
+    }
+    catch { Add-GapsioWarning "Agent directory roles: role definitions could not be read ($($_.Exception.Message))."; return $map }
+    $source = 'schedule'
+    $rows = $null
+    try { $rows = @(Invoke-GapsioGraph -All -Path 'roleManagement/directory/roleAssignmentScheduleInstances?$select=principalId,roleDefinitionId,directoryScopeId,assignmentType,endDateTime') } catch { $rows = $null }
+    if ($null -eq $rows) {
+        $source = 'assignments'
+        try { $rows = @(Invoke-GapsioGraph -All -Path 'roleManagement/directory/roleAssignments?$select=principalId,roleDefinitionId,directoryScopeId') }
+        catch { Add-GapsioWarning "Agent directory roles: role assignments could not be read ($($_.Exception.Message))."; return $map }
+    }
+    foreach ($r in $rows) {
+        if (-not $r) { continue }
+        $principal = [string](Get-GapsioProp $r 'principalId')
+        if (-not $principal -or -not $ids.Contains($principal)) { continue }
+        $rid = ([string](Get-GapsioProp $r 'roleDefinitionId')).ToLowerInvariant()
+        $def = $defs[$rid]
+        $name = if ($def) { [string]$def.displayName } else { $rid }
+        $priv = [bool](Get-GapsioProp $def 'isPrivileged') -or ($name -match $script:GapsioPrivilegedRolePattern)
+        $activated = ($source -eq 'schedule' -and [string](Get-GapsioProp $r 'assignmentType') -eq 'Activated')
+        $key = $principal.ToLowerInvariant()
+        if (-not $map.ContainsKey($key)) { $map[$key] = [System.Collections.Generic.List[object]]::new() }
+        $map[$key].Add([pscustomobject]@{
+                role = $name; roleId = $rid; privileged = $priv; standing = (-not $activated)
+                permanent = $(if ($source -eq 'schedule') { -not $activated -and -not [string](Get-GapsioProp $r 'endDateTime') } else { $null })
+                scope = [string](Get-GapsioProp $r 'directoryScopeId')
+            })
+    }
+    $script:GapsioAgentRolesStatus = if ($source -eq 'schedule') { 'Available' } else { 'AvailableWithoutPim' }
+    $map
+}
+
+function Get-GapsioDeviceCodeCa {
+    # Conditional Access policies (enabled or report-only) that block the device code flow (conditions.authenticationFlows).
+    param([object[]]$Policies)
+    @(foreach ($p in @($Policies)) {
+            if (-not $p) { continue }
+            $state = [string](Get-GapsioProp $p 'state')
+            if (-not $state -or $state -eq 'disabled') { continue }
+            $c = Get-GapsioProp $p 'conditions'
+            if ([string](Get-GapsioProp (Get-GapsioProp $c 'authenticationFlows') 'transferMethods') -notmatch 'deviceCodeFlow') { continue }
+            if ((Get-GapsioCaControls -Policy $p).controls -notcontains 'block') { continue }
+            $inc = @(@(Get-GapsioProp (Get-GapsioProp $c 'users') 'includeUsers') | ForEach-Object { [string]$_ })
+            [pscustomobject]@{ name = [string]$p.displayName; state = $(if ($state -eq 'enabled') { 'Enabled' } else { 'ReportOnly' }); allUsers = ($inc -contains 'All') }
+        })
+}
+
+$script:GapsioSoftwareCompliancePattern = '(?i)(restricted|prohibited|unapproved|unsanctioned|blocked|disallowed)_?(apps?|applications?|software)|software_?compliance'
+$script:GapsioSoftwareComplianceStatus = 'Unknown'
+function Get-GapsioSoftwareCompliance {
+    <#
+    .SYNOPSIS
+    Intune software compliance policies (public preview, Ignite 2026): Windows compliance policies that mark a device
+    noncompliant when restricted software – e.g. an unsanctioned local AI agent, identified by MSI product code or
+    package family name – is installed. Read from the settings-catalog compliance endpoint (beta,
+    DeviceManagementConfiguration.Read.All, feature Core). The setting IDs are not documented yet and are matched by
+    pattern; when the endpoint is not available the check is skipped with a notice.
+    Returns @( @{ id; name; assigned; entries } ) or $null when it could not be read.
+    #>
+    $script:GapsioSoftwareComplianceStatus = 'NotAvailable'
+    $pols = $null
+    try { $pols = @(Invoke-GapsioGraph -Beta -All -Path 'deviceManagement/compliancePolicies?$expand=assignments,settings') }
+    catch { Add-GapsioWarning "Intune software compliance (preview): compliance policies could not be read ($($_.Exception.Message)); the check for restricted local agents is skipped."; return $null }
+    $out = foreach ($p in $pols) {
+        if (-not $p) { continue }
+        $defs = @(@(Get-GapsioProp $p 'settings') | ForEach-Object { [string](Get-GapsioProp (Get-GapsioProp $_ 'settingInstance') 'settingDefinitionId') } | Where-Object { $_ })
+        $tpl = [string](Get-GapsioProp (Get-GapsioProp $p 'templateReference') 'templateDisplayName')
+        $hit = @($defs | Where-Object { $_ -match $script:GapsioSoftwareCompliancePattern })
+        if (-not $hit.Count -and $tpl -notmatch '(?i)software') { continue }
+        $entries = 0
+        foreach ($s in @(Get-GapsioProp $p 'settings')) {
+            $json = try { (Get-GapsioProp $s 'settingInstance') | ConvertTo-Json -Depth 20 -Compress } catch { '' }
+            $entries += ([regex]::Matches([string]$json, '(?i)\{[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\}|_[a-z0-9]{13}"')).Count
+        }
+        [pscustomobject]@{ id = [string]$p.id; name = [string](Get-GapsioProp $p 'name'); assigned = (@(Get-GapsioProp $p 'assignments') | Where-Object { $_ }).Count -gt 0; entries = $entries }
+    }
+    $script:GapsioSoftwareComplianceStatus = 'Available'
+    @($out)
 }
 
 function Get-GapsioSponsorText {
@@ -804,7 +912,7 @@ function Get-GapsioAgentInventory {
     device context; cloud and Entra-backed local agents also get risk, permission blast radius and sign-in activity.
     #>
     param($Directory, [object[]]$Registry, [object[]]$AgentsInfo, $Ca, [hashtable]$EndpointDevices = @{},
-        [hashtable]$RiskyAgents = @{}, [hashtable]$AgentPermissions = @{}, [hashtable]$AgentActivity = @{})
+        [hashtable]$RiskyAgents = @{}, [hashtable]$AgentPermissions = @{}, [hashtable]$AgentActivity = @{}, [hashtable]$DirectoryRoles = @{})
     $bpByApp = @{}; $bpById = @{}
     foreach ($b in $Directory.Blueprints) { $bpByApp[([string]$b.appId).ToLowerInvariant()] = $b; $bpById[([string]$b.id).ToLowerInvariant()] = $b }
     $bppByApp = @{}; foreach ($b in $Directory.BlueprintPrincipals) { $bppByApp[([string]$b.appId).ToLowerInvariant()] = $b }
@@ -830,7 +938,7 @@ function Get-GapsioAgentInventory {
             description = $null; model = $null; availability = $null; lastPublished = $null; instanceCount = $null
             sharedWith = $null; permissions = $null; guardrails = $null; tools = $null; dataSources = $null; connectedAgents = @(); channels = @(); endpoints = @()
             riskLevel = $null; riskState = $null; riskDetail = $null
-            grantedPermissions = @(); highRiskPermissions = @()
+            grantedPermissions = @(); highRiskPermissions = @(); directoryRoles = @()
             lastActive = $null; inactiveDays = $null
             caIdentity = $null; caUser = $null
         }
@@ -922,6 +1030,9 @@ function Get-GapsioAgentInventory {
             $pm = $AgentPermissions[$idKey]
             $a.grantedPermissions = @($pm.permissions); $a.highRiskPermissions = @($pm.highRisk)
         }
+        if ($DirectoryRoles) {
+            $a.directoryRoles = @(foreach ($k in @($idKey, $uidKey)) { if ($k -and $DirectoryRoles.ContainsKey($k)) { $DirectoryRoles[$k] } })
+        }
         if ($AgentActivity) {
             $tsList = @()
             if ($idKey -and $AgentActivity.ContainsKey($idKey)) { $tsList += $AgentActivity[$idKey] }
@@ -949,7 +1060,7 @@ function Get-GapsioAgentInventory {
         $where = if ($a.device) { " @ $($a.device.name)" } else { '' }
         $a.label = New-GapsioText "$($a.agentType) agent $($a.name)$where" "$(if ($a.agentType -eq 'Local') { 'Lokaler' } else { 'Cloud-' })Agent $($a.name)$where"
         $a.state = if ($a.agentType -eq 'Local') { "autoApprove=$($a.autoApprove); mcp=$(@($a.mcpServers).Count)$(if ($a.agentId) { "; ca=$($a.caIdentity.status)" })" } else { "agent=$($a.caIdentity.status)$(if ($a.caUser) { "; agentUser=$($a.caUser.status)" })" }
-        $a.fp = Get-GapsioHash "$($a.state)|$($a.agentEnabled)|$($a.agentUserEnabled)|$(@($a.sponsors) -join ',')|$($a.blueprintAppId)|$($a.version)|$($a.guardrails)|$(@($a.endpoints | Where-Object { $_.external }).Count)|$(@($a.mcpServers).Count)|$($a.riskLevel)|$($a.riskState)|$(@($a.highRiskPermissions) -join ',')"
+        $a.fp = Get-GapsioHash "$($a.state)|$($a.agentEnabled)|$($a.agentUserEnabled)|$(@($a.sponsors) -join ',')|$($a.blueprintAppId)|$($a.version)|$($a.guardrails)|$(@($a.endpoints | Where-Object { $_.external }).Count)|$(@($a.mcpServers).Count)|$($a.riskLevel)|$($a.riskState)|$(@($a.highRiskPermissions) -join ',')|$(@($a.directoryRoles | Where-Object { $_.standing } | ForEach-Object { $_.role } | Sort-Object -Unique) -join ',')"
         $a.sources = @($a.sources | Select-Object -Unique)
     }
     @($agents | ForEach-Object { [pscustomobject]$_ })
@@ -995,7 +1106,8 @@ function Get-GapsioAgentPolicySummary {
 }
 
 function Get-GapsioAgentFindings {
-    param([object[]]$Agents, [object[]]$PolicySummary, [bool]$SecurityDefaults, [object[]]$McpInventory = @(), [bool]$ActivityChecked = $false, [int]$InactiveDays = 60)
+    param([object[]]$Agents, [object[]]$PolicySummary, [bool]$SecurityDefaults, [object[]]$McpInventory = @(), [bool]$ActivityChecked = $false, [int]$InactiveDays = 60,
+        $CaPolicies = $null, $SoftwareCompliance = $null)
     $f = [System.Collections.Generic.List[object]]::new()
     $T = { param($en, $de) New-GapsioText -En $en -De $de }
     # A tenant without agents passes $null: piping it on would yield one empty "agent" and a finding without a name
@@ -1091,6 +1203,15 @@ function Get-GapsioAgentFindings {
                         -Detail (& $T "$($a.name) holds $($hrp.Count) high-risk permission(s): $pList$(if ($hrp.Count -gt 8) { ', …' }). Conditional Access: $($a.caIdentity.status)$(if ($a.guardrails -eq 0) { '; Defender reports no guardrails' })." "$($a.name) besitzt $($hrp.Count) kritische Berechtigung(en): $pList$(if ($hrp.Count -gt 8) { ', …' }). Conditional Access: $($a.caIdentity.status)$(if ($a.guardrails -eq 0) { '; Defender meldet keine Guardrails' }).") `
                         -Recommendation (& $T 'Apply least privilege: replace broad ReadWrite/admin scopes with task-scoped permissions or time-bound Entra access packages, and enforce Conditional Access.' 'Least Privilege anwenden: breite ReadWrite-/Admin-Scopes durch aufgabenbezogene Rechte oder zeitlich begrenzte Entra-Zugriffspakete ersetzen und Conditional Access erzwingen.') -Subject "perm|$id"))
         }
+        # Standing privileged Entra directory roles (Agent 365 / Entra Agent ID: agents should get just-in-time access)
+        $standingRoles = @(@(Get-GapsioProp $a 'directoryRoles') | Where-Object { $_ -and $_.privileged -and $_.standing })
+        if ($standingRoles.Count) {
+            $rNames = @($standingRoles | ForEach-Object { [string]$_.role } | Sort-Object -Unique)
+            $top = @($rNames | Where-Object { $_ -match '^(Global Administrator|Privileged Role Administrator)$' }).Count -gt 0
+            $f.Add((New-GapsioFinding -Severity $(if ($top) { 'Critical' } else { 'High' }) -Category 'AgentPermissions' -Title (& $T "Agent holds a standing privileged Entra role: $($a.name)" "Agent besitzt dauerhaft eine privilegierte Entra-Rolle: $($a.name)") `
+                        -Detail (& $T "$($a.name) is permanently assigned (not activated just in time via PIM): $($rNames -join ', '). A compromised or prompt-injected agent can use these rights at any time, without approval." "$($a.name) ist dauerhaft zugewiesen (nicht just in time über PIM aktiviert): $($rNames -join ', '). Ein kompromittierter oder per Prompt Injection manipulierter Agent kann diese Rechte jederzeit ohne Genehmigung nutzen.") `
+                        -Recommendation (& $T 'Remove the role or replace it with an eligible, time-bound PIM assignment with approval; prefer task-scoped Graph permissions or administrative units over tenant-wide roles.' 'Rolle entfernen oder durch eine berechtigte, zeitlich begrenzte PIM-Zuweisung mit Genehmigung ersetzen; aufgabenbezogene Graph-Rechte oder Verwaltungseinheiten statt mandantenweiter Rollen bevorzugen.') -Subject "role|$id"))
+        }
         # Inactive enabled agent (Action Center / lifecycle hygiene)
         if ($ActivityChecked -and $a.agentId -and $a.agentEnabled -and $null -ne $a.inactiveDays -and [int]$a.inactiveDays -ge $InactiveDays) {
             $when = if ($a.lastActive) { "last sign-in $($a.lastActive.Substring(0, [Math]::Min(10, $a.lastActive.Length)))" } else { "no recorded sign-in since creation ($($a.created.Substring(0, [Math]::Min(10, $a.created.Length))))" }
@@ -1169,6 +1290,34 @@ function Get-GapsioAgentFindings {
                     -Recommendation (& $T 'Enable local agent identity assignment in Microsoft Entra Agent ID / Global Secure Access so supported local agents receive their own identity.' 'Die Identitätszuweisung für lokale Agents in Microsoft Entra Agent ID / Global Secure Access aktivieren, damit unterstützte lokale Agents eine eigene Identität erhalten.') `
                     -Subject 'local|no-entra-id' -StableKey))
     }
+    # Device code flow: local coding agents and CLIs sign in with it, and it is the most abused flow for phishing
+    # (Storm-2372, Ignite 2026 guidance). Only rated when local agents exist and the CA policies could be read.
+    $localAll = @($Agents | Where-Object { $_.agentType -eq 'Local' })
+    if ($localAll.Count -and $null -ne $CaPolicies -and -not $SecurityDefaults) {
+        $dcp = @(Get-GapsioDeviceCodeCa -Policies $CaPolicies)
+        $dcEnabled = @($dcp | Where-Object { $_.state -eq 'Enabled' })
+        if (-not $dcEnabled.Count) {
+            $ro = @($dcp | Where-Object { $_.state -eq 'ReportOnly' })
+            $f.Add((New-GapsioFinding -Severity $(if ($ro.Count) { 'Low' } else { 'Medium' }) -Category 'ConditionalAccess' `
+                        -Title (& $T 'Device code flow is not blocked by Conditional Access' 'Gerätecode-Flow wird nicht per Conditional Access blockiert') `
+                        -Detail (& $T "$($localAll.Count) local AI agent(s) run in this tenant, and no enabled Conditional Access policy blocks the device code flow$(if ($ro.Count) { " (report-only: $(($ro | ForEach-Object name) -join ', '))" }). Device code phishing hands an attacker a token for the user – coding agents and CLI tools make the prompt look familiar." "In diesem Mandanten laufen $($localAll.Count) lokale KI-Agent(s), und keine aktive Conditional-Access-Richtlinie blockiert den Gerätecode-Flow$(if ($ro.Count) { " (Report-only: $(($ro | ForEach-Object name) -join ', '))" }). Gerätecode-Phishing verschafft einem Angreifer ein Token des Benutzers – Coding-Agents und CLI-Werkzeuge lassen die Abfrage vertraut wirken.") `
+                        -Recommendation (& $T 'Create a Conditional Access policy for all users with Authentication flows > Device code flow > Block; exclude only the accounts and devices that really need it (e.g. meeting-room devices).' 'Conditional-Access-Richtlinie für alle Benutzer mit Authentifizierungsflows > Gerätecode-Flow > Blockieren anlegen; nur Konten und Geräte ausnehmen, die ihn wirklich brauchen (z. B. Besprechungsraum-Geräte).') `
+                        -Subject 'local|device-code' -StableKey))
+        }
+    }
+    # Intune software compliance (preview): restricted software makes a Windows device noncompliant, so Conditional
+    # Access with "require compliant device" keeps unapproved local agents away from corporate data.
+    $localWin = @($localAll | Where-Object { $_.device -and [string]$_.device.os -match '(?i)windows' })
+    if ($localWin.Count -and $null -ne $SoftwareCompliance) {
+        $swAssigned = @($SoftwareCompliance | Where-Object { $_ -and $_.assigned })
+        if (-not $swAssigned.Count) {
+            $f.Add((New-GapsioFinding -Severity 'Low' -Category 'LocalAgent' `
+                        -Title (& $T 'No Intune software compliance policy restricts local AI agents' 'Keine Intune-Software-Compliance-Richtlinie beschränkt lokale KI-Agents') `
+                        -Detail (& $T "$($localWin.Count) local AI agent(s) run on Windows devices, and no assigned Intune compliance policy lists restricted software$(if (@($SoftwareCompliance).Count) { ' (a policy exists but is not assigned)' }). Unapproved agents therefore do not affect device compliance or Conditional Access." "$($localWin.Count) lokale KI-Agent(s) laufen auf Windows-Geräten, und keine zugewiesene Intune-Compliance-Richtlinie führt eingeschränkte Software$(if (@($SoftwareCompliance).Count) { ' (eine Richtlinie existiert, ist aber nicht zugewiesen)' }). Nicht freigegebene Agents wirken sich so weder auf die Gerätekonformität noch auf Conditional Access aus.") `
+                        -Recommendation (& $T 'Create a Windows software compliance policy (Intune, preview) with the unapproved agents as restricted software (MSI product code or package family name), assign it, and require a compliant device in Conditional Access.' 'Windows-Software-Compliance-Richtlinie (Intune, Vorschau) mit den nicht freigegebenen Agents als eingeschränkte Software (MSI-Produktcode oder Paketfamilienname) anlegen, zuweisen und in Conditional Access ein konformes Gerät verlangen.') `
+                        -Subject 'local|no-sw-compliance' -StableKey))
+        }
+    }
     # Aggregated MCP server findings: unencrypted remote HTTP endpoints
     $unencMcp = @($McpInventory | Where-Object { $_ -and $_.unencrypted })
     if ($unencMcp.Count) {
@@ -1212,10 +1361,15 @@ function Invoke-GapsioAgentsCollection {
     }
     catch { Add-GapsioWarning "Local agents: the device state of the endpoint module could not be read: $($_.Exception.Message)" }
 
-    $agents = Get-GapsioAgentInventory -Directory $dir -Registry $reg -AgentsInfo $ai -Ca $ca -EndpointDevices $epDevices -RiskyAgents $risky -AgentPermissions $perms -AgentActivity $activity
+    $rolePrincipals = @($dir.Identities | ForEach-Object { [string]$_.id }) + @($dir.Users | ForEach-Object { [string]$_.id })
+    $roles = Get-GapsioAgentDirectoryRoles -PrincipalIds $rolePrincipals
+    $agents = Get-GapsioAgentInventory -Directory $dir -Registry $reg -AgentsInfo $ai -Ca $ca -EndpointDevices $epDevices -RiskyAgents $risky -AgentPermissions $perms -AgentActivity $activity -DirectoryRoles $roles
     $mcpInventory = Get-GapsioMcpInventory -Agents $agents
     $policies = Get-GapsioAgentPolicySummary -Policies $ca.Policies -Agents $agents
-    $findings = Get-GapsioAgentFindings -Agents $agents -PolicySummary $policies -SecurityDefaults $ca.SecurityDefaults -McpInventory $mcpInventory -ActivityChecked ($script:GapsioAgentActivityStatus -eq 'Available') -InactiveDays $inactiveDays
+    $script:GapsioSoftwareComplianceStatus = 'NotNeeded'
+    $sw = if (@($agents | Where-Object { $_.agentType -eq 'Local' -and $_.device -and [string]$_.device.os -match '(?i)windows' }).Count) { Get-GapsioSoftwareCompliance } else { $null }
+    $findings = Get-GapsioAgentFindings -Agents $agents -PolicySummary $policies -SecurityDefaults $ca.SecurityDefaults -McpInventory $mcpInventory -ActivityChecked ($script:GapsioAgentActivityStatus -eq 'Available') -InactiveDays $inactiveDays `
+        -CaPolicies $(if ($ca.Read) { , @($ca.Policies) } else { $null }) -SoftwareCompliance $(if ($null -ne $sw) { , @($sw) } else { $null })
 
     $blueprints = foreach ($b in $dir.Blueprints) {
         $n = @($agents | Where-Object { $_.blueprintAppId -eq $b.appId }).Count
@@ -1239,6 +1393,8 @@ function Invoke-GapsioAgentsCollection {
         riskyAgentsStatus      = $script:GapsioRiskyAgentsStatus
         agentPermissionsStatus = $script:GapsioAgentPermissionsStatus
         agentActivityStatus    = $script:GapsioAgentActivityStatus
+        agentRolesStatus       = $script:GapsioAgentRolesStatus
+        softwareComplianceStatus = $script:GapsioSoftwareComplianceStatus
         summary                = [ordered]@{
             agents                   = @($agents).Count
             cloudAgents              = $cloud.Count
@@ -1258,6 +1414,7 @@ function Invoke-GapsioAgentsCollection {
             withoutEntraId           = @($cloud | Where-Object { -not $_.agentId -and -not $_.agentUserId }).Count
             riskyAgents              = @($agents | Where-Object { $_.riskState -in 'atRisk', 'confirmedCompromised' -and $_.riskLevel -in 'high', 'medium' }).Count
             highRiskPermAgents       = @($agents | Where-Object { @(Get-GapsioProp $_ 'highRiskPermissions').Count -gt 0 }).Count
+            privilegedRoleAgents     = @($agents | Where-Object { @(@(Get-GapsioProp $_ 'directoryRoles') | Where-Object { $_ -and $_.privileged -and $_.standing }).Count -gt 0 }).Count
             inactiveAgents           = @($agents | Where-Object { $_.agentId -and $_.agentEnabled -and $null -ne $_.inactiveDays -and [int]$_.inactiveDays -ge $inactiveDays }).Count
             mcpServers               = @($mcpInventory).Count
             mcpUnpinned              = @($mcpInventory | Where-Object { $_.unpinned }).Count
