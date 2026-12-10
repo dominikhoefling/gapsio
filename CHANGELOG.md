@@ -4,6 +4,20 @@ All notable changes to Gapsio are documented here. The format follows [Keep a Ch
 and Gapsio uses [Semantic Versioning](https://semver.org/): a new **minor** version can add features and permissions,
 a **patch** version only fixes bugs. Update with `./setup/Update-Gapsio.ps1 -ResourceGroup <resource group>`.
 
+## [0.13.0] – 2026-12-10
+
+Defender for Office 365 **All-Workloads** release (Exchange Online, Microsoft Teams, SharePoint Online, OneDrive for Business & cross-workload XDR correlation). Zero new permissions – uses the existing read-only `ThreatHunting.Read.All` grant (`OfficePreview`, snapshot schema `6`).
+
+### Added
+- **Office – SharePoint Online, OneDrive & Teams malware exposure (`spo_malware`, `spo_malware_files`)**: reads `FileMalwareDetected` from `CloudAppEvents`, correlates by `ObjectId` with `FileDownloaded`, `FileSyncDownloadedFull` and link-sharing events (`AnonymousLinkCreated`, `SecureLinkCreated`, `SharingSet`), and raises a High finding when malicious collaboration files were downloaded or shared (Medium otherwise).
+- **Office – delivered high-risk attachments (`email_risky_attachments`, `email_risky_attachments_top`)**: joins `EmailAttachmentInfo` with delivered inbound `EmailEvents` and flags executable, HTML/SVG lure, ISO/LNK/OneNote, script and macro-enabled Office attachments that reached mailboxes.
+- **Office – outbound compromise signals (`outbound_threats`, `outbound_threat_senders`)**: checks `EmailDirection == "Outbound"` in `EmailEvents` for internal senders sending phishing, malware or delivered spam.
+- **Office – cross-workload click-to-alert chains (`click_then_endpoint`, `click_then_endpoint_list`)**: correlates risky `UrlClickEvents` (click-through or allowed threat URLs) by `AccountUpn` with High/Medium `AlertInfo`/`AlertEvidence` alerts occurring within 24 hours.
+- **Office – cross-workload email + Teams campaigns (`url_cross_workload`)**: identifies threat URL domains observed across both `EmailUrlInfo` (inbound mail) and `MessageUrlInfo` (Teams).
+- **Office – Safe Links workload coverage gaps**: flags missing Safe Links click telemetry for `Teams` (Medium, when Teams messages exist) and `Office` apps (Low) while `Email` records Safe Links clicks.
+- **Portal – new view `SharePoint & cross-workload` (`#/officeworkloads`)**: KPIs and searchable tables for malicious SharePoint/OneDrive files, click-to-alert chains, Email+Teams domains, outbound threat senders and risky attachments, plus updated KPI links on the Office overview and assistant view registration.
+- **Compliance mapping (`control-mapping.json`)**: added `officepreview:Office` to ISO/IEC 27001:2022 `A.5.23` and `A.8.16` and NIS2 Art. 21(2)**(b)** (alongside `A.8.7`, NIS2 `(d)` and `(g)`).
+
 ## [0.12.0] – 2026-12-10
 
 Major post-Ignite 2026, compliance & reporting release. Read-only Graph permission `DeviceManagementRBAC.Read.All`

@@ -24,12 +24,13 @@ $script:GapsioAssistantViews = @(
     @{ view = 'devicecontrol'; module = 'endpoint'; en = 'Device control: USB storage in use versus device control policies' }
     @{ view = 'disruption'; module = 'endpoint'; en = 'Attack disruption readiness: prerequisites that can be verified and those only visible in the Defender portal' }
     @{ view = 'detections'; module = 'endpoint'; en = 'Custom detection rules: switched off automatically, failed, disabled' }
-    @{ view = 'officepreview'; module = 'officepreview'; en = 'Defender for Office 365: phishing and malware still in inboxes, threats delivered by an allow, Safe Links click-through, own-domain spoofing' }
+    @{ view = 'officepreview'; module = 'officepreview'; en = 'Defender for Office 365 (all workloads): Exchange, Teams, SharePoint & OneDrive, attachments, outbound threats and cross-workload chains' }
     @{ view = 'officeantiphish'; module = 'officepreview'; en = 'Anti-phish policy drift: who changed which setting, weaker or stronger, delivered phishing before and after' }
     @{ view = 'officepolicymap'; module = 'officepreview'; en = 'Policy map: which protection acted on inbound mail, organisation-level and mailbox policies' }
     @{ view = 'officechanges'; module = 'officepreview'; en = 'Changes to all Defender for Office 365 protection policies, rated when they weaken protection' }
     @{ view = 'officequarantine'; module = 'officepreview'; en = 'Quarantine: releases, release requests, who released mail with a phishing or malware verdict' }
     @{ view = 'officeteams'; module = 'officepreview'; en = 'Teams protection: Teams messages rated phishing or malware, delivered and not removed' }
+    @{ view = 'officeworkloads'; module = 'officepreview'; en = 'SharePoint, OneDrive & cross-workload: malicious collab files, risky email attachments, outbound threats, click-to-alert chains and email+Teams campaigns' }
     @{ view = 'purview'; module = 'purviewpreview'; en = 'Purview DLP overview (private preview)' }
     @{ view = 'digest'; module = 'digest'; en = 'Change digest: message center posts about Defender, Intune, Entra and Purview with deadlines and what Microsoft asks to do' }
     @{ view = 'agents'; module = 'agents'; en = 'AI agents inventory: Entra Agent ID, Agent 365, local agents' }

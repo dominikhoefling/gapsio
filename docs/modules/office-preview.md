@@ -1,31 +1,38 @@
-# Office preview (private preview) – Defender for Office 365
+# Office (all workloads) – Defender for Office 365
 
-> Optional module (`officepreview`) in private preview.
+> Optional module (`officepreview`): telemetry and cross-workload correlation across Exchange Online, Microsoft Teams, SharePoint Online, OneDrive for Business and Defender XDR alerts.
 
-The Office module answers one question for Defender for Office 365: **what got through, and why?** It reads the mail
-and Teams telemetry and the audit trail in Advanced Hunting – it is not a copy of the Defender portal and it does not
-read the policy settings.
+The Office module answers one question for Defender for Office 365: **what got through across every workload, why did it get through, and where did it lead?** It reads mail, URL click, attachment, Teams, SharePoint/OneDrive and alert telemetry plus the audit trail in Advanced Hunting – it is not a copy of the Defender portal and it does not read policy settings.
 
 ## What it checks
 
-Every check uses documented columns of the hunting schema
+Every check uses documented columns of the Defender XDR hunting schema
 ([EmailEvents](https://learn.microsoft.com/defender-xdr/advanced-hunting-emailevents-table),
 [EmailPostDeliveryEvents](https://learn.microsoft.com/defender-xdr/advanced-hunting-emailpostdeliveryevents-table),
-[UrlClickEvents](https://learn.microsoft.com/defender-xdr/advanced-hunting-urlclickevents-table)), last 30 days,
-inbound mail.
+[EmailAttachmentInfo](https://learn.microsoft.com/defender-xdr/advanced-hunting-emailattachmentinfo-table),
+[EmailUrlInfo](https://learn.microsoft.com/defender-xdr/advanced-hunting-emailurlinfo-table),
+[UrlClickEvents](https://learn.microsoft.com/defender-xdr/advanced-hunting-urlclickevents-table),
+[CloudAppEvents](https://learn.microsoft.com/defender-xdr/advanced-hunting-cloudappevents-table),
+[AlertInfo](https://learn.microsoft.com/defender-xdr/advanced-hunting-alertinfo-table) / [AlertEvidence](https://learn.microsoft.com/defender-xdr/advanced-hunting-alertevidence-table)),
+last 30 days.
 
-| Check | How it is measured | Finding |
-|---|---|---|
-| **Phish and malware still in inboxes** | `ThreatTypes` is phishing or malware (the current verdict) and `LatestDeliveryLocation` is the inbox | High |
-| **Threats delivered by an allow** | Threat verdict and `OrgLevelAction` or `UserLevelAction` is an allow – with the policy that allowed it | High when delivered, otherwise Medium |
-| **Safe Links click-through** | `IsClickedThrough`: the user saw the warning and continued | Medium |
-| **Own sender domains failing DMARC** | Inbound mail whose From domain is one of the domains in your outbound mail, DMARC failed, still delivered | High |
-| Post-delivery actions | Phish ZAP, malware ZAP, manual remediation (`EmailPostDeliveryEvents.ActionType`) | – (context) |
-| Trends | Threat types and delivery outcomes per day, threats by type and classification | – (context) |
+| Check | Workload | How it is measured | Finding |
+|---|---|---|---|
+| **Phish and malware still in inboxes** | Email | `ThreatTypes` is phishing or malware (the current verdict) and `LatestDeliveryLocation` is the inbox | High |
+| **Threats delivered by an allow** | Email | Threat verdict and `OrgLevelAction` or `UserLevelAction` is an allow – with the policy that allowed it | High when delivered, otherwise Medium |
+| **Safe Links click-through** | Email / Teams / Office | `IsClickedThrough`: the user saw the warning and continued | Medium |
+| **Safe Links workload gaps** | Teams / Office apps | Email records Safe Links clicks, while `Teams` (with active Teams messages) or `Office` shows 0 clicks in `UrlClickEvents` | Medium (Teams) / Low (Office apps) |
+| **Own sender domains failing DMARC** | Email | Inbound mail whose From domain is one of the domains in your outbound mail, DMARC failed, still delivered | High |
+| **High-risk attachments delivered** | Email | Delivered inbound `EmailAttachmentInfo` with executable/lure extensions (`.html`, `.svg`, `.iso`, `.lnk`, `.one`, scripts, binaries) or macro Office files | High (with threat verdict) / Medium |
+| **Outbound threat mail** | Email | `EmailDirection == "Outbound"` rated as phishing, malware or delivered spam (compromised-account signal) | High (phish/malware) / Medium (delivered spam) |
+| **Malware in SharePoint, OneDrive & Teams files** | SharePoint / OneDrive / Teams | `FileMalwareDetected` in `CloudAppEvents`, joined by `ObjectId` with `FileDownloaded`, `FileSyncDownloadedFull` and external/secure sharing events | High (downloaded or shared) / Medium |
+| **Click-to-alert chains (24 h)** | Cross-workload (MDO → MDE/Identity) | `UrlClickEvents` (click-through or allowed threat click) joined by `AccountUpn` with High/Medium `AlertInfo`/`AlertEvidence` within 24 hours | High |
+| **Cross-workload threat domains** | Cross-workload (Email + Teams) | Phishing or malware `UrlDomain` values appearing in both `EmailUrlInfo` and `MessageUrlInfo` | High |
+| Post-delivery actions | Email | Phish ZAP, malware ZAP, manual remediation (`EmailPostDeliveryEvents.ActionType`) | – (context) |
+| Trends | Dashboard | Threat types and delivery outcomes per day, threats by type and classification | – (context) |
 
 A check that cannot be read is shown as **failed** – its number is missing, not zero, and it raises no finding.
-The Teams, quarantine and policy change checks need tables that not every tenant has; when a table does not exist,
-the check is **not available** (grey) instead of failed.
+Optional tables that not every tenant has (`MessageEvents`, `CloudAppEvents`, `EmailAttachmentInfo`, `EmailUrlInfo`, `AlertInfo`/`AlertEvidence`) are shown as **not available** (grey) instead of failed when missing.
 
 !!! note "Organisation-level and mailbox policies"
     `OrgLevelPolicy` is a policy defined by the organisation (Tenant Allow/Block List, transport rules, connectors).
@@ -84,6 +91,16 @@ removed afterwards by ZAP or manual remediation, the senders and the domains of 
 *Teams messages rated phishing or malware were delivered and not removed* (High) – delivered messages for which no
 post-delivery action is recorded.
 
+## SharePoint, OneDrive & cross-workload
+
+The portal page **SharePoint & cross-workload** (`#/officeworkloads`) brings together everything beyond pure inbound email filtering:
+
+- **Malicious collaboration files:** SharePoint Online, OneDrive for Business and Teams files flagged with `FileMalwareDetected`, correlated with subsequent downloads (`FileDownloaded`, `FileSyncDownloadedFull`) and sharing events (`AnonymousLinkCreated`, `SecureLinkCreated`, `SharingSet`).
+- **Click-to-alert chains:** Users who clicked past or were allowed through a threat link in Exchange, Teams or Office apps and then triggered a High or Medium Defender alert within 24 hours.
+- **Email + Teams campaign overlap:** Threat URL domains observed in both inbound email and Microsoft Teams conversations.
+- **Outbound compromise signals:** Internal accounts sending phishing, malware or delivered spam outbound.
+- **Delivered high-risk attachments:** Inbound delivered `.html`, `.htm`, `.svg`, `.iso`, `.lnk`, `.one`, script, executable and macro-enabled Office attachments.
+
 ## Anti-phish drift
 
 Who changed which anti-phish policy setting (phishing threshold, impersonation and spoof actions, exclusions), rated
@@ -112,9 +129,11 @@ resolved findings are in the change history and can go to Teams or Power Automat
 - **Teams tables** hold every message of conversations with external participants and internal messages that contain
   URLs – not all Teams traffic. They need Defender for Office 365 Plan 2. `MessageUrlInfo.ThreatTypes` is documented
   but does not resolve in practice; Gapsio takes the verdict from the message.
-- **Quarantine and policy changes** come from `CloudAppEvents` and need the Microsoft 365 connector of Defender for
-  Cloud Apps. The operation names and the `NetworkMessageId` field follow the audit schema; no quarantine activity
-  was available to verify them against a tenant.
+- **Quarantine, SharePoint malware and policy changes** come from `CloudAppEvents` and need the Microsoft 365 connector of Defender for
+  Cloud Apps. The quarantine operation names and `NetworkMessageId` field follow the audit schema.
+- **Click-to-alert correlation** matches `UrlClickEvents.AccountUpn` to `AlertEvidence.AccountUpn` within a 24-hour window
+  and requires Defender XDR / MDE alert tables (`AlertInfo`, `AlertEvidence`).
+- **Policy configuration baseline (Stage 2)** is planned as a separate optional feature because Microsoft Graph does not expose Defender for Office 365 policy settings directly.
 - Advanced Hunting keeps 30 days; the anti-phish and policy change histories are kept by Gapsio and grow from the
   first run.
 
