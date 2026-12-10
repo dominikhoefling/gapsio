@@ -36,6 +36,11 @@
           "resource": "graph",
           "value": "RoleManagement.Read.Directory",
           "why": "Portal sign-in fallback: resolve direct app-role assignments when the roles claim is missing"
+        },
+        {
+          "resource": "graph",
+          "value": "DeviceManagementRBAC.Read.All",
+          "why": "Read Intune Multi Admin Approval policies (check whether sensitive Defender policy changes require a second admin)"
         }
       ]
     },
@@ -177,6 +182,34 @@
           "resource": "graph",
           "value": "Policy.Read.All",
           "why": "Conditional Access policies and security defaults"
+        }
+      ]
+    },
+    {
+      "id": "AgentsDeep",
+      "default": false,
+      "module": "agents",
+      "name": "Agents (deep): dynamic agent risk, agent permission blast radius (OAuth/app roles), custom security attribute evaluation for Conditional Access filters, and agent sign-in activity (inactive agents)",
+      "permissions": [
+        {
+          "resource": "graph",
+          "value": "IdentityRiskyUser.Read.All",
+          "why": "Entra ID Protection risky agents (identityProtection/riskyAgents)"
+        },
+        {
+          "resource": "graph",
+          "value": "Application.Read.All",
+          "why": "App role assignments and delegated OAuth grants of agent identities (permission blast radius)"
+        },
+        {
+          "resource": "graph",
+          "value": "CustomSecAttributeAssignment.Read.All",
+          "why": "Resolve custom security attributes on agent identities to evaluate Conditional Access attribute filters"
+        },
+        {
+          "resource": "graph",
+          "value": "AuditLog.Read.All",
+          "why": "Sign-in logs of agent identities and agent users to detect inactive enabled agents"
         }
       ]
     },

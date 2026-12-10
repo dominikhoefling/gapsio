@@ -40,7 +40,7 @@
     'nav.menu': ['Menu', 'Menü'], 'nav.close': ['Close menu', 'Menü schließen'],
     'v.overview': ['Overview', 'Übersicht'], 'v.findings': ['Findings', 'Befunde'], 'v.exclusions': ['Exclusions', 'Exclusions'], 'v.asr': ['ASR rules', 'ASR-Regeln'],
     'v.devices': ['Devices', 'Geräte'], 'v.baseline': ['Baseline', 'Baseline'], 'v.officepreview': ['MDO private preview', 'MDO Private Preview'], 'v.officeantiphish': ['Anti-phish drift', 'Anti-Phishing-Drift'], 'v.officepolicymap': ['Policy map', 'Policy-Map'], 'v.officechanges': ['Policy changes', 'Richtlinienänderungen'], 'v.officequarantine': ['Quarantine', 'Quarantäne'], 'v.officeteams': ['Teams protection', 'Teams-Schutz'], 'v.agents': ['Agents', 'Agents'], 'v.agentca': ['Conditional Access', 'Conditional Access'],
-    'v.access': ['Roles and paths', 'Rollen und Wege'], 'v.whocan': ['Who can do what?', 'Wer kann was?'], 'v.mine': ['My permissions', 'Meine Rechte'], 'v.changes': ['Changes', 'Änderungen'],
+    'v.access': ['Roles and paths', 'Rollen und Wege'], 'v.whocan': ['Who can do what?', 'Wer kann was?'], 'v.mine': ['My permissions', 'Meine Rechte'], 'v.changes': ['Changes', 'Änderungen'], 'v.report': ['Executive report', 'Management-Bericht'],
     'nav.licensing': ['Licences', 'Lizenzen'], 'v.licensing': ['Licence indication', 'Lizenz-Indikation'],
     'nav.digest': ['Microsoft changes', 'Microsoft-Änderungen'], 'v.digest': ['Change digest', 'Change-Digest'], 'mod.digest': ['Change digest', 'Change-Digest'], 'cat.ServiceChange': ['Microsoft change', 'Microsoft-Änderung'],
     'dg.lede': ['What Microsoft announces for Defender, Intune, Entra, Purview and Agent 365 in your tenant\'s message center – sorted by what needs action first. Posts with a deadline and major changes also appear under Findings, where you can assign them and document them as handled.', 'Was Microsoft im Nachrichtencenter Ihres Tenants zu Defender, Intune, Entra, Purview und Agent 365 ankündigt – sortiert nach dem, was zuerst zu tun ist. Beiträge mit Frist und größere Änderungen erscheinen auch unter Befunde; dort lassen sie sich zuweisen und als erledigt dokumentieren.'],
@@ -173,6 +173,21 @@
     'g.runtime': ['Runtime protection', 'Laufzeitschutz'], 'g.onlyNoRuntime': ['Only without runtime protection', 'Nur ohne Laufzeitschutz'],
     'g.runtime.i': ['Defender runtime protection for AI agents as set by the policies that reach the device (Windows). A value set locally on the device is not visible.', 'Defender-Laufzeitschutz für KI-Agents laut den Richtlinien, die das Gerät erreichen (Windows). Ein lokal am Gerät gesetzter Wert ist nicht sichtbar.'],
     'rp.Block': ['Block', 'Block'], 'rp.Audit': ['Audit only', 'Nur Audit'], 'rp.Off': ['Off', 'Aus'], 'rp.NotConfigured': ['Not configured', 'Nicht konfiguriert'], 'rp.Conflict': ['Policy conflict', 'Richtlinienkonflikt'],
+    'g.tab.mcp': ['MCP & Tools (%s)', 'MCP & Tools (%s)'],
+    'g.mcp.lede': ['Aggregated view of all MCP servers across cloud and local agents: where each server is used, whether it runs unpinned from a public registry or uses unencrypted HTTP.', 'Gesamtsicht aller MCP-Server über Cloud- und lokale Agents: wo welcher Server genutzt wird, ob Pakete ohne feste Version geladen werden oder unverschlüsseltes HTTP verwendet wird.'],
+    'g.mcp.kind': ['Kind', 'Typ'], 'g.mcp.endpoint': ['Command / Endpoint', 'Befehl / Endpoint'], 'g.mcp.flags': ['Flags', 'Hinweise'],
+    'g.mcp.agents': ['Agents', 'Agents'], 'g.mcp.devices': ['Devices', 'Geräte'], 'g.mcp.unencrypted': ['Unencrypted HTTP', 'Unverschlüsseltes HTTP'],
+    'g.mcp.onlyRisky': ['Only unencrypted or unpinned', 'Nur unverschlüsselt oder ungepinnt'],
+    'g.mcp.none': ['No MCP servers reported by cloud or local agents.', 'Keine MCP-Server von Cloud- oder lokalen Agents gemeldet.'],
+    'g.risk': ['Dynamic risk', 'Dynamisches Risiko'], 'g.highRiskPerms': ['High-risk permissions', 'Kritische Berechtigungen'],
+    'g.grantedPerms': ['Granted permissions', 'Gewährte Berechtigungen'], 'g.lastActive': ['Last sign-in', 'Letzte Anmeldung'],
+    'g.inactiveDays': ['%s days inactive', '%s Tage inaktiv'], 'g.platCat': ['Ecosystem', 'Ökosystem'],
+    'g.platCat.Microsoft': ['Microsoft', 'Microsoft'], 'g.platCat.ThirdParty': ['Third-party', 'Drittanbieter'],
+    'g.netInsp': ['AI network inspection', 'KI-Netzwerkinspektion'], 'g.mxc': ['Execution container (MXC)', 'Execution Container (MXC)'],
+    'g.mxc.Configured': ['Configured', 'Konfiguriert'], 'g.mxc.NotConfigured': ['Not configured', 'Nicht konfiguriert'], 'g.mxc.NotSupported': ['Windows only', 'Nur Windows'],
+    'g.entraLocal': ['Entra Agent ID', 'Entra Agent ID'],
+    'cat.AgentRisk': ['Agent risk', 'Agent-Risiko'], 'cat.AgentPermissions': ['Agent permissions', 'Agent-Rechte'], 'cat.McpServer': ['MCP server', 'MCP-Server'],
+    'coll.mcpServers': ['MCP server', 'MCP-Server'],
     'rp.NotSupported': ['Windows only', 'Nur Windows'], 'rp.Unknown': ['Unknown value', 'Unbekannter Wert'],
     'dv.aiAgent': ['AI agent runtime protection (policy)', 'KI-Agent-Laufzeitschutz (Richtlinie)'],
     'g.vendor': ['Vendor', 'Hersteller'], 'g.device': ['Device', 'Gerät'], 'g.user': ['User', 'Benutzer'], 'g.autoApprove': ['Auto-approve', 'Auto-Approve'], 'g.mcp': ['MCP servers', 'MCP-Server'],
@@ -208,6 +223,7 @@
     'coll.policyConflicts': ['Policy conflict', 'Policy-Konflikt'], 'coll.detectionRules': ['Detection rule', 'Detection-Regel'],
     'posture.rerun': ['This view needs a newer endpoint run – start one with “Collect now”.', 'Diese Ansicht braucht einen neueren Endpoint-Lauf – mit „Jetzt erfassen“ starten.'],
     'pcf.lede': ['Settings that reach the same devices from two or more Intune policies with different values. Intune treats all policy types as equal: a setting in conflict may not be applied at all, and a conflicting ASR rule is left out of the merged rule set. Microsoft shows this per device – here it is the whole fleet.', 'Einstellungen, die dieselben Geräte aus zwei oder mehr Intune-Richtlinien mit unterschiedlichen Werten erreichen. Intune behandelt alle Richtlinientypen gleichrangig: Eine Einstellung im Konflikt wird möglicherweise gar nicht angewendet, und eine ASR-Regel im Konflikt fehlt im zusammengeführten Regelsatz. Microsoft zeigt das pro Gerät – hier ist es die ganze Flotte.'],
+    'pcf.filtered': ['Assignment filter active', 'Zuweisungsfilter aktiv'], 'pcf.filters': ['Assignment filters', 'Zuweisungsfilter'],
     'pcf.fact.settings': ['settings in conflict', 'Einstellungen im Konflikt'], 'pcf.fact.asr': ['of them ASR rules', 'davon ASR-Regeln'], 'pcf.fact.devices': ['devices in the largest conflict', 'Geräte im größten Konflikt'],
     'pcf.onlyAsr': ['ASR rules only', 'Nur ASR-Regeln'], 'pcf.values': ['Values and policies', 'Werte und Richtlinien'], 'pcf.devices': ['Devices', 'Geräte'], 'pcf.byAssignment': ['shared assignment', 'gemeinsame Zuweisung'],
     'pcf.effect': ['Effect', 'Wirkung'], 'pcf.effect.asr': ['The conflicting rule is not added to the merged ASR rule set of these devices – it may not be active at all.', 'Die Regel im Konflikt wird nicht in den zusammengeführten ASR-Regelsatz dieser Geräte übernommen – sie ist möglicherweise gar nicht aktiv.'],
@@ -246,9 +262,29 @@
     'ev.col.framework': ['Framework', 'Rahmenwerk'], 'ev.col.control': ['Control', 'Kontrolle'], 'ev.col.open': ['Open findings', 'Offene Befunde'], 'ev.col.accepted': ['Accepted', 'Akzeptiert'], 'ev.col.areas': ['What Gapsio checks', 'Was Gapsio prüft'], 'ev.col.exception': ['Exception', 'Ausnahme'],
     'ev.na.detail': ['The module that provides evidence for this control is not enabled.', 'Das Modul, das Nachweise für diese Kontrolle liefert, ist nicht aktiviert.'], 'ev.clear.detail': ['No finding in the last run.', 'Kein Befund im letzten Lauf.'],
     'ev.flat': ['Findings per control', 'Befunde pro Kontrolle'], 'ev.flat.lede': ['One row per control and finding – export it as CSV for the audit file.', 'Eine Zeile pro Kontrolle und Befund – als CSV für die Audit-Akte exportieren.'], 'ev.flat.none': ['No findings.', 'Keine Befunde.'],
+    // executive report
+    'rep.lede': ['Management-ready summary of open security gaps, NIS2 / ISO 27001 readiness and top priority actions – ready to print as PDF or export for governance.', 'Management-taugliche Zusammenfassung offener Sicherheitslücken, NIS2-/ISO-27001-Readiness und der wichtigsten Prioritäten – direkt als PDF druckbar oder als CSV exportierbar.'],
+    'rep.print': ['Print / save as PDF', 'Drucken / als PDF speichern'], 'rep.csv': ['Download CSV summary', 'CSV-Zusammenfassung laden'],
+    'rep.org': ['Customer / organisation (optional)', 'Kunde / Organisation (optional)'], 'rep.org.ph': ['e.g. Contoso GmbH', 'z. B. Musterfirma GmbH'],
+    'rep.by': ['Prepared by (optional)', 'Erstellt von (optional)'], 'rep.by.ph': ['e.g. Security team / partner', 'z. B. Security-Team / Partner'],
+    'rep.meta.date': ['Snapshot date', 'Datenstand'], 'rep.meta.ver': ['Gapsio version', 'Gapsio-Version'], 'rep.meta.org': ['Organisation', 'Organisation'], 'rep.meta.by': ['Prepared by', 'Erstellt von'],
+    'rep.kpi.crithigh': ['open Critical & High findings', 'offene Befunde Kritisch & Hoch'],
+    'rep.kpi.medlow': ['open Medium & Low findings', 'offene Befunde Mittel & Niedrig'],
+    'rep.kpi.accepted': ['documented accepted risks', 'dokumentierte akzeptierte Risiken'],
+    'rep.kpi.devices': ['devices assessed in Defender', 'in Defender bewertete Geräte'],
+    'rep.kpi.modules': ['active assessment modules', 'aktive Prüfmodule'],
+    'rep.comp': ['Compliance readiness by control', 'Compliance-Readiness nach Kontrollen'],
+    'rep.comp.lede': ['Mapping of continuously collected Defender, Entra, Intune, Purview and change-digest findings against ISO/IEC 27001:2022 Annex A and NIS2 Art. 21(2) / BSIG § 30.', 'Zuordnung der laufend erfassten Defender-, Entra-, Intune-, Purview- und Change-Digest-Befunde zu ISO/IEC 27001:2022 Anhang A und NIS2 Art. 21 Abs. 2 / BSIG § 30.'],
+    'rep.comp.ratio': ['{0} of {1} controls clear or risk-accepted ({2} %)', '{0} von {1} Kontrollen ohne Befund oder akzeptiert ({2} %)'],
+    'rep.top': ['Top 5 priority actions', 'Top-5-Handlungsempfehlungen'],
+    'rep.top.lede': ['Highest-severity open findings ranked by severity and affected scope.', 'Offene Befunde mit höchstem Handlungsbedarf, sortiert nach Schweregrad und betroffenem Umfang.'],
+    'rep.top.none': ['No open findings — all assessed controls are currently clear or risk-accepted.', 'Keine offenen Befunde — alle geprüften Kontrollen sind derzeit ohne Befund oder bewusst akzeptiert.'],
+    'rep.col.module': ['Module', 'Modul'], 'rep.col.scope': ['Scope', 'Umfang'], 'rep.col.rec': ['Recommended action', 'Empfohlene Maßnahme'],
+    'rep.cov': ['Module coverage', 'Modul-Abdeckung'], 'rep.col.asof': ['Last run', 'Letzter Lauf'], 'rep.col.open': ['Open', 'Offen'], 'rep.col.accepted': ['Accepted', 'Akzeptiert'], 'rep.col.total': ['Total', 'Gesamt'],
+    'rep.foot': ['Generated from read-only snapshot data inside the customer Azure subscription. Evidence mapping aid, not a formal certification or legal advice.', 'Erstellt aus rein lesenden Snapshot-Daten innerhalb der eigenen Azure-Subscription. Zuordnungshilfe für Nachweise, keine formale Zertifizierung oder Rechtsberatung.'],
     'ov.conflicts': ['settings in a policy conflict', 'Einstellungen im Policy-Konflikt'], 'ov.usb': ['devices using USB storage without device control', 'Geräte mit USB-Speicher ohne Device Control'], 'ov.disruption': ['gaps in attack disruption readiness', 'Lücken bei der Attack-Disruption-Readiness'], 'ov.detections': ['custom detection rules not running', 'Custom-Detection-Regeln laufen nicht'],
     // office preview: probes on documented hunting columns (back end: OfficePreview.ps1)
-    'mod.officepreview': ['Office (preview)', 'Office (Preview)'], 'mod.purviewpreview': ['Purview DLP (preview)', 'Purview DLP (Preview)'], 'cat.Office': ['Office 365', 'Office 365'],
+    'mod.officepreview': ['Office (preview)', 'Office (Preview)'], 'mod.purviewpreview': ['Purview DLP (preview)', 'Purview DLP (Preview)'], 'cat.Office': ['Office 365', 'Office 365'], 'cat.purview': ['Purview DLP', 'Purview DLP'],
     'om.oldData': ['This data is from an older Gapsio version – run the Office module once to see the current checks.', 'Diese Daten stammen aus einer älteren Gapsio-Version – das Office-Modul einmal ausführen, um die aktuellen Prüfungen zu sehen.'],
     'om.kpi.inbox': ['phish/malware still in inboxes', 'Phishing/Malware noch in Posteingängen'], 'om.kpi.allowed': ['threats let through by an allow', 'Bedrohungen durch ein Allow durchgelassen'], 'om.kpi.clicks': ['clicks past the Safe Links warning', 'Klicks an der Safe-Links-Warnung vorbei'],
     'om.kpi.spoof': ['spoofs of your own domains delivered', 'zugestellte Fälschungen eigener Domänen'], 'om.kpi.zap': ['messages removed by ZAP', 'von ZAP entfernte Nachrichten'],
@@ -1331,6 +1367,35 @@
     return box;
   }
 
+  // Shared helper for Audit Evidence & Executive Report: loads all enabled module snapshots & control mapping
+  async function loadAuditContext() {
+    const map = await api('controls');
+    const snaps = { endpoint: null, agents: null, access: null, licensing: null, officepreview: null, purviewpreview: null, digest: null };
+    await Promise.all([
+      loadEndpoint().then(x => { snaps.endpoint = x; }).catch(() => null),
+      hasMod('agents') ? loadAgents().then(x => { snaps.agents = x; }).catch(() => null) : null,
+      hasMod('access') ? loadAccess().then(x => { snaps.access = x; }).catch(() => null) : null,
+      hasMod('licensing') ? loadLicensing().then(x => { snaps.licensing = x; }).catch(() => null) : null,
+      hasMod('officepreview') ? loadOfficePreview().then(x => { snaps.officepreview = x; }).catch(() => null) : null,
+      hasMod('purviewpreview') ? loadPurview().then(x => { snaps.purviewpreview = x; }).catch(() => null) : null,
+      hasMod('digest') ? loadDigest().then(x => { snaps.digest = x; }).catch(() => null) : null
+    ]);
+    await loadAcceptances();
+    const acc = acceptedMap();
+    const all = Object.entries(snaps).flatMap(([m, s]) => arr(s && s.findings).filter(f => f && f.category && f.key).map(f => ({ ...f, module: m, accepted: acc[f.key] || null })));
+    const rows = arr(map.frameworks).flatMap(fw => arr(fw.controls).map(c => {
+      const match = arr(c.match);
+      const mods = [...new Set(match.filter(x => x.includes(':')).map(x => x.split(':')[0]))];
+      const assessed = mods.length ? mods.some(m => snaps[m]) : Object.values(snaps).some(Boolean);
+      const fs = all.filter(f => match.includes(`${f.module}:${f.category}`) || match.includes(f.category)).sort((a, b) => sevRank(a.severity) - sevRank(b.severity));
+      const open = fs.filter(f => !f.accepted), accepted = fs.filter(f => f.accepted);
+      return { frameworkId: fw.id, framework: fw.name, fwShort: fw.short || fw.name, id: c.id, title: tx(c.title), areas: [...new Set(match.map(x => x.split(':').pop()))], mods, open, accepted, findings: fs,
+        status: !assessed ? 'NotAssessed' : open.length ? 'Open' : accepted.length ? 'Accepted' : 'Clear' };
+    }));
+    const ts = Object.values(snaps).map(s => s && s.generatedAt).filter(Boolean).sort().pop();
+    return { map, snaps, all, rows, ts };
+  }
+
   // ---------- Views ----------
   /** Office preview: anti-phish drift page (settings history + outcome correlation). */
   function renderAntiPhish(main, o, params) {
@@ -2152,11 +2217,39 @@
       const all = arr(ag.agents);
       const cloud = all.filter(a => a.agentType !== 'Local');
       const local = all.filter(a => a.agentType === 'Local');
+      const mcps = arr(ag.mcpServers);
       const active = params.get('tab') || 'cloud';
-      main.append(tabs('agents', [['cloud', t('g.tab.cloud', cloud.length)], ['local', t('g.tab.local', local.length)]], active));
+      main.append(tabs('agents', [['cloud', t('g.tab.cloud', cloud.length)], ['local', t('g.tab.local', local.length)], ['mcp', t('g.tab.mcp', mcps.length)]], active));
       const mono = (v) => v ? h('span', { class: 'mono small' }, v) : h('span', { class: 'muted' }, '–');
 
-      if (active === 'local') {
+      if (active === 'mcp') {
+        main.append(h('p', { class: 'muted small' }, t('g.mcp.lede')));
+        const mcpFlags = (m) => {
+          const out = [];
+          if (m.unencrypted) out.push(t('g.mcp.unencrypted'));
+          if (m.unpinned) out.push(t('g.unpinned'));
+          if (m.external) out.push(t('g.external'));
+          return out;
+        };
+        main.append(dataTable({
+          name: 'mcp-servers', rows: mcps, sort: (a, b) => (b.unencrypted === true) - (a.unencrypted === true) || (b.unpinned === true) - (a.unpinned === true) || (b.agentCount || 0) - (a.agentCount || 0),
+          search: m => `${m.name || ''} ${m.command || ''} ${m.endpoint || ''} ${arr(m.agents).join(' ')} ${arr(m.devices).join(' ')}`,
+          filters: [
+            { label: t('g.mcp.kind'), options: [...new Set(mcps.map(m => m.kind).filter(Boolean))].sort(), test: (m, v) => m.kind === v },
+            { type: 'check', label: t('g.mcp.onlyRisky'), test: m => m.unencrypted === true || m.unpinned === true }],
+          columns: [
+            { title: t('g.mcp'), text: m => m.name || '–' },
+            { title: t('g.mcp.kind'), text: m => m.kind || '–' },
+            { title: t('g.mcp.endpoint'), cell: m => mono(m.endpoint || m.command), text: m => m.endpoint || m.command || '–' },
+            { title: t('g.mcp.flags'), cell: m => { const fl = mcpFlags(m); return fl.length ? h('span', { class: m.unencrypted ? 'state bad' : 'state warn' }, fl.join(', ')) : h('span', { class: 'muted' }, '–'); }, text: m => mcpFlags(m).join(', ') },
+            { title: t('g.mcp.agents'), text: m => num(m.agentCount || 0) },
+            { title: t('g.mcp.devices'), text: m => num(m.deviceCount || 0) }],
+          detail: m => dl([
+            [t('g.mcp.agents'), arr(m.agents).length ? list(m.agents) : null],
+            [t('g.mcp.devices'), arr(m.devices).length ? list(m.devices) : null]]),
+          empty: t('g.mcp.none')
+        }));
+      } else if (active === 'local') {
         main.append(h('p', { class: 'muted small' }, t('g.local.lede')));
         // Defender runtime protection for AI agents on the agent's device (configured by policy; empty = not evaluated yet)
         const runtimeCell = (v) => !v ? h('span', { class: 'muted' }, '–')
@@ -2185,6 +2278,10 @@
             { title: t('g.runtime'), cell: a => runtimeCell(a.device && a.device.runtimeProtection), text: a => (a.device && a.device.runtimeProtection) ? code('rp', a.device.runtimeProtection) : '–' },
             { title: t('g.deviceState'), cell: a => { const b = devState(a); return b.length ? h('span', { class: 'state bad' }, b.join(', ')) : (a.device && a.device.tamper ? h('span', { class: 'state good' }, t('g.deviceOk')) : h('span', { class: 'muted' }, '–')); }, text: a => devState(a).join(', ') }],
           detail: a => dl([[t('g.process'), a.process ? h('span', { class: 'mono' }, a.process) : null], [t('g.trusted'), a.trustedProcess === null || a.trustedProcess === undefined ? null : (a.trustedProcess ? t('yes') : t('no'))],
+            [t('g.entraLocal'), a.agentId ? h('span', { class: 'mono small' }, a.agentId) : null],
+            [t('g.caAgent'), a.agentId && a.caIdentity ? caCell(a.caIdentity) : null],
+            [t('g.netInsp'), a.device && a.device.networkInspection ? code('rp', a.device.networkInspection) : null],
+            [t('g.mxc'), a.device && a.device.mxcContainment ? t(`g.mxc.${a.device.mxcContainment}`) : null],
             [t('g.version'), a.version], [t('g.devGroup'), a.device && a.device.group], [t('g.avMode'), a.device && a.device.avMode ? code('mode', a.device.avMode) : null],
             [t('g.asrBelow'), a.device && a.device.asrBelowMinimum !== null && a.device.asrBelowMinimum !== undefined ? String(a.device.asrBelowMinimum) : null],
             [t('g.mcpList'), arr(a.mcpServers).length ? list(arr(a.mcpServers).map(m => `${m.name}${m.command ? ` – ${m.command}` : ''}${m.endpoint ? ` – ${m.endpoint}` : ''}${m.unpinned ? ` (${t('g.unpinned')})` : ''}`)) : t('none')],
@@ -2196,11 +2293,12 @@
           name: 'cloud-agents', rows: cloud, sort: (a, b) => (caClass(b.caIdentity && b.caIdentity.status) === 'bad') - (caClass(a.caIdentity && a.caIdentity.status) === 'bad') || String(a.name).localeCompare(String(b.name)),
           search: r => `${r.name} ${r.platform} ${r.blueprintAppId || ''} ${r.agentId || ''} ${r.agentUserId || ''} ${r.agentUserUpn || ''} ${r.blueprintName || ''}`,
           filters: [
+            { label: t('g.platCat'), options: [...new Set(cloud.map(r => r.platformCategory).filter(Boolean))].sort(), optionLabel: c => L[`g.platCat.${c}`] ? t(`g.platCat.${c}`) : c, test: (r, v) => r.platformCategory === v },
             { label: t('d.platform'), options: [...new Set(cloud.map(r => r.platform).filter(Boolean))].sort(), test: (r, v) => r.platform === v },
             { label: t('g.caAgent'), options: [...new Set(cloud.map(r => r.caIdentity && r.caIdentity.status).filter(Boolean))].sort(), optionLabel: s => code('ca', s), test: (r, v) => r.caIdentity && r.caIdentity.status === v },
             { type: 'check', label: t('g.onlyOpen'), test: r => caClass(r.caIdentity && r.caIdentity.status) === 'bad' || (r.caUser && caClass(r.caUser.status) === 'bad') }],
           columns: [
-            { title: t('g.agent'), cell: r => h('span', null, r.name || '–', h('br'), h('span', { class: 'muted small' }, `${r.platform || ''}${r.agentEnabled === false ? ` · ${t('g.disabled')}` : ''}`)), text: r => r.name },
+            { title: t('g.agent'), cell: r => h('span', null, r.name || '–', h('br'), h('span', { class: 'muted small' }, `${r.platform || ''}${r.agentEnabled === false ? ` · ${t('g.disabled')}` : ''}${r.riskLevel && ['high', 'medium'].includes(r.riskLevel) ? ` · ${t('g.risk')}: ${r.riskLevel}` : ''}`)), text: r => r.name },
             { title: t('g.bpId'), cell: r => mono(r.blueprintAppId), text: r => r.blueprintAppId },
             { title: t('g.agentId'), cell: r => mono(r.agentId), text: r => r.agentId },
             { title: t('g.userId'), cell: r => mono(r.agentUserId), text: r => r.agentUserId },
@@ -2216,6 +2314,9 @@
             [t('g.guardrails'), r.guardrails === null || r.guardrails === undefined ? null : (r.guardrails === 0 ? h('span', { class: 'state warn' }, t('none')) : String(r.guardrails))],
             [t('g.tools'), r.tools === null && r.dataSources === null ? null : `${r.tools ?? '–'} / ${r.dataSources ?? '–'}`],
             [t('g.permissions'), r.permissions ?? null], [t('g.sharedWith'), r.sharedWith ?? null],
+            [t('g.risk'), r.riskLevel ? h('span', { class: r.riskLevel === 'high' ? 'state bad' : r.riskLevel === 'medium' ? 'state warn' : 'muted' }, `${r.riskLevel}${r.riskState ? ` (${r.riskState})` : ''}`) : null],
+            [t('g.highRiskPerms'), arr(r.highRiskPermissions).length ? h('span', { class: 'state warn' }, arr(r.highRiskPermissions).join(', ')) : null],
+            [t('g.lastActive'), r.lastActive ? `${fmtDate(r.lastActive)}${r.inactiveDays !== null && r.inactiveDays !== undefined ? ` (${t('g.inactiveDays', r.inactiveDays)})` : ''}` : null],
             [t('g.endpoints'), arr(r.endpoints).length ? list(arr(r.endpoints).map(e => `${e.url || '?'}${e.transport ? ` – ${e.transport}` : ''}${e.external ? ` (${t('g.external')})` : ''}`)) : null],
             [t('g.mcpList'), arr(r.mcpServers).length ? list(arr(r.mcpServers).map(m => `${m.name || '?'}${m.kind ? ` – ${m.kind}` : ''}${m.endpoint && m.endpoint !== m.name ? ` – ${m.endpoint}` : ''}`)) : null],
             [t('g.connected'), arr(r.connectedAgents).length ? list(r.connectedAgents) : null], [t('g.channels'), arr(r.channels).length ? arr(r.channels).join(', ') : null],
@@ -2257,7 +2358,7 @@
         empty: t('c.none')
       }));
       const weak = (ca) => ca && !['Protected', 'NoAgentId', 'UserContext'].includes(ca.status);
-      const open = arr(ag.agents).filter(a => a.agentType !== 'Local' && ((a.agentId && weak(a.caIdentity)) || (a.agentUserId && weak(a.caUser))));
+      const open = arr(ag.agents).filter(a => (a.agentId && weak(a.caIdentity)) || (a.agentUserId && weak(a.caUser)));
       main.append(h('h2', null, t('c.weak')), h('p', { class: 'muted small' }, t('c.weak.lede')), dataTable({
         name: 'agents-unprotected', rows: open, search: r => `${r.name} ${r.agentId || ''} ${r.agentUserUpn || ''}`,
         columns: [
@@ -2671,12 +2772,13 @@
           { label: t('x.platform'), options: [...new Set(rows.map(r => r.platform))].sort(), test: (r, v) => r.platform === v },
           { type: 'check', label: t('pcf.onlyAsr'), test: r => r.isAsrRule === true }],
         columns: [
-          { title: t('x.setting'), cell: r => h('span', null, r.setting, h('br'), h('span', { class: 'muted small mono' }, r.definitionId)), text: r => r.setting },
+          { title: t('x.setting'), cell: r => h('span', null, r.setting, r.filtered ? [' ', h('span', { class: 'tag warn' }, t('pcf.filtered'))] : null, h('br'), h('span', { class: 'muted small mono' }, r.definitionId)), text: r => r.setting },
           { title: t('x.platform'), text: r => r.platform },
           { title: t('pcf.values'), cell: r => h('ul', { class: 'plain small' }, arr(r.values).map(v => h('li', null, h('b', null, String(v.value)), ' – ', arr(v.policies).map(p => p.name).join(', ')))), text: r => arr(r.values).map(v => `${v.value}: ${arr(v.policies).map(p => p.name).join(', ')}`).join(' | ') },
           { title: t('pcf.devices'), cell: r => noDev(r) ? h('span', { class: 'muted small' }, t('pcf.byAssignment')) : h('span', { title: arr(r.deviceNames).join(', ') }, num(r.devices)), text: r => noDev(r) ? t('pcf.byAssignment') : String(r.devices) }],
         detail: r => h('div', null, dl([
           [t('pcf.effect'), r.isAsrRule ? t('pcf.effect.asr') : t('pcf.effect.setting')],
+          [t('pcf.filters'), arr(r.filters).length ? list(arr(r.filters).map(f => `${f.policyName}: ${f.mode} ${f.name}`)) : null],
           [t('pcf.policies'), h('ul', null, arr(r.values).flatMap(v => arr(v.policies).map(p => h('li', null, `${p.name}: ${v.value} (${arr(p.assignments).map(assignText).join(', ')})`))))],
           [t('f.device'), arr(r.deviceNames).length ? arr(r.deviceNames).join(', ') + (r.devices > arr(r.deviceNames).length ? ' …' : '') : null]])),
         empty: t('pcf.none')
@@ -2816,26 +2918,8 @@
 
     async evidence(main) {
       main.append(h('h1', null, t('v.evidence')), h('p', { class: 'lede' }, t('ev.lede')));
-      let map; try { map = await api('controls'); } catch (e) { main.append(h('div', { class: 'empty' }, t('load.failed', e.message))); return; }
-      const snaps = { endpoint: null, agents: null, access: null, licensing: null, officepreview: null };
-      await Promise.all([loadEndpoint().then(x => { snaps.endpoint = x; }).catch(() => null),
-        hasMod('agents') ? loadAgents().then(x => { snaps.agents = x; }).catch(() => null) : null,
-        hasMod('access') ? loadAccess().then(x => { snaps.access = x; }).catch(() => null) : null,
-        hasMod('licensing') ? loadLicensing().then(x => { snaps.licensing = x; }).catch(() => null) : null,
-        hasMod('officepreview') ? loadOfficePreview().then(x => { snaps.officepreview = x; }).catch(() => null) : null]);
-      await loadAcceptances();
-      const acc = acceptedMap();
-      const all = Object.entries(snaps).flatMap(([m, s]) => arr(s && s.findings).filter(f => f && f.category && f.key).map(f => ({ ...f, module: m, accepted: acc[f.key] || null })));
-      const rows = arr(map.frameworks).flatMap(fw => arr(fw.controls).map(c => {
-        const match = arr(c.match);
-        const mods = [...new Set(match.filter(x => x.includes(':')).map(x => x.split(':')[0]))];
-        const assessed = mods.length ? mods.some(m => snaps[m]) : Object.values(snaps).some(Boolean);
-        const fs = all.filter(f => match.includes(`${f.module}:${f.category}`) || match.includes(f.category)).sort((a, b) => sevRank(a.severity) - sevRank(b.severity));
-        const open = fs.filter(f => !f.accepted), accepted = fs.filter(f => f.accepted);
-        return { framework: fw.name, fwShort: fw.short || fw.name, id: c.id, title: tx(c.title), areas: [...new Set(match.map(x => x.split(':').pop()))], mods, open, accepted, findings: fs,
-          status: !assessed ? 'NotAssessed' : open.length ? 'Open' : accepted.length ? 'Accepted' : 'Clear' };
-      }));
-      const ts = Object.values(snaps).map(s => s && s.generatedAt).filter(Boolean).sort().pop();
+      let ctx; try { ctx = await loadAuditContext(); } catch (e) { main.append(h('div', { class: 'empty' }, t('load.failed', e.message))); return; }
+      const { map, snaps, rows, ts } = ctx;
       const fact = (b, x) => h('div', { class: 'fact' }, h('b', null, b), h('span', null, x));
       const count = s => num(rows.filter(r => r.status === s).length);
       main.append(h('div', { class: 'facts' },
@@ -2845,7 +2929,6 @@
         h('div', { class: 'toolbar' }, h('button', { type: 'button', class: 'primary', onclick: () => window.print() }, t('ev.print'))));
       if (Object.values(snaps).some(s => s && s.tier === 'Community')) main.append(h('p', { class: 'muted small' }, t('ev.community')));
       const cls = { Open: 'tag warn', Clear: 'tag', Accepted: 'tag accepted', NotAssessed: 'tag muted' };
-      const rank = { Open: 0, Accepted: 1, Clear: 2, NotAssessed: 3 };
       const sevText = fs => SEV.map(s => [s, fs.filter(f => f.severity === s).length]).filter(([, n]) => n).map(([s, n]) => `${n} ${code('sev', s)}`).join(' · ');
       const devText = f => f.deviceCount ? t('f.devicesN', num(f.deviceCount)) : (f.deviceName || '–');
       main.append(dataTable({
@@ -2884,6 +2967,151 @@
           { title: t('ev.col.exception'), text: x => x.f.accepted ? `${x.f.accepted.expires ? t('acc.until', fmtDay(x.f.accepted.expires)) : t('acc.unlimited')} · ${x.f.accepted.owner || ''}${x.f.accepted.ticket ? ` · ${x.f.accepted.ticket}` : ''}` : '–' }],
         empty: t('ev.flat.none')
       }));
+    },
+
+    async report(main) {
+      let ctx; try { ctx = await loadAuditContext(); } catch (e) { main.append(h('h1', null, t('v.report')), h('div', { class: 'empty' }, t('load.failed', e.message))); return; }
+      const { map, snaps, all, rows, ts } = ctx;
+      let meta = { org: '', by: '' };
+      try { meta = { ...meta, ...JSON.parse(sessionStorage.getItem('gapsio.report.meta') || '{}') }; } catch { /* ignore */ }
+      const saveMeta = () => { try { sessionStorage.setItem('gapsio.report.meta', JSON.stringify(meta)); } catch { /* ignore */ } };
+
+      const open = all.filter(f => !f.accepted);
+      const accepted = all.filter(f => f.accepted);
+      const critHigh = open.filter(f => f.severity === 'Critical' || f.severity === 'High').length;
+      const medLow = open.filter(f => f.severity === 'Medium' || f.severity === 'Low').length;
+      const epSum = snaps.endpoint && snaps.endpoint.summary;
+      const devCount = epSum ? Number(epSum.devices || 0) : (snaps.endpoint && Array.isArray(snaps.endpoint.devices) ? snaps.endpoint.devices.length : 0);
+      const activeMods = Object.entries(snaps).filter(([, s]) => Boolean(s));
+
+      // Header + editable report branding (screen toolbar is hidden in PDF print)
+      const orgNode = h('dd', null, meta.org || '–');
+      const byNode = h('dd', null, meta.by || '–');
+      const orgRow = h('div', { class: 'report-head-item', hidden: !meta.org }, h('dt', null, t('rep.meta.org')), orgNode);
+      const byRow = h('div', { class: 'report-head-item', hidden: !meta.by }, h('dt', null, t('rep.meta.by')), byNode);
+      const orgIn = h('input', { type: 'text', value: meta.org, placeholder: t('rep.org.ph'), maxlength: '120', 'aria-label': t('rep.org') });
+      const byIn = h('input', { type: 'text', value: meta.by, placeholder: t('rep.by.ph'), maxlength: '120', 'aria-label': t('rep.by') });
+      orgIn.addEventListener('input', () => { meta.org = orgIn.value.trim(); orgNode.textContent = meta.org || '–'; orgRow.hidden = !meta.org; saveMeta(); });
+      byIn.addEventListener('input', () => { meta.by = byIn.value.trim(); byNode.textContent = meta.by || '–'; byRow.hidden = !meta.by; saveMeta(); });
+
+      const top5 = [...open].sort((a, b) => sevRank(a.severity) - sevRank(b.severity) || (Number(b.deviceCount) || 0) - (Number(a.deviceCount) || 0) || tx(a.title).localeCompare(tx(b.title))).slice(0, 5);
+      const devText = f => f.deviceCount ? t('f.devicesN', num(f.deviceCount)) : (f.deviceName || '–');
+      const downloadSummaryCsv = () => {
+        const csvRows = [];
+        csvRows.push({ sec: 'Summary', item: t('rep.meta.date'), val: ts ? fmtDate(ts) : '–', sev: '', scope: '', rec: '' });
+        if (meta.org) csvRows.push({ sec: 'Summary', item: t('rep.meta.org'), val: meta.org, sev: '', scope: '', rec: '' });
+        if (meta.by) csvRows.push({ sec: 'Summary', item: t('rep.meta.by'), val: meta.by, sev: '', scope: '', rec: '' });
+        csvRows.push({ sec: 'KPI', item: t('rep.kpi.crithigh'), val: String(critHigh), sev: '', scope: '', rec: '' });
+        csvRows.push({ sec: 'KPI', item: t('rep.kpi.medlow'), val: String(medLow), sev: '', scope: '', rec: '' });
+        csvRows.push({ sec: 'KPI', item: t('rep.kpi.accepted'), val: String(accepted.length), sev: '', scope: '', rec: '' });
+        csvRows.push({ sec: 'KPI', item: t('rep.kpi.devices'), val: String(devCount), sev: '', scope: '', rec: '' });
+        for (const fw of arr(map.frameworks)) {
+          const fwRows = rows.filter(r => r.framework === fw.name);
+          const clear = fwRows.filter(r => r.status === 'Clear').length;
+          const acc = fwRows.filter(r => r.status === 'Accepted').length;
+          const opn = fwRows.filter(r => r.status === 'Open').length;
+          const na = fwRows.filter(r => r.status === 'NotAssessed').length;
+          csvRows.push({ sec: fw.short || fw.name, item: `${clear} ${code('evs', 'Clear')} / ${acc} ${code('evs', 'Accepted')} / ${opn} ${code('evs', 'Open')} / ${na} ${code('evs', 'NotAssessed')}`, val: `${fwRows.length} controls`, sev: '', scope: '', rec: '' });
+        }
+        for (const f of top5) {
+          csvRows.push({ sec: 'TopFinding', item: tx(f.title), val: code('mod', f.module), sev: code('sev', f.severity), scope: devText(f), rec: tx(f.recommendation) });
+        }
+        csvExport('gapsio-executive-report', [
+          { title: 'Section', text: r => r.sec },
+          { title: 'Item', text: r => r.item },
+          { title: 'Value / Module', text: r => r.val },
+          { title: t('f.severity'), text: r => r.sev },
+          { title: t('rep.col.scope'), text: r => r.scope },
+          { title: t('rep.col.rec'), text: r => r.rec }
+        ], csvRows);
+      };
+
+      main.append(
+        h('h1', null, t('v.report')),
+        h('p', { class: 'lede no-print' }, t('rep.lede')),
+        h('div', { class: 'report-meta no-print' },
+          h('label', null, t('rep.org'), orgIn),
+          h('label', null, t('rep.by'), byIn)),
+        h('div', { class: 'toolbar no-print' },
+          h('button', { type: 'button', class: 'primary', onclick: () => window.print() }, t('rep.print')),
+          h('button', { type: 'button', onclick: downloadSummaryCsv }, t('rep.csv'))),
+        h('dl', { class: 'report-head' },
+          orgRow, byRow,
+          h('div', { class: 'report-head-item' }, h('dt', null, t('rep.meta.date')), h('dd', null, ts ? fmtDate(ts) : '–')),
+          h('div', { class: 'report-head-item' }, h('dt', null, t('rep.meta.ver')), h('dd', null, (state.me && state.me.version) || '–')))
+      );
+
+      if (Object.values(snaps).some(s => s && s.tier === 'Community')) main.append(h('p', { class: 'muted small' }, t('ev.community')));
+
+      const fact = (b, x) => h('div', { class: 'fact' }, h('b', null, b), h('span', null, x));
+      main.append(h('div', { class: 'facts' },
+        fact(num(critHigh), t('rep.kpi.crithigh')),
+        fact(num(medLow), t('rep.kpi.medlow')),
+        fact(num(accepted.length), t('rep.kpi.accepted')),
+        fact(num(devCount), t('rep.kpi.devices')),
+        fact(num(activeMods.length), t('rep.kpi.modules'))));
+
+      // Compliance readiness per framework
+      main.append(h('h2', null, t('rep.comp')), h('p', { class: 'lede' }, t('rep.comp.lede')));
+      const compGrid = h('div', { class: 'report-comp' }, arr(map.frameworks).map(fw => {
+        const fwRows = rows.filter(r => r.framework === fw.name);
+        const total = fwRows.length || 1;
+        const cClear = fwRows.filter(r => r.status === 'Clear').length;
+        const cAcc = fwRows.filter(r => r.status === 'Accepted').length;
+        const cOpen = fwRows.filter(r => r.status === 'Open').length;
+        const cNa = fwRows.filter(r => r.status === 'NotAssessed').length;
+        const okPct = Math.round(((cClear + cAcc) / total) * 100);
+        const seg = (n, cls) => n ? h('span', { class: cls, style: `width:${(n / total) * 100}%`, title: `${n}` }) : null;
+        return h('section', { class: 'card report-comp-card' },
+          h('h3', null, fw.name),
+          h('p', { class: 'muted small' }, t('rep.comp.ratio', num(cClear + cAcc), num(fwRows.length), num(okPct))),
+          h('div', { class: 'report-bar', role: 'img', 'aria-label': `${fw.name}: ${okPct}%` },
+            seg(cClear, 'seg-clear'), seg(cAcc, 'seg-acc'), seg(cOpen, 'seg-open'), seg(cNa, 'seg-na')),
+          h('ul', { class: 'report-legend' },
+            h('li', null, h('i', { class: 'dot seg-clear' }), `${code('evs', 'Clear')}: `, h('b', null, num(cClear))),
+            h('li', null, h('i', { class: 'dot seg-acc' }), `${code('evs', 'Accepted')}: `, h('b', null, num(cAcc))),
+            h('li', null, h('i', { class: 'dot seg-open' }), `${code('evs', 'Open')}: `, h('b', null, num(cOpen))),
+            h('li', null, h('i', { class: 'dot seg-na' }), `${code('evs', 'NotAssessed')}: `, h('b', null, num(cNa)))));
+      }));
+      main.append(compGrid);
+
+      // Top 5 Priority Actions
+      main.append(h('h2', null, t('rep.top')), h('p', { class: 'lede' }, t('rep.top.lede')));
+      if (!top5.length) {
+        main.append(h('div', { class: 'empty' }, t('rep.top.none')));
+      } else {
+        main.append(h('div', { class: 'table-wrap report-top' },
+          h('table', null,
+            h('thead', null, h('tr', null,
+              h('th', null, t('f.severity')), h('th', null, t('rep.col.module')), h('th', null, t('f.finding')),
+              h('th', null, t('rep.col.scope')), h('th', null, t('rep.col.rec')))),
+            h('tbody', null, top5.map(f => h('tr', null,
+              h('td', null, sevCell(f.severity)),
+              h('td', null, code('mod', f.module), h('br'), h('span', { class: 'muted small' }, code('cat', f.category))),
+              h('td', null, h('b', null, tx(f.title))),
+              h('td', null, devText(f)),
+              h('td', null, tx(f.recommendation) || '–')))))));
+      }
+
+      // Module coverage table
+      main.append(h('h2', null, t('rep.cov')),
+        h('div', { class: 'table-wrap' },
+          h('table', null,
+            h('thead', null, h('tr', null,
+              h('th', null, t('rep.col.module')), h('th', null, t('rep.col.asof')),
+              h('th', null, t('rep.col.open')), h('th', null, t('rep.col.accepted')), h('th', null, t('rep.col.total')))),
+            h('tbody', null, activeMods.map(([m, s]) => {
+              const modOpen = open.filter(f => f.module === m).length;
+              const modAcc = accepted.filter(f => f.module === m).length;
+              return h('tr', null,
+                h('td', null, h('b', null, code('mod', m))),
+                h('td', null, s.generatedAt ? fmtDate(s.generatedAt) : '–'),
+                h('td', null, num(modOpen)),
+                h('td', null, num(modAcc)),
+                h('td', null, num(modOpen + modAcc)));
+            })))));
+
+      main.append(h('p', { class: 'muted small report-foot' }, t('rep.foot')));
     },
 
     async access(main) {
@@ -3399,7 +3627,7 @@
     { group: 'nav.licensing', admin: true, module: 'licensing', items: ['licensing'] },
     { group: 'nav.digest', admin: true, module: 'digest', items: ['digest'] },
     { group: 'nav.everyone', admin: false, module: 'access', items: ['mine'] },
-    { group: 'nav.history', admin: true, items: ['changes', 'accepted', 'evidence'] },
+    { group: 'nav.history', admin: true, items: ['changes', 'accepted', 'evidence', 'report'] },
     { group: 'nav.settings', admin: true, items: ['license'] }
   ];
   const VIEW_MODULE = {

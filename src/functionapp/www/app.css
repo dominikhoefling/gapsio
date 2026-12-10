@@ -391,14 +391,35 @@ a.btn { display: inline-flex; align-items: center; text-decoration: none; }
 .ai-foot { margin: 0; padding: 6px 14px 10px; font-size: 11.5px; }
 @media (max-width: 600px) { .ai-panel { right: 8px; left: 8px; width: auto; bottom: 76px; } }
 
-/* Printing (audit evidence): content only, no navigation or controls */
+/* Executive report */
+.report-meta { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; max-width: 680px; margin: 4px 0 12px; }
+.report-meta label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--ink-2); }
+.report-head { display: flex; flex-wrap: wrap; gap: 10px 28px; margin: 12px 0 18px; padding: 14px 18px; background: var(--surface); border: 1px solid var(--rule); border-radius: var(--radius); box-shadow: var(--shadow-1); }
+.report-head-item[hidden] { display: none; }
+.report-head dt { font-size: 11.5px; text-transform: uppercase; letter-spacing: .04em; color: var(--ink-3); }
+.report-head dd { margin: 2px 0 0; font-weight: 600; color: var(--ink); }
+.report-comp { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; margin: 12px 0 24px; }
+.report-comp-card { margin: 0; }
+.report-comp-card h3 { margin: 0 0 4px; }
+.report-bar { display: flex; height: 12px; border-radius: 6px; overflow: hidden; background: var(--rule); margin: 10px 0 12px; }
+.report-bar span + span { box-shadow: inset 1.5px 0 0 var(--surface); }
+.seg-clear { background: var(--sev-ok); }
+.seg-acc { background: var(--accent); }
+.seg-open { background: var(--sev-hoch); }
+.seg-na { background: var(--rule-strong); }
+.report-legend { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 13px; color: var(--ink-2); }
+.report-legend li { display: inline-flex; align-items: center; gap: 6px; }
+.report-legend .dot { width: 9px; height: 9px; border-radius: 3px; display: inline-block; }
+.report-foot { margin-top: 28px; padding-top: 12px; border-top: 1px solid var(--rule); }
+
+/* Printing (audit evidence & executive report): content only, no navigation or controls */
 @media print {
-  .side, .top, .mobile-bar, .scrim, .toast, .notice-bar, .toolbar, button { display: none !important; }
-  html, body, .content, main { background: #fff !important; color: #000 !important; }
+  .side, .top, .mobile-bar, .scrim, .toast, .notice-bar, .toolbar, .no-print, button, .ai-fab, .ai-panel { display: none !important; }
+  html, body, .content, main { background: #fff !important; color: #000 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   main { padding: 0 !important; max-width: none !important; }
-  .fact, table { box-shadow: none !important; }
+  .fact, .card, .report-head, table { box-shadow: none !important; }
   table { font-size: 11px; }
-  tr, .fact { break-inside: avoid; }
+  tr, .fact, .card, .report-head { break-inside: avoid; }
   a { color: inherit !important; text-decoration: none !important; }
 }
 

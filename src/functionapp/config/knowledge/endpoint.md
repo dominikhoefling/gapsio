@@ -114,6 +114,12 @@ The *Updates* category looks at how Defender itself is kept current:
 - **Update rings** – `DisableGradualRelease`, the Critical (time-delay) platform/engine channel and security
   intelligence on the Broad channel are flagged. In fleets of 10+ Windows devices Gapsio also reports when no
   platform/engine channel is configured at all or when no policy puts a pilot group on Beta/Preview.
+- **Effective update channel** – the channel each device actually reports (`AvPlatformRing` / `AvEngineRing` from
+  `DeviceTvmInfoGathering`). Servers, Windows Server and devices with asset value *High* on Beta or Preview are
+  Medium; more than 25 % of 10+ devices with a reported channel on Beta/Preview is Low (the pilot is too large for
+  safe deployment). The channels matter twice since late 2026: the Defender portal's *Preview features* page can
+  scope single preview features to a channel, so devices in early channels also get preview features first.
+- **ClickFix clipboard protection readiness** – Defender's built-in clipboard monitoring against ClickFix social-engineering attacks (`DefenderSessionHelper.exe`) requires Antivirus platform `4.18.2608` or later. Active Windows clients running older platforms are aggregated into one finding (Medium from 25 % of Windows clients, otherwise Low).
 
 ## Inventory findings
 
@@ -127,10 +133,12 @@ and policy reach:
   indicators are distorted and the stale record keeps showing an old protection state.
 - **No management channel** – onboarded Windows devices whose `ManagedBy` is unknown: neither Intune, ConfigMgr
   nor security settings management reach them, so none of the Defender policies Gapsio evaluates apply.
+- **Windows Servers outside Intune / Defender Security Settings Management** (Medium) – onboarded Windows Servers managed only via legacy/external channels (`ConfigMgr` etc.) instead of Intune Server Management (preview) or Defender Security Settings Management; Intune security baselines and central exclusions cannot be enforced there.
+- **Multi Admin Approval missing** (Medium, *Hygiene*) – checks Intune `operationApprovalPolicies` (`DeviceManagementRBAC.Read.All`) and flags when no policy requires a second administrator to approve role, script or endpoint security configuration changes (skipped cleanly if the permission is not yet granted on existing tenants).
 - **Eternal audit** – an ASR rule is assigned in audit mode by a policy that has not been modified for 90+ days.
   Audit is an evaluation step, not a protection state.
 - **Linux antivirus or tamper protection in audit mode** – assigned Linux policies keep antivirus or tamper
-  protection (the latter still a preview) in *audit* mode. Gapsio reports this as rollout hygiene: useful for short
+  protection (both generally available since late 2026) in *audit* mode. Gapsio reports this as rollout hygiene: useful for short
   pilots, but not a target state.
 
 ## Fleet findings
@@ -179,6 +187,11 @@ documented `DeviceInfo` columns (`IsInternetFacing`, `ExposureLevel`, `AssetValu
   SmartScreen and AV scanning; block them with `ExtensionInstallBlocklist` or move to an allowlist.
 - The **passive-mode** finding now says whether a third-party AV is visible at all (no product → likely a leftover
   `ForceDefenderPassiveMode` or a fake security-center registration) and whether EDR in block mode backs it up.
+- **Unhealthy on several fronts** (Medium; High when real-time protection is off on any of them or the count reaches
+  5 devices / 5 % of the fleet) – devices seen in the last 14 days that fail at least two endpoint health signals at
+  once: sensor not *Active*, antivirus or real-time protection off, outdated signatures / engine / platform. One
+  aggregated finding with a device sample; each signal alone is handled by its own check. It mirrors the Defender
+  portal's device health view and gives you a short, prioritised list to start with.
 
 ### Intune integration (feature `Coverage`)
 
@@ -196,9 +209,10 @@ asset value, tampering and troubleshooting counters.
 
 ## macOS and Linux
 
-The Linux baseline also has **Memory scan enabled (preview)** (Low): Defender for Endpoint on Linux can scan process
-memory for threats that never touch the disk. Microsoft ships it as a preview in the Insiders-slow channel, off by
-default, and recommends the default unless its support advises otherwise – so the check is a prompt to decide, not a
+The Linux baseline also has **Memory scan enabled** (Low): Defender for Endpoint on Linux can scan process
+memory for threats that never touch the disk. It is generally available since December 2026 (it started as a preview
+in the Insiders-slow channel), still off by default, and Microsoft recommends the default unless its support advises
+otherwise – so the check is a prompt to decide, not a
 must: accept it for servers where the performance impact is not acceptable. The setting ID is matched by pattern and
 has not been confirmed against a tenant.
 

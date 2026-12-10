@@ -1,4 +1,4 @@
-# Gapsio Assistant: optional chat helper in the portal (explains findings, navigates). Azure OpenAI in the customer's
+﻿# Gapsio Assistant: optional chat helper in the portal (explains findings, navigates). Azure OpenAI in the customer's
 # subscription, called with the managed identity (no keys). Off unless GAPSIO_ASSISTANT=true and an endpoint/deployment is set.
 # The model only ever sees a compact, server-built summary of the stored snapshots – never raw lists, never tenant secrets.
 
@@ -40,6 +40,7 @@ $script:GapsioAssistantViews = @(
     @{ view = 'changes'; module = $null; en = 'Changes between runs (added/changed/removed), per module and day' }
     @{ view = 'accepted'; module = $null; en = 'Accepted risks (acceptances) and their log' }
     @{ view = 'evidence'; module = $null; en = 'Audit evidence: open findings and accepted risks by ISO 27001 and NIS2 control' }
+    @{ view = 'report'; module = $null; en = 'Executive report: severity KPIs, ISO 27001 / NIS2 readiness and top priority actions (PDF/CSV)' }
     @{ view = 'license'; module = $null; en = 'Gapsio licence key and tier' }
 )
 

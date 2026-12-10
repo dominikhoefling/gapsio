@@ -63,12 +63,39 @@ Rated **separately for the agent identity and the agent user**, because a policy
 Gapsio accounts for the fact that **"All users" does not include agent users**; they must be targeted via
 "All agent users" or individually.
 
+## Deep agent insights (`AgentsDeep`)
+
+Optional feature `AgentsDeep` (off by default, read-only permissions) enriches cloud agents and Entra-backed local
+agents without changing the default `Agents` permission set:
+
+- **Dynamic agent risk** (`identityProtection/riskyAgents`, `IdentityRiskyUser.Read.All`): flags agents at medium or
+  high risk, and raises a Critical/High finding when no enabled Conditional Access policy enforces controls for that
+  risk level.
+- **Permission blast radius** (`appRoleAssignments` & `oauth2PermissionGrants`, `Application.Read.All`): lists
+  application and delegated permissions granted to agent identities and flags high-risk write/admin scopes (High when
+  combined with missing Conditional Access or zero guardrails).
+- **Custom security attribute evaluation** (`CustomSecAttributeAssignment.Read.All`): resolves `customSecurityAttributes`
+  on `agentIdentity` and evaluates `agentIdServicePrincipalFilter` rules (`-eq`, `-ne`, `-in`, `-notin`, `-startsWith`,
+  `-contains`, `-and`/`-or`) so agents move from *Unclear* to *Protected*, *Excluded* or *Not covered*.
+- **Agent sign-in activity** (`auditLogs/signIns`, `AuditLog.Read.All`, persisted in `state/agent-activity.json`):
+  flags enabled agent identities inactive for more than `GAPSIO_AGENT_INACTIVE_DAYS` days (default 60).
+
+## MCP & Tools
+
+The *Agents › MCP & Tools* tab aggregates every MCP server reported across cloud and local agents into one governance
+view: kind (`local` / `remote`), command or endpoint, how many agents and devices use it, and risk flags (unpinned
+`npx`/`uvx` package, external endpoint, unencrypted `http://`). Remote MCP servers over plain HTTP raise a High
+finding.
+
 ## Local agents
 
 AI agents running on endpoints (coding assistants, IDE extensions …) from Defender AgentsInfo: vendor, device, user,
 **auto-approve**, trusted and related processes and **local MCP servers** – including unpinned `npx`/`uvx` packages.
+When a local agent also receives a Microsoft Entra Agent ID (Ignite 2026: e.g. GitHub Copilot CLI, Claude Code),
+Gapsio matches it to both its endpoint device and its Entra identity (with Conditional Access evaluation). Supported
+local agents without an Entra Agent ID are flagged in tenants that already use Entra Agent ID.
 Each local agent is combined with the device's protection state (tamper protection, local exclusions, ASR below the
-minimum, passive mode).
+minimum, passive mode, AI network inspection and Microsoft Execution Containers (MXC) policy status when configured).
 
 ### Runtime protection for local agents
 
@@ -97,13 +124,50 @@ check for the whole fleet.
     (network inspection for agents without their own event interface), is not rated: the Intune profile did not
     offer it in every tenant at the time of writing.
 
+## Standing privileged roles
+
+Agent identities and agent users that hold a **privileged Entra directory role permanently** (not activated just in
+time through PIM) are a finding in *AgentPermissions*: Critical for Global Administrator and Privileged Role
+Administrator, High otherwise. Privileged means Microsoft's `isPrivileged` flag on the role definition, or a known
+admin role (Security, Application, Conditional Access, Exchange, SharePoint, Intune, User, Authentication …
+Administrator). Gapsio reads `roleAssignmentScheduleInstances` (assigned vs. activated; needs Entra ID P2) and falls
+back to plain `roleAssignments` without P2, where every assignment counts as standing. Permission:
+`RoleManagement.Read.Directory` (feature `Core`, already granted). Snapshot field `agentRolesStatus`, summary
+`privilegedRoleAgents`.
+
+## Device code flow and software compliance
+
+Two tenant-wide checks run only when **local agents** exist:
+
+- **Device code flow not blocked** (Medium; Low when only report-only policies block it) – coding agents and CLI
+  tools sign in with the device code flow, and device code phishing is one of the most abused attack paths. Gapsio
+  looks for an enabled Conditional Access policy with *Authentication flows › Device code flow* and *Block*. Skipped
+  when security defaults are on or the policies could not be read.
+- **No Intune software compliance policy** (Low, Windows devices with local agents) – Intune's *software compliance*
+  policy (public preview, Ignite 2026) marks a Windows device noncompliant when restricted software is installed
+  (MSI product code or package family name). Assigned together with *require compliant device* in Conditional
+  Access, it keeps unapproved local agents away from corporate data. Read from the settings-catalog compliance
+  endpoint (beta, `DeviceManagementConfiguration.Read.All`, feature `Core`).
+
+!!! warning "Preview"
+    Microsoft has not documented the Graph schema of software compliance policies yet. Gapsio recognises them by the
+    setting IDs (*restricted / prohibited / unapproved software*) or the template name and has not confirmed the match
+    against a tenant with such a policy. When the endpoint cannot be read, the check is skipped with a notice
+    (`softwareComplianceStatus` in the snapshot).
+
+## Connected platforms
+
+The summary counts `thirdPartyAgents`: agents on platforms that Agent 365 connects from outside Microsoft
+(Salesforce Agentforce, AWS Bedrock AgentCore, Google Vertex AI, Databricks, Snowflake, Anthropic, OpenAI, Oracle,
+SAP, ServiceNow, UiPath …). These are matched before Microsoft keywords, so *Databricks on Azure* stays third-party.
+
 ## Findings
 
 Agents without Conditional Access or sponsor, orphaned agent users, unknown blueprints, cloud agents without Entra
 Agent ID, agents without guardrails (Defender reports an explicitly empty `Guardrails` value for a published, active
 agent), agent endpoints flagged as externally connected, local agents with auto-approve, unpinned MCP servers, local
-agents on weakened devices, devices with local agents and no (or audit-only) Defender runtime protection, security
-defaults enabled.
+agents on weakened devices, devices with local agents and no (or audit-only) Defender runtime protection, agents with standing privileged
+Entra roles, enabled cloud agent identities lacking Entra **Hard Deletion Protection** (`isHardDeleteProtectionEnabled`, public preview, 7-day soft-delete guard), device code flow not blocked, no software compliance policy for local agents, security defaults enabled.
 
 !!! note "Licences"
     Entra Agent ID and Agent 365 require the corresponding licences. The agent APIs are in Microsoft Graph *beta*.

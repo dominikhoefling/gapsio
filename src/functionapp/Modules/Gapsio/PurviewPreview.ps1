@@ -235,6 +235,18 @@ DeviceFileEvents
 | summarize files = dcount(SHA1), labeled = dcountif(SHA1, isnotempty(Label)), LastEvent = max(Timestamp) by DeviceName, InitiatingProcessAccountName
 | order by labeled desc, files desc
 '@ }
+        [ordered]@{ key = 'ai_agent_dlp'; title = 'DLP events for Copilot and AI agents (cloud & local)'; workload = 'AI'; returnMany = $true; maxRows = 100
+            query = @'
+CloudAppEvents
+| where Timestamp > ago(30d)
+| extend RT = toint(RawEventData.RecordType), Workload = tostring(RawEventData.Workload), Op = tostring(RawEventData.Operation), App = tostring(RawEventData.Application)
+| where (RT in (11, 13, 33, 63, 99) or Op has "DLP")
+| where Workload has_any ("Copilot", "Agent", "AI") or App has_any ("Copilot", "Claude", "ChatGPT", "OpenClaw", "Cursor") or Op has_any ("Copilot", "Agent")
+| extend Policy = coalesce(tostring(RawEventData.PolicyMatchInfo.PolicyName), tostring(RawEventData.PolicyDetails[0].PolicyName), "(unknown)"),
+         Mode = toint(RawEventData.EnforcementMode)
+| summarize events = count(), blocked = countif(Mode == 4), users = dcount(AccountObjectId), LastEvent = max(Timestamp) by Workload, App, Policy, Op
+| order by events desc
+'@ }
     )
 
     $hunting = Test-GapsioFeature -Name 'hunting'
@@ -281,6 +293,28 @@ DeviceFileEvents
     $capEdlp = $lic ? @($lic.capabilities | Where-Object { $_.id -eq 'endpointdlp' })[0] : $null
     if ($capable.Count -and $silent -gt 0 -and $cloudAppEventsSeen) {
         & $F 'devices_silent' $(if ($silent / [Math]::Max(1, $capable.Count) -gt 0.5) { 'High' } else { 'Medium' }) 'Capable devices without Endpoint DLP activity' 'DLP-fähige Geräte ohne Endpoint-DLP-Aktivität' "$silent of $($capable.Count) onboarded Windows/macOS devices reported no DLPEndpoint audit event in 30 days." "$silent von $($capable.Count) onboarded Windows-/macOS-Geräten haben in 30 Tagen kein DLPEndpoint-Audit-Ereignis gemeldet." 'Check Purview > Settings > Device onboarding, policy scope (devices/users) and that Endpoint DLP policies include the Devices location.' 'Purview > Einstellungen > Geräte-Onboarding, Policy-Scope (Geräte/Benutzer) und Speicherort „Geräte“ in den Endpoint-DLP-Richtlinien prüfen.'
+    }
+    # Cross-check: devices running local AI agents (from agents module) without Endpoint DLP activity
+    $localAgentSilent = @(); $localAgentAuto = 0
+    if ($cloudAppEventsSeen) {
+        try {
+            $agSnap = Get-GapsioBlob -Container 'state' -Name 'agents-latest.json'
+            $loc = @($(if ($agSnap) { Get-GapsioProp $agSnap 'agents' }) | Where-Object { $_ -and $_.agentType -eq 'Local' -and $_.device -and $_.device.name })
+            foreach ($la in $loc) {
+                $sn = (([string]$la.device.name).ToLowerInvariant() -split '\.')[0]
+                if ($sn -and -not $active.ContainsKey($sn)) {
+                    $localAgentSilent += [string]$la.device.name
+                    if ($la.autoApprove) { $localAgentAuto++ }
+                }
+            }
+            $localAgentSilent = @($localAgentSilent | Sort-Object -Unique)
+        }
+        catch { }
+    }
+    if ($localAgentSilent.Count) {
+        $sample = ($localAgentSilent | Select-Object -First 8) -join ', '
+        $sev = if ($localAgentAuto -gt 0) { 'High' } else { 'Medium' }
+        & $F 'local_agent_no_dlp' $sev 'Devices with local AI agents without Endpoint DLP activity' 'Geräte mit lokalen KI-Agents ohne Endpoint-DLP-Aktivität' "$($localAgentSilent.Count) device(s) running local AI agents ($sample$(if ($localAgentSilent.Count -gt 8) { ', …' })) reported no Endpoint DLP activity in 30 days$(if ($localAgentAuto) { "; $localAgentAuto agent(s) run with auto-approve" })." "$($localAgentSilent.Count) Gerät(e) mit lokalen KI-Agents ($sample$(if ($localAgentSilent.Count -gt 8) { ', …' })) meldeten in 30 Tagen keine Endpoint-DLP-Aktivität$(if ($localAgentAuto) { "; $localAgentAuto Agent(s) laufen mit Auto-Approve" })." 'Include devices running local AI agents (Claude Code, GitHub Copilot CLI …) in Purview Endpoint DLP and AI agent DLP policies.' 'Geräte mit lokalen KI-Agents (Claude Code, GitHub Copilot CLI …) in Purview Endpoint-DLP- und KI-Agent-DLP-Richtlinien aufnehmen.'
     }
     if (-not $cloudAppEventsSeen -and $byKey['devices_dlp_activity'].status -eq 'ok' -and $byKey['config_changes'].status -eq 'ok') {
         & $F 'no_audit_feed' 'Medium' 'No Purview audit records in Advanced Hunting' 'Keine Purview-Audit-Daten in Advanced Hunting' 'CloudAppEvents contained no DLP/label/config records in 30 days.' 'CloudAppEvents enthielt in 30 Tagen keine DLP-/Label-/Konfigurations-Einträge.' 'Enable the Defender for Cloud Apps "Microsoft 365" app connector and make sure unified audit logging is on.' 'Den Defender-for-Cloud-Apps-Connector „Microsoft 365“ aktivieren und sicherstellen, dass das Unified Audit Log eingeschaltet ist.'
