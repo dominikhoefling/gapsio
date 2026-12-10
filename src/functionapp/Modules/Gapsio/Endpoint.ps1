@@ -835,7 +835,7 @@ function Get-GapsioFleetFindings {
     param([hashtable]$Devices, $Facts)
     $f = [System.Collections.Generic.List[object]]::new()
     $T = { param($en, $de) New-GapsioText -En $en -De $de }
-    $names = { param($rows) ((@($rows) | Sort-Object deviceName | Select-Object -First 10 | ForEach-Object { $_.deviceName }) -join ', ') + $(if (@($rows).Count -gt 10) { ', …' } else { '' }) }
+    $names = { param($rows) ((@($rows) | Sort-Object { [string]$_.deviceName } | Select-Object -First 10 | ForEach-Object { $_.deviceName }) -join ', ') + $(if (@($rows).Count -gt 10) { ', …' } else { '' }) }
     $all = @($Devices.Values)
 
     foreach ($d in $all) {
@@ -1074,7 +1074,7 @@ function Get-GapsioHygieneFindings {
     param([hashtable]$Devices, $Facts, $Asr)
     $f = [System.Collections.Generic.List[object]]::new()
     $T = { param($en, $de) New-GapsioText -En $en -De $de }
-    $names = { param($rows) ((@($rows) | Sort-Object deviceName | Select-Object -First 10 | ForEach-Object { $_.deviceName }) -join ', ') + $(if (@($rows).Count -gt 10) { ', …' } else { '' }) }
+    $names = { param($rows) ((@($rows) | Sort-Object { [string]$_.deviceName } | Select-Object -First 10 | ForEach-Object { $_.deviceName }) -join ', ') + $(if (@($rows).Count -gt 10) { ', …' } else { '' }) }
     $all = @($Devices.Values)
     $now = [DateTime]::UtcNow
 
@@ -1976,7 +1976,7 @@ function Get-GapsioCoverageFindings {
     param([object[]]$Coverage)
     $T = { param($en, $de) New-GapsioText $en $de }
     $f = [System.Collections.Generic.List[object]]::new()
-    $names = { param($rows) ((@($rows) | Sort-Object deviceName | Select-Object -First 10 | ForEach-Object { $_.deviceName }) -join ', ') + $(if (@($rows).Count -gt 10) { ', …' } else { '' }) }
+    $names = { param($rows) ((@($rows) | Sort-Object { [string]$_.deviceName } | Select-Object -First 10 | ForEach-Object { $_.deviceName }) -join ', ') + $(if (@($rows).Count -gt 10) { ', …' } else { '' }) }
     $notOnb = @($Coverage | Where-Object { $_.status -eq 'NotOnboarded' })
     if ($notOnb.Count) {
         $f.Add((New-GapsioFinding -Severity 'High' -Category 'Coverage' -Title (& $T "$($notOnb.Count) Intune-managed device(s) not onboarded to Defender for Endpoint" "$($notOnb.Count) Intune-verwaltete(s) Gerät(e) nicht in Defender for Endpoint onboarded") `
@@ -2484,13 +2484,13 @@ function Get-GapsioUpdateFindings {
     $winClients = @($withPlat | Where-Object { ([string]$_.os) -notmatch 'Server' -and ([string]$_.deviceType) -ne 'Server' })
     $noClickFix = @($winClients | Where-Object { (& $month $_.avPlatformVersion) -lt (26 * 12 + 8) })
     if ($noClickFix.Count) {
-        $list = (@($noClickFix | Sort-Object deviceName | Select-Object -First 10 | ForEach-Object { "$($_.deviceName) ($($_.avPlatformVersion))" }) -join ', ') + $(if ($noClickFix.Count -gt 10) { ', …' } else { '' })
+        $list = (@($noClickFix | Sort-Object { [string]$_.deviceName } | Select-Object -First 10 | ForEach-Object { "$($_.deviceName) ($($_.avPlatformVersion))" }) -join ', ') + $(if ($noClickFix.Count -gt 10) { ', …' } else { '' })
         $sev = if ($winClients.Count -gt 0 -and ($noClickFix.Count / $winClients.Count) -ge 0.25) { 'Medium' } else { 'Low' }
         $f.Add((New-GapsioFinding -Severity $sev -Category 'Updates' -Title (& $T "$($noClickFix.Count) Windows client(s) lack Defender ClickFix clipboard protection (platform < 4.18.2608)" "$($noClickFix.Count) Windows-Client(s) ohne Defender-ClickFix-Zwischenablageschutz (Plattform < 4.18.2608)") `
                     -Detail (& $T "Defender's built-in clipboard monitoring against ClickFix social-engineering attacks (DefenderSessionHelper.exe) starts with Antivirus platform 4.18.2608. These active Windows clients run older platforms: $list." `
                         "Defenders integrierter Zwischenablageschutz gegen ClickFix-Angriffe (DefenderSessionHelper.exe) startet ab Antivirus-Plattform 4.18.2608. Diese aktiven Windows-Clients laufen noch auf älteren Plattformen: $list.") `
                     -Recommendation (& $T 'Bring affected Windows clients up to platform 4.18.2608+ via Staged/Broad update rings and ensure real-time and cloud-delivered protection stay active.' 'Betroffene Windows-Clients über Staged-/Broad-Update-Ringe auf Plattform 4.18.2608+ aktualisieren und sicherstellen, dass Echtzeit- und Cloudschutz aktiv bleiben.') -Subject 'upd|clickfix-platform' -StableKey |
-            Add-Member -NotePropertyName deviceCount -NotePropertyValue $noClickFix.Count -PassThru | Add-Member -NotePropertyName deviceSample -NotePropertyValue @($noClickFix | Sort-Object deviceName | Select-Object -First 10 | ForEach-Object { $_.deviceName }) -PassThru))
+            Add-Member -NotePropertyName deviceCount -NotePropertyValue $noClickFix.Count -PassThru | Add-Member -NotePropertyName deviceSample -NotePropertyValue @($noClickFix | Sort-Object { [string]$_.deviceName } | Select-Object -First 10 | ForEach-Object { $_.deviceName }) -PassThru))
     }
     @($f)
 }
@@ -2511,7 +2511,7 @@ function Get-GapsioInventoryFindings {
     param([hashtable]$Devices, [object[]]$SettingValues, $Asr)
     $f = [System.Collections.Generic.List[object]]::new()
     $T = { param($en, $de) New-GapsioText -En $en -De $de }
-    $names = { param($rows) ((@($rows) | Sort-Object deviceName | Select-Object -First 10 | ForEach-Object { $_.deviceName }) -join ', ') + $(if (@($rows).Count -gt 10) { ', …' } else { '' }) }
+    $names = { param($rows) ((@($rows) | Sort-Object { [string]$_.deviceName } | Select-Object -First 10 | ForEach-Object { $_.deviceName }) -join ', ') + $(if (@($rows).Count -gt 10) { ', …' } else { '' }) }
     $all = @($Devices.Values)
 
     # 1) Ungrouped devices (only when the tenant uses device groups at all)
@@ -2554,7 +2554,7 @@ function Get-GapsioInventoryFindings {
                     -Detail (& $T "Defender reports legacy/external management ($(@($extServers | ForEach-Object { $_.managedBy } | Sort-Object -Unique) -join ', ')) instead of Intune or Defender Security Settings Management for: $(& $names $extServers). Intune endpoint security baselines, ASR rules and centralised exclusions cannot be enforced or verified against Intune policies for these servers." `
                         "Defender meldet für diese Server eine externe/klassische Verwaltung ($(@($extServers | ForEach-Object { $_.managedBy } | Sort-Object -Unique) -join ', ')) statt Intune oder Defender Security Settings Management: $(& $names $extServers). Intune-Sicherheitsbaselines, ASR-Regeln und zentrale Exclusions greifen dort nicht und lassen sich in Gapsio nicht gegen Intune-Richtlinien prüfen.") `
                     -Recommendation (& $T 'Onboard Windows Servers to Intune Server Management (preview) or enable Defender Security Settings Management so Defender policies apply centrally.' 'Windows Server in Intune Server Management (Preview) aufnehmen oder Defender Security Settings Management aktivieren, damit Sicherheitsrichtlinien zentral greifen.') -Subject 'inv|servers-central-mgmt' -StableKey |
-            Add-Member -NotePropertyName deviceCount -NotePropertyValue $extServers.Count -PassThru | Add-Member -NotePropertyName deviceSample -NotePropertyValue @($extServers | Sort-Object deviceName | Select-Object -First 10 | ForEach-Object { $_.deviceName }) -PassThru))
+            Add-Member -NotePropertyName deviceCount -NotePropertyValue $extServers.Count -PassThru | Add-Member -NotePropertyName deviceSample -NotePropertyValue @($extServers | Sort-Object { [string]$_.deviceName } | Select-Object -First 10 | ForEach-Object { $_.deviceName }) -PassThru))
     }
 
     # 4) Eternal audit: ASR rule in audit mode, policy untouched for 90+ days

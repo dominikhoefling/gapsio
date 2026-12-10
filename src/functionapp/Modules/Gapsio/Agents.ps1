@@ -1334,7 +1334,7 @@ function Get-GapsioAgentFindings {
         if ($unprotHd.Count) {
             $privHd = @($unprotHd | Where-Object { @(Get-GapsioProp $_ 'highRiskPermissions').Count -gt 0 -or @(@(Get-GapsioProp $_ 'directoryRoles') | Where-Object { $_ -and $_.privileged }).Count -gt 0 })
             $sev = if ($privHd.Count) { 'Medium' } else { 'Low' }
-            $aList = (@($unprotHd | Sort-Object name | Select-Object -First 8 | ForEach-Object { $_.name })) -join ', '
+            $aList = (@($unprotHd | Sort-Object { [string]$_.name } | Select-Object -First 8 | ForEach-Object { $_.name })) -join ', '
             if ($unprotHd.Count -gt 8) { $aList += ', …' }
             $f.Add((New-GapsioFinding -Severity $sev -Category 'Accountability' `
                         -Title (& $T "$($unprotHd.Count) AI agent identity(ies) lack Entra Hard Deletion Protection" "$($unprotHd.Count) KI-Agent-Identität(en) ohne Entra Hard Deletion Protection") `
