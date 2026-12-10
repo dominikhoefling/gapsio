@@ -312,6 +312,26 @@ $hunting = @{
         quarantine_releasers = @(
             [pscustomobject]@{ Actor = 'alice@contoso.com'; releases = 12; phish = 3; malware = 1; lastRelease = (T 1) },
             [pscustomobject]@{ Actor = 'carol@contoso.com'; releases = 9; phish = 1; malware = 0; lastRelease = (T 6) })
+        spo_malware = @([pscustomobject]@{ detections = 4; files = 3; sites = 2; users = 2; sharepoint = 2; onedrive = 1; teams = 1 })
+        spo_malware_files = @(
+            [pscustomobject]@{ FileName = 'invoice-q4.xlsm'; Site = 'https://contoso.example/sites/finance'; Application = 'Microsoft SharePoint Online'; detections = 2; downloads = 3; shares = 1; lastSeen = (T 1) },
+            [pscustomobject]@{ FileName = 'payroll-update.zip'; Site = 'https://contoso.example/personal/carol'; Application = 'Microsoft OneDrive for Business'; detections = 1; downloads = 1; shares = 0; lastSeen = (T 2) },
+            [pscustomobject]@{ FileName = 'payload-test.docm'; Site = 'https://contoso.example/sites/projects'; Application = 'Microsoft Teams'; detections = 1; downloads = 0; shares = 0; lastSeen = (T 4) })
+        email_risky_attachments = @([pscustomobject]@{ attachments = 9; messages = 7; recipients = 6; execOrLure = 6; macroOffice = 3; withThreat = 1 })
+        email_risky_attachments_top = @(
+            [pscustomobject]@{ ext = 'html'; attachments = 4; messages = 4; recipients = 4; withThreat = 1 },
+            [pscustomobject]@{ ext = 'docm'; attachments = 3; messages = 2; recipients = 2; withThreat = 0 },
+            [pscustomobject]@{ ext = 'iso'; attachments = 2; messages = 1; recipients = 1; withThreat = 0 })
+        outbound_threats = @([pscustomobject]@{ messages = 3; phish = 2; malware = 0; spam = 1; delivered = 2; blocked = 1; senders = 1 })
+        outbound_threat_senders = @(
+            [pscustomobject]@{ SenderFromAddress = 'bob@contoso.com'; messages = 3; phish = 2; malware = 0; spam = 1; delivered = 2; lastSeen = (T 1) })
+        click_then_endpoint = @([pscustomobject]@{ chains = 2; users = 1; devices = 1; highAlerts = 1 })
+        click_then_endpoint_list = @(
+            [pscustomobject]@{ User = 'carol@contoso.com'; Workload = 'Email'; DeviceName = 'WIN-01'; AlertTitle = 'Suspicious PowerShell execution after phish click'; AlertSeverity = 'High'; ServiceSource = 'MicrosoftDefenderForEndpoint'; ClickTime = (T 2); AlertTime = (T 2); ThreatTypes = 'Phish'; Url = 'https://login-check.example/auth' },
+            [pscustomobject]@{ User = 'carol@contoso.com'; Workload = 'Teams'; DeviceName = 'WIN-01'; AlertTitle = 'Anomalous token replay'; AlertSeverity = 'Medium'; ServiceSource = 'MicrosoftDefenderForIdentity'; ClickTime = (T 3); AlertTime = (T 3); ThreatTypes = 'Phish'; Url = 'https://payroll-sync.example/view' })
+        url_cross_workload = @(
+            [pscustomobject]@{ UrlDomain = 'login-check.example'; emailMessages = 9; teamsMessages = 6; emailDelivered = 3; teamsDelivered = 2; lastSeen = (T 1) },
+            [pscustomobject]@{ UrlDomain = 'payroll-sync.example'; emailMessages = 4; teamsMessages = 2; emailDelivered = 1; teamsDelivered = 1; lastSeen = (T 3) })
         policy_changes = @(
             [pscustomobject]@{ Timestamp = $now.AddDays(-20); ActionType = 'New-TransportRule'; Target = 'Scanner bypass'; Actor = 'carol@contoso.com'; Result = 'True'; Params = (@(@{ Name = 'Name'; Value = 'Scanner bypass' }, @{ Name = 'SenderIpRanges'; Value = '203.0.113.10' }, @{ Name = 'SetSCL'; Value = '-1' }) | ConvertTo-Json -Compress) },
             [pscustomobject]@{ Timestamp = $now.AddDays(-12); ActionType = 'Set-HostedContentFilterPolicy'; Target = 'Default'; Actor = 'carol@contoso.com'; Result = 'True'; Params = (@(@{ Name = 'Identity'; Value = 'Default' }, @{ Name = 'ZapEnabled'; Value = 'False' }, @{ Name = 'AllowedSenderDomains'; Value = 'partner-portal.example' }) | ConvertTo-Json -Compress) },
@@ -1676,10 +1696,15 @@ Write-Host '== End-to-end: office preview (Defender for Office 365)' -Foreground
 $env:GAPSIO_MODULES = 'endpoint,agents,access,licensing,officepreview'
 $ro = Invoke-GapsioOfficePreviewCollection 6>$null
 $of = $blobs['state/officepreview-latest.json'] | ConvertFrom-Json -Depth 64
-Assert ($of.module -eq 'officepreview' -and $of.schema -eq 5 -and $of.errors -eq 0 -and $of.unavailable -eq 0 -and $of.ok -ge 23 -and $of.warnings.Count -eq 0) "Office snapshot written with change history naming (ok $($of.ok), errors $($of.errors))"
-Assert ($of.summary.threatsInInbox -eq 7 -and $of.summary.threatsAllowed -eq 23 -and $of.summary.clickThroughs -eq 9 -and $of.summary.ownDomainSpoofDelivered -eq 3 -and $of.summary.zapActions -eq 38) 'Office summary from the probes'
+Assert ($of.module -eq 'officepreview' -and $of.schema -eq 6 -and $of.errors -eq 0 -and $of.unavailable -eq 0 -and $of.ok -ge 32 -and $of.warnings.Count -eq 0) "Office snapshot written with change history naming (ok $($of.ok), errors $($of.errors))"
+Assert ($of.summary.threatsInInbox -eq 7 -and $of.summary.threatsAllowed -eq 23 -and $of.summary.clickThroughs -eq 9 -and $of.summary.ownDomainSpoofDelivered -eq 3 -and $of.summary.zapActions -eq 38 -and $of.summary.spoMalwareDetections -eq 4 -and $of.summary.spoMalwareExposed -eq 2 -and $of.summary.riskyAttachmentsDelivered -eq 6 -and $of.summary.outboundThreats -eq 3 -and $of.summary.crossWorkloadChains -eq 2 -and $of.summary.crossWorkloadDomains -eq 2) 'Office summary from all-workloads probes'
 $offi = @($of.findings)
-Assert (@($offi | Where-Object { -not $_.key -or -not $_.fp -or $_.category -ne 'Office' }).Count -eq 0 -and $offi.Count -eq 9) "Office findings carry key and fingerprint like every other finding ($($offi.Count))"
+Assert (@($offi | Where-Object { -not $_.key -or -not $_.fp -or $_.category -ne 'Office' }).Count -eq 0 -and $offi.Count -eq 14) "Office findings carry key and fingerprint like every other finding ($($offi.Count))"
+Assert (@($offi | Where-Object { $_.severity -eq 'High' -and $_.title.en -eq '2 malicious SharePoint, OneDrive or Teams file(s) were downloaded or shared' -and $_.detail.en -match 'invoice-q4.xlsm' }).Count -eq 1) 'Finding: SPO/OneDrive malware downloaded or shared'
+Assert (@($offi | Where-Object { $_.severity -eq 'High' -and $_.title.en -eq '6 high-risk attachment(s) were delivered by email' -and $_.detail.en -match '\.html: 4' }).Count -eq 1) 'Finding: risky attachments delivered'
+Assert (@($offi | Where-Object { $_.severity -eq 'High' -and $_.title.en -eq '3 outbound mail(s) with a threat verdict from 1 internal sender(s)' -and $_.detail.en -match 'bob@contoso.com: 3' }).Count -eq 1) 'Finding: outbound threats from internal sender'
+Assert (@($offi | Where-Object { $_.severity -eq 'High' -and $_.title.en -eq '2 risky link click(s) were followed by Defender alerts within 24 hours' -and $_.detail.en -match 'WIN-01|carol@contoso.com' }).Count -eq 1) 'Finding: click-to-alert cross-workload chain'
+Assert (@($offi | Where-Object { $_.severity -eq 'High' -and $_.title.en -eq '2 threat domain(s) appeared across both email and Teams' -and $_.detail.en -match 'login-check.example' }).Count -eq 1) 'Finding: threat domain across email and Teams'
 Assert (@($offi | Where-Object { $_.severity -eq 'High' -and $_.title.en -eq '7 message(s) rated phish or malware are still in inboxes' -and $_.detail.de -match 'Posteingang' }).Count -eq 1) 'Finding: threats still in inboxes (High, bilingual)'
 Assert (@($offi | Where-Object { $_.severity -eq 'High' -and $_.title.en -like 'Allows let 23 message(s)*' -and $_.detail.en -match 'partner-portal.example \[Organisation\]: 12' -and $_.detail.en -match '8 through the recipient' }).Count -eq 1) 'Finding: allows that delivered threats, organisation and mailbox level kept apart'
 Assert (@($offi | Where-Object { $_.title.en -like 'Users clicked through the Safe Links warning 9 time(s)' }).Count -eq 1 -and @($offi | Where-Object { $_.title.en -like '3 message(s) spoofing your own domains were delivered' }).Count -eq 1) 'Findings: Safe Links click-through and own-domain spoofing'
@@ -1708,16 +1733,25 @@ $hunting.OfficeFail = @('threat_in_inbox', 'own_domain_spoof')
 $null = Invoke-GapsioOfficePreviewCollection 6>$null
 $of2 = $blobs['state/officepreview-latest.json'] | ConvertFrom-Json -Depth 64
 Assert ($of2.errors -eq 2 -and @($of2.results | Where-Object { $_.key -eq 'threat_in_inbox' -and $_.status -eq 'error' -and $_.error }).Count -eq 1 -and $null -eq $of2.summary.threatsInInbox) 'Failed probe: status error with text, summary value missing (not 0)'
-Assert (@($of2.findings | Where-Object { $_.title.en -match 'still in inboxes|spoofing your own' }).Count -eq 0 -and @($of2.findings).Count -eq 7) 'Failed probe produces no finding'
+Assert (@($of2.findings | Where-Object { $_.title.en -match 'still in inboxes|spoofing your own' }).Count -eq 0 -and @($of2.findings).Count -eq 12) 'Failed probe produces no finding'
 Assert (@($of2.policyChanges.changes).Count -eq 8 -and @($of2.results | Where-Object key -eq 'policy_changes')[0].result[0].newChanges -eq 0) 'Second run: policy changes come from the history, none is counted twice'
 Assert ($of2.changesSincePrevious -ge 2 -and @(($blobs['state/officepreview-changes.json'] | ConvertFrom-Json) | Where-Object { $_.change -eq 'Removed' }).Count -ge 2) 'Change history records what changed between office runs'
 $hunting.OfficeFail = @()
+# Safe Links workload coverage gaps (only Email telemetry present despite Teams traffic)
+$savedSl = $hunting.Office['safelinks_by_workload']
+try {
+    $hunting.Office['safelinks_by_workload'] = @([pscustomobject]@{ Workload = 'Email'; clicks = 1510; threatClicks = 36; clickedThrough = 7 })
+    $null = Invoke-GapsioOfficePreviewCollection 6>$null
+    $ofsl = $blobs['state/officepreview-latest.json'] | ConvertFrom-Json -Depth 64
+    Assert (@($ofsl.findings | Where-Object { $_.subject -eq 'office.safelinks_teams_gap' -and $_.severity -eq 'Medium' }).Count -eq 1 -and @($ofsl.findings | Where-Object { $_.subject -eq 'office.safelinks_office_gap' -and $_.severity -eq 'Low' }).Count -eq 1) 'Findings: missing Safe Links telemetry for Teams and Office apps'
+}
+finally { $hunting.Office['safelinks_by_workload'] = $savedSl }
 # Tables the tenant does not have (no Defender for Office 365 Plan 2, no Defender for Cloud Apps): unavailable, not failed
-$hunting.OfficeMissing = @('teams_threats', 'teams_post_delivery', 'teams_threat_senders', 'teams_url_domains', 'quarantine_actions', 'quarantine_released', 'quarantine_releasers', 'policy_changes', 'threat_allowed')
+$hunting.OfficeMissing = @('teams_threats', 'teams_post_delivery', 'teams_threat_senders', 'teams_url_domains', 'quarantine_actions', 'quarantine_released', 'quarantine_releasers', 'spo_malware', 'spo_malware_files', 'email_risky_attachments', 'email_risky_attachments_top', 'click_then_endpoint', 'click_then_endpoint_list', 'url_cross_workload', 'policy_changes', 'threat_allowed')
 $null = Invoke-GapsioOfficePreviewCollection 6>$null
 $ofm = $blobs['state/officepreview-latest.json'] | ConvertFrom-Json -Depth 64
-Assert ($ofm.unavailable -eq 8 -and $ofm.errors -eq 1 -and @($ofm.results | Where-Object { $_.status -eq 'unavailable' -and $_.error -match '^The Advanced Hunting table MessageEvents does not exist in this tenant' }).Count -eq 8 -and @($ofm.results | Where-Object key -eq 'threat_allowed')[0].status -eq 'error') "Missing optional tables are 'unavailable' with a calm text; a missing core table stays an error ($($ofm.unavailable)/$($ofm.errors))"
-Assert ($null -eq $ofm.summary.teamsThreatsDelivered -and $null -eq $ofm.summary.quarantineThreatsReleased -and $null -eq $ofm.summary.policyWeakened30d -and @($ofm.findings | Where-Object { $_.title.en -match 'Teams message|released from quarantine|policy change\(s\) weakened' }).Count -eq 0) 'Unavailable checks: no numbers, no findings'
+Assert ($ofm.unavailable -eq 15 -and $ofm.errors -eq 1 -and @($ofm.results | Where-Object { $_.status -eq 'unavailable' -and $_.error -match '^The Advanced Hunting table MessageEvents does not exist in this tenant' }).Count -eq 15 -and @($ofm.results | Where-Object key -eq 'threat_allowed')[0].status -eq 'error') "Missing optional tables are 'unavailable' with a calm text; a missing core table stays an error ($($ofm.unavailable)/$($ofm.errors))"
+Assert ($null -eq $ofm.summary.teamsThreatsDelivered -and $null -eq $ofm.summary.quarantineThreatsReleased -and $null -eq $ofm.summary.policyWeakened30d -and $null -eq $ofm.summary.spoMalwareDetections -and $null -eq $ofm.summary.crossWorkloadChains -and @($ofm.findings | Where-Object { $_.title.en -match 'Teams message|released from quarantine|policy change\(s\) weakened|SharePoint|24 hours|across both email' }).Count -eq 0) 'Unavailable checks: no numbers, no findings'
 Assert (@($ofm.policyChanges.changes).Count -eq 8 -and @($ofm.policyChanges.changes | Where-Object { @($_.weaker).Count -gt 0 }).Count -eq 5) 'Policy change history stays readable when the table is unavailable – but raises no finding from old data'
 $hunting.OfficeMissing = @()
 $saved = $env:GAPSIO_FEATURES
@@ -1752,7 +1786,7 @@ $userP = New-Principal -Roles @() -Oid 'u-hank'
 $r = Call 'me' -Principal $adminP; Assert ([int]$r.StatusCode -eq 200 -and ($r.Body | ConvertFrom-Json).isAdmin) 'api/me Admin'
 $r = Call 'endpoint' -Principal $userP; Assert ([int]$r.StatusCode -eq 403) 'Non-admin gets 403 on endpoint'
 $r = Call 'endpoint' -Principal $adminP; Assert ([int]$r.StatusCode -eq 200 -and ($r.Body | ConvertFrom-Json).module -eq 'endpoint') 'Admin gets endpoint'
-$r = Call 'officepreview' -Principal $adminP; Assert ([int]$r.StatusCode -eq 200 -and ($r.Body | ConvertFrom-Json -Depth 64).schema -eq 5) 'api/officepreview serves the office snapshot'
+$r = Call 'officepreview' -Principal $adminP; Assert ([int]$r.StatusCode -eq 200 -and ($r.Body | ConvertFrom-Json -Depth 64).schema -eq 6) 'api/officepreview serves the office snapshot'
 $keep = $blobs['state/officepreview-latest.json']; $blobs.Remove('state/officepreview-latest.json'); $blobs['state/office-preview-latest.json'] = '{"version":3,"results":[]}'
 $r = Call 'officepreview' -Principal $adminP; Assert ([int]$r.StatusCode -eq 200 -and ($r.Body | ConvertFrom-Json).version -eq 3) 'api/officepreview falls back to the earlier file name until the module has run'
 $blobs['state/officepreview-latest.json'] = $keep; $blobs.Remove('state/office-preview-latest.json')

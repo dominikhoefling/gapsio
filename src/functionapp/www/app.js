@@ -36,10 +36,10 @@
     'noaccess': ['Gapsio is only available to administrators (app role “Gapsio Administrator”). Please contact your security team.', 'Gapsio steht nur Administratoren zur Verfügung (App-Rolle „Gapsio Administrator“). Bitte wenden Sie sich an Ihr Security-Team.'],
     'ok': ['OK', 'OK'], 'problem': ['Problem', 'Problem'], 'na': ['n/a', 'n. a.'], 'yes': ['yes', 'ja'], 'no': ['no', 'nein'],
     // navigation
-    'nav.endpoint': ['Endpoint', 'Endpoint'], 'nav.office': ['Office 365 (private preview)', 'Office 365 (Private Preview)'], 'nav.purview': ['Purview DLP (private preview)', 'Purview DLP (Private Preview)'], 'nav.agents': ['AI agents (beta)', 'KI-Agents (Beta)'], 'nav.access': ['Permissions (unified RBAC)', 'Berechtigungen (Unified RBAC)'], 'nav.everyone': ['For everyone', 'Für alle'], 'nav.history': ['History', 'Verlauf'], 'nav.settings': ['Settings', 'Einstellungen'],
+    'nav.endpoint': ['Endpoint', 'Endpoint'], 'nav.office': ['Office 365 (MDO)', 'Office 365 (MDO)'], 'nav.purview': ['Purview DLP (private preview)', 'Purview DLP (Private Preview)'], 'nav.agents': ['AI agents (beta)', 'KI-Agents (Beta)'], 'nav.access': ['Permissions (unified RBAC)', 'Berechtigungen (Unified RBAC)'], 'nav.everyone': ['For everyone', 'Für alle'], 'nav.history': ['History', 'Verlauf'], 'nav.settings': ['Settings', 'Einstellungen'],
     'nav.menu': ['Menu', 'Menü'], 'nav.close': ['Close menu', 'Menü schließen'],
     'v.overview': ['Overview', 'Übersicht'], 'v.findings': ['Findings', 'Befunde'], 'v.exclusions': ['Exclusions', 'Exclusions'], 'v.asr': ['ASR rules', 'ASR-Regeln'],
-    'v.devices': ['Devices', 'Geräte'], 'v.baseline': ['Baseline', 'Baseline'], 'v.officepreview': ['MDO private preview', 'MDO Private Preview'], 'v.officeantiphish': ['Anti-phish drift', 'Anti-Phishing-Drift'], 'v.officepolicymap': ['Policy map', 'Policy-Map'], 'v.officechanges': ['Policy changes', 'Richtlinienänderungen'], 'v.officequarantine': ['Quarantine', 'Quarantäne'], 'v.officeteams': ['Teams protection', 'Teams-Schutz'], 'v.agents': ['Agents', 'Agents'], 'v.agentca': ['Conditional Access', 'Conditional Access'],
+    'v.devices': ['Devices', 'Geräte'], 'v.baseline': ['Baseline', 'Baseline'], 'v.officepreview': ['MDO all-workloads', 'MDO All-Workloads'], 'v.officeantiphish': ['Anti-phish drift', 'Anti-Phishing-Drift'], 'v.officepolicymap': ['Policy map', 'Policy-Map'], 'v.officechanges': ['Policy changes', 'Richtlinienänderungen'], 'v.officequarantine': ['Quarantine', 'Quarantäne'], 'v.officeteams': ['Teams protection', 'Teams-Schutz'], 'v.officeworkloads': ['SharePoint & cross-workload', 'SharePoint & Cross-Workload'], 'v.agents': ['Agents', 'Agents'], 'v.agentca': ['Conditional Access', 'Conditional Access'],
     'v.access': ['Roles and paths', 'Rollen und Wege'], 'v.whocan': ['Who can do what?', 'Wer kann was?'], 'v.mine': ['My permissions', 'Meine Rechte'], 'v.changes': ['Changes', 'Änderungen'], 'v.report': ['Executive report', 'Management-Bericht'],
     'nav.licensing': ['Licences', 'Lizenzen'], 'v.licensing': ['Licence indication', 'Lizenz-Indikation'],
     'nav.digest': ['Microsoft changes', 'Microsoft-Änderungen'], 'v.digest': ['Change digest', 'Change-Digest'], 'mod.digest': ['Change digest', 'Change-Digest'], 'cat.ServiceChange': ['Microsoft change', 'Microsoft-Änderung'],
@@ -283,8 +283,8 @@
     'rep.cov': ['Module coverage', 'Modul-Abdeckung'], 'rep.col.asof': ['Last run', 'Letzter Lauf'], 'rep.col.open': ['Open', 'Offen'], 'rep.col.accepted': ['Accepted', 'Akzeptiert'], 'rep.col.total': ['Total', 'Gesamt'],
     'rep.foot': ['Generated from read-only snapshot data inside the customer Azure subscription. Evidence mapping aid, not a formal certification or legal advice.', 'Erstellt aus rein lesenden Snapshot-Daten innerhalb der eigenen Azure-Subscription. Zuordnungshilfe für Nachweise, keine formale Zertifizierung oder Rechtsberatung.'],
     'ov.conflicts': ['settings in a policy conflict', 'Einstellungen im Policy-Konflikt'], 'ov.usb': ['devices using USB storage without device control', 'Geräte mit USB-Speicher ohne Device Control'], 'ov.disruption': ['gaps in attack disruption readiness', 'Lücken bei der Attack-Disruption-Readiness'], 'ov.detections': ['custom detection rules not running', 'Custom-Detection-Regeln laufen nicht'],
-    // office preview: probes on documented hunting columns (back end: OfficePreview.ps1)
-    'mod.officepreview': ['Office (preview)', 'Office (Preview)'], 'mod.purviewpreview': ['Purview DLP (preview)', 'Purview DLP (Preview)'], 'cat.Office': ['Office 365', 'Office 365'], 'cat.purview': ['Purview DLP', 'Purview DLP'],
+    // office module: all-workloads probes on documented hunting columns (back end: OfficePreview.ps1)
+    'mod.officepreview': ['Office 365 (MDO)', 'Office 365 (MDO)'], 'mod.purviewpreview': ['Purview DLP (preview)', 'Purview DLP (Preview)'], 'cat.Office': ['Office 365', 'Office 365'], 'cat.purview': ['Purview DLP', 'Purview DLP'],
     'om.oldData': ['This data is from an older Gapsio version – run the Office module once to see the current checks.', 'Diese Daten stammen aus einer älteren Gapsio-Version – das Office-Modul einmal ausführen, um die aktuellen Prüfungen zu sehen.'],
     'om.kpi.inbox': ['phish/malware still in inboxes', 'Phishing/Malware noch in Posteingängen'], 'om.kpi.allowed': ['threats let through by an allow', 'Bedrohungen durch ein Allow durchgelassen'], 'om.kpi.clicks': ['clicks past the Safe Links warning', 'Klicks an der Safe-Links-Warnung vorbei'],
     'om.kpi.spoof': ['spoofs of your own domains delivered', 'zugestellte Fälschungen eigener Domänen'], 'om.kpi.zap': ['messages removed by ZAP', 'von ZAP entfernte Nachrichten'],
@@ -302,7 +302,56 @@
     'om.pm.org': ['Organisation-level policies', 'Richtlinien auf Organisationsebene'], 'om.pm.org.lede': ['Policies defined by the organisation (Tenant Allow/Block List, transport rules, connectors …) and what they did. An allow with threat messages is worth a look.', 'Von der Organisation definierte Richtlinien (Tenant Allow/Block List, Transportregeln, Connectors …) und ihre Wirkung. Ein Allow mit Bedrohungs-Nachrichten verdient einen Blick.'],
     'om.pm.mailbox': ['Mailbox policies of the recipients', 'Postfachregeln der Empfänger'], 'om.pm.mailbox.lede': ['Policies the recipients set in their own mailbox, such as safe and blocked senders. These are not admin policies – but a safe sender entry can deliver mail the organisation would have stopped.', 'Regeln, die Empfänger in ihrem eigenen Postfach setzen, etwa sichere und blockierte Absender. Das sind keine Admin-Richtlinien – ein Eintrag sicherer Absender kann aber Mail zustellen, die die Organisation gestoppt hätte.'],
     'om.probes': ['All checks', 'Alle Prüfungen'], 'om.probes.lede': ['Every check with its status. Open a row for what it means, what to do next and a link into Advanced Hunting.', 'Jede Prüfung mit ihrem Status. Eine Zeile öffnen für Bedeutung, nächsten Schritt und einen Link in Advanced Hunting.'],
-    'om.note': ['Sources: EmailEvents, EmailPostDeliveryEvents and UrlClickEvents in Advanced Hunting (Defender for Office 365), last 30 days. Policy settings themselves are not readable through Microsoft Graph; changes to anti-phish policies come from the audit trail.', 'Quellen: EmailEvents, EmailPostDeliveryEvents und UrlClickEvents in Advanced Hunting (Defender for Office 365), letzte 30 Tage. Die Richtlinien-Einstellungen selbst sind über Microsoft Graph nicht lesbar; Änderungen an Anti-Phish-Richtlinien stammen aus dem Audit-Trail.'],
+    'om.note': ['Sources: EmailEvents, EmailPostDeliveryEvents, EmailAttachmentInfo, EmailUrlInfo, UrlClickEvents, CloudAppEvents, MessageEvents, AlertInfo and AlertEvidence in Advanced Hunting (Defender for Office 365 / Defender XDR), last 30 days. Policy settings themselves are not readable through Microsoft Graph; changes to policies come from the audit trail.', 'Quellen: EmailEvents, EmailPostDeliveryEvents, EmailAttachmentInfo, EmailUrlInfo, UrlClickEvents, CloudAppEvents, MessageEvents, AlertInfo und AlertEvidence in Advanced Hunting (Defender for Office 365 / Defender XDR), letzte 30 Tage. Die Richtlinien-Einstellungen selbst sind über Microsoft Graph nicht lesbar; Änderungen an Richtlinien stammen aus dem Audit-Trail.'],
+    'om.kpi.spo': ['malicious SharePoint/OneDrive files', 'schädliche SharePoint-/OneDrive-Dateien'], 'om.kpi.attachments': ['high-risk attachments delivered', 'zugestellte Hochrisiko-Anhänge'],
+    'om.kpi.outbound': ['outbound threat messages', 'ausgehende Bedrohungs-Mails'], 'om.kpi.chains': ['click-to-alert chains (24h)', 'Click-to-Alert-Ketten (24h)'],
+    'op.spo_malware': ['Malware in SharePoint, OneDrive and Teams files', 'Malware in SharePoint-, OneDrive- und Teams-Dateien'], 'op.spo_malware_files': ['Malicious SharePoint, OneDrive and Teams files', 'Schädliche SharePoint-, OneDrive- und Teams-Dateien'],
+    'op.email_risky_attachments': ['High-risk file types delivered by email', 'Zugestellte Hochrisiko-Dateitypen per E-Mail'], 'op.email_risky_attachments_top': ['Top risky attachment extensions', 'Häufigste riskante Anhangs-Endungen'],
+    'op.outbound_threats': ['Outbound threat mail (compromised accounts)', 'Ausgehende Bedrohungs-Mail (Kompromittierung)'], 'op.outbound_threat_senders': ['Internal senders of outbound threats', 'Interne Absender ausgehender Bedrohungen'],
+    'op.click_then_endpoint': ['Click-to-alert chains (UrlClickEvents -> AlertInfo)', 'Click-to-Alert-Ketten (UrlClickEvents -> AlertInfo)'], 'op.click_then_endpoint_list': ['Click-to-alert chain details', 'Click-to-Alert-Ketten (Details)'],
+    'op.url_cross_workload': ['Threat domains across email and Teams', 'Bedrohungsdomänen in E-Mail und Teams'],
+    'or.spo_malware': ['{0} detection(s) across {1} file(s) (SPO {2}, OneDrive {3}, Teams {4})', '{0} Erkennung(en) in {1} Datei(en) (SPO {2}, OneDrive {3}, Teams {4})'],
+    'or.email_risky_attachments': ['{0} executable/lure, {1} macro attachments delivered across {2} mail(s) ({3} threat verdict)', '{0} ausführbare/Köder-, {1} Makro-Anhänge in {2} Mail(s) zugestellt ({3} mit Bedrohungsurteil)'],
+    'or.outbound_threats': ['{0} outbound threat mail(s) ({1} phish, {2} malware, {3} spam) from {4} sender(s)', '{0} ausgehende Bedrohungs-Mail(s) ({1} Phish, {2} Malware, {3} Spam) von {4} Absender(n)'],
+    'or.click_then_endpoint': ['{0} Defender alert(s) ({1} High) across {2} user(s) and {3} device(s) within 24h', '{0} Defender-Alert(s) ({1} High) bei {2} Benutzer(n) und {3} Gerät(en) innerhalb von 24h'],
+    'og.spo_malware.why': ['Malware was detected in files stored in SharePoint Online, OneDrive or Teams. Subsequent download or sharing events mean users or external parties may already hold a copy.', 'In SharePoint Online, OneDrive oder Teams wurde Malware in Dateien erkannt. Nachfolgende Downloads oder Freigaben bedeuten, dass Benutzer oder Externe bereits eine Kopie haben können.'],
+    'og.spo_malware.next': ['Confirm Safe Attachments for SharePoint, OneDrive, and Microsoft Teams is enabled, revoke sharing links and investigate affected accounts and devices.', 'Prüfen, dass Safe Attachments für SharePoint, OneDrive und Microsoft Teams aktiv ist, Freigabelinks widerrufen und betroffene Konten sowie Geräte untersuchen.'],
+    'og.email_risky_attachments.why': ['High-risk attachment types (HTML/SVG lures, ISO/LNK/OneNote containers, scripts, executables or macro files) reached inboxes cleanly.', 'Hochrisiko-Dateitypen (HTML-/SVG-Köder, ISO-/LNK-/OneNote-Container, Skripte, ausführbare Dateien oder Makro-Dokumente) haben Posteingänge erreicht.'],
+    'og.email_risky_attachments.next': ['Block high-risk extensions via the anti-malware Common Attachments Filter and verify Safe Attachments blocks malicious payloads.', 'Riskante Dateiendungen über den Common Attachments Filter in Anti-Malware blockieren und prüfen, dass Safe Attachments Schadcode blockiert.'],
+    'og.outbound_threats.why': ['Internal mailboxes sent messages classified as phishing, malware or spam – a classic signal of a compromised account or abused mail relay.', 'Interne Postfächer haben als Phishing, Malware oder Spam bewertete Nachrichten versendet – ein klassisches Signal für ein kompromittiertes Konto.'],
+    'og.outbound_threats.next': ['Revoke sessions for the listed senders, check mailbox rules/forwarding and verify outbound spam protection thresholds.', 'Sitzungen der genannten Absender widerrufen, Postfach-/Weiterleitungsregeln prüfen und Outbound-Spam-Schwellenwerte verschärfen.'],
+    'og.click_then_endpoint.why': ['A user clicked through or was allowed past a threat URL and triggered a High/Medium Defender alert within 24 hours – strong evidence of an active attack chain.', 'Ein Benutzer hat eine Bedrohungs-URL durchgeklickt oder passiert und innerhalb von 24 Stunden einen High-/Medium-Defender-Alert ausgelöst – starker Hinweis auf eine aktive Angriffskette.'],
+    'og.click_then_endpoint.next': ['Correlate the incident in Defender XDR across mail, identity and endpoint, and disable Safe Links click-through.', 'Den Vorfall im Defender XDR über Mail, Identität und Endpoint hinweg bearbeiten und Safe-Links-Durchklick deaktivieren.'],
+    'og.url_cross_workload.why': ['The same phishing or malware domain appeared in both Exchange email and Microsoft Teams messages.', 'Dieselbe Phishing- oder Malware-Domäne trat sowohl in Exchange-Mails als auch in Microsoft-Teams-Nachrichten auf.'],
+    'og.url_cross_workload.next': ['Add the domain to the Tenant Allow/Block List as blocked and remediate across both Exchange and Teams.', 'Die Domäne in der Tenant Allow/Block List blockieren und verbleibende Nachrichten in Exchange und Teams bereinigen.'],
+    'ow.page.title': ['SharePoint, OneDrive & cross-workload', 'SharePoint, OneDrive & Cross-Workload'],
+    'ow.lede': ['Malicious files in SharePoint Online, OneDrive and Teams (including downloads and shares), high-risk email attachments delivered, outbound compromise signals, Safe Links click-to-alert chains and campaigns hitting both email and Teams.', 'Schädliche Dateien in SharePoint Online, OneDrive und Teams (inkl. Downloads und Freigaben), zugestellte Hochrisiko-Anhänge, Outbound-Kompromittierungssignale, Click-to-Alert-Ketten sowie Kampagnen über E-Mail und Teams hinweg.'],
+    'ow.kpi.spo': ['malware detections in SPO/OneDrive/Teams', 'Malware-Erkennungen in SPO/OneDrive/Teams'],
+    'ow.kpi.exposed': ['malicious files downloaded or shared', 'schädliche Dateien heruntergeladen oder geteilt'],
+    'ow.kpi.attach': ['executable/lure attachments delivered', 'ausführbare/Köder-Anhänge zugestellt'],
+    'ow.kpi.outbound': ['outbound threat messages', 'ausgehende Bedrohungs-Mails'],
+    'ow.kpi.chains': ['click-to-alert chains (24h)', 'Click-to-Alert-Ketten (24h)'],
+    'ow.kpi.domains': ['threat domains in email + Teams', 'Bedrohungsdomänen in E-Mail + Teams'],
+    'ow.spo': ['Malicious SharePoint, OneDrive & Teams files', 'Schädliche SharePoint-, OneDrive- & Teams-Dateien'],
+    'ow.spo.lede': ['Files flagged by FileMalwareDetected in CloudAppEvents, joined with subsequent download and sharing activity.', 'Dateien mit FileMalwareDetected in CloudAppEvents, verknüpft mit nachfolgenden Download- und Freigabe-Aktionen.'],
+    'ow.spo.none': ['No malicious SharePoint, OneDrive or Teams files recorded in the last 30 days.', 'Keine schädlichen SharePoint-, OneDrive- oder Teams-Dateien in den letzten 30 Tagen.'],
+    'ow.chains': ['Click-to-alert chains (MDO -> MDE / Entra)', 'Click-to-Alert-Ketten (MDO -> MDE / Entra)'],
+    'ow.chains.lede': ['Risky URL clicks followed within 24 hours by a High or Medium Defender alert for the same user.', 'Riskante URL-Klicks, auf die innerhalb von 24 Stunden ein High- oder Medium-Defender-Alert für denselben Benutzer folgte.'],
+    'ow.chains.none': ['No click-to-alert chains recorded in the last 30 days.', 'Keine Click-to-Alert-Ketten in den letzten 30 Tagen.'],
+    'ow.campaigns': ['Threat domains across email and Teams', 'Bedrohungsdomänen über E-Mail und Teams'],
+    'ow.campaigns.lede': ['Phishing or malware URL domains seen in both inbound email and Teams chats.', 'Phishing- oder Malware-URL-Domänen, die sowohl in eingehenden E-Mails als auch in Teams-Chats auftraten.'],
+    'ow.campaigns.none': ['No overlapping email + Teams threat domains in the last 30 days.', 'Keine überlappenden E-Mail- + Teams-Bedrohungsdomänen in den letzten 30 Tagen.'],
+    'ow.outbound': ['Outbound threat senders (compromised-account signal)', 'Ausgehende Bedrohungs-Absender (Kompromittierungssignal)'],
+    'ow.outbound.lede': ['Internal accounts whose outbound mail carried a phishing, malware or spam verdict.', 'Interne Konten, deren ausgehende Mails ein Phishing-, Malware- oder Spam-Urteil erhielten.'],
+    'ow.outbound.none': ['No outbound threat messages recorded in the last 30 days.', 'Keine ausgehenden Bedrohungs-Nachrichten in den letzten 30 Tagen.'],
+    'ow.attach': ['High-risk attachment types delivered by email', 'Zugestellte Hochrisiko-Dateitypen per E-Mail'],
+    'ow.attach.lede': ['Delivered inbound attachments grouped by risky extension (HTML/SVG, ISO/LNK/OneNote, executables, scripts and macro documents).', 'Zugestellte eingehende Anhänge nach riskanter Dateiendung (HTML/SVG, ISO/LNK/OneNote, ausführbare Dateien, Skripte und Makro-Dokumente).'],
+    'ow.attach.none': ['No high-risk attachment types delivered in the last 30 days.', 'Keine Hochrisiko-Dateitypen per E-Mail in den letzten 30 Tagen zugestellt.'],
+    'ow.col.file': ['File', 'Datei'], 'ow.col.site': ['Site / URL', 'Website / URL'], 'ow.col.app': ['Workload', 'Workload'], 'ow.col.downloads': ['Downloads', 'Downloads'], 'ow.col.shares': ['Shares', 'Freigaben'],
+    'ow.col.user': ['User', 'Benutzer'], 'ow.col.alert': ['Defender alert', 'Defender-Alert'], 'ow.col.source': ['Source', 'Quelle'], 'ow.col.alertTime': ['Alert time', 'Alert-Zeitpunkt'],
+    'ow.col.mailMsgs': ['Email messages', 'E-Mail-Nachrichten'], 'ow.col.teamsMsgs': ['Teams messages', 'Teams-Nachrichten'],
+    'ow.col.ext': ['Extension', 'Endung'], 'ow.col.attachments': ['Attachments', 'Anhänge'], 'ow.col.spam': ['Spam', 'Spam'],
+    'ow.note': ['Sources: CloudAppEvents (FileMalwareDetected, downloads/shares), EmailAttachmentInfo, EmailUrlInfo, MessageUrlInfo, UrlClickEvents, AlertInfo and AlertEvidence. Optional tables that are absent in this tenant are reported as not available.', 'Quellen: CloudAppEvents (FileMalwareDetected, Downloads/Freigaben), EmailAttachmentInfo, EmailUrlInfo, MessageUrlInfo, UrlClickEvents, AlertInfo und AlertEvidence. Optionale Tabellen, die im Tenant fehlen, erscheinen als nicht verfügbar.'],
     'op.threat_in_inbox': ['Phish and malware still in inboxes', 'Phishing und Malware noch in Posteingängen'], 'op.threat_allowed': ['Threats delivered by an allow', 'Durch ein Allow zugestellte Bedrohungen'], 'op.threat_allowed_policies': ['Allows that delivered threats', 'Allows, die Bedrohungen zugestellt haben'],
     'op.safelinks_clicks': ['Safe Links clicks', 'Safe-Links-Klicks'], 'op.safelinks_by_workload': ['Safe Links clicks by workload', 'Safe-Links-Klicks nach Workload'], 'op.own_domain_spoof': ['Own sender domains failing DMARC', 'Eigene Absenderdomänen mit DMARC-Fehler'],
     'op.post_delivery': ['Post-delivery actions (ZAP, manual remediation)', 'Aktionen nach Zustellung (ZAP, manuelle Bereinigung)'], 'op.threat_trend_daily': ['Threat trend (daily)', 'Bedrohungstrend (täglich)'], 'op.action_trend_daily': ['Delivery outcomes (daily)', 'Zustellausgänge (täglich)'],
@@ -412,8 +461,8 @@
     'dv.np.EventsAudit': ['Network protection: only audit events – it runs in audit mode', 'Netzwerkschutz: nur Audit-Ereignisse – läuft im Überwachungsmodus'],
     'ch.none': ['No changes yet. Deviations are recorded here from the second run on.', 'Noch keine Änderungen. Ab dem zweiten Lauf werden Abweichungen hier festgehalten.'],
     // office preview
-    'office.title': ['Defender for Office 365 (private preview)', 'Defender for Office 365 (Private Preview)'],
-    'office.lede': ['What got through, and why: mail that Defender rates as phishing or malware and that is still in an inbox, the allows that delivered it, users who clicked past the Safe Links warning, and mail that spoofs your own domains. From Advanced Hunting, last 30 days.', 'Was durchkam, und warum: Mail, die Defender als Phishing oder Malware bewertet und die noch in einem Posteingang liegt, die Allows, die sie zugestellt haben, Benutzer, die die Safe-Links-Warnung übergangen haben, und Mail, die Ihre eigenen Domänen fälscht. Aus Advanced Hunting, letzte 30 Tage.'],
+    'office.title': ['Defender for Office 365 (all workloads)', 'Defender for Office 365 (All-Workloads)'],
+    'office.lede': ['What got through across Exchange, Teams, SharePoint and OneDrive – and why: phish and malware still in inboxes, allow bypasses, Safe Links coverage, risky attachments, outbound compromise signals, malicious shared files and click-to-alert chains. Last 30 days.', 'Was über Exchange, Teams, SharePoint und OneDrive hinweg durchkam – und warum: Phishing und Malware noch in Posteingängen, Allow-Umgehungen, Safe-Links-Abdeckung, riskante Anhänge, Outbound-Kompromittierung, schädliche geteilte Dateien und Click-to-Alert-Ketten. Letzte 30 Tage.'],
     'office.window': ['Window: last {0} days', 'Fenster: letzte {0} Tage'],
     'v.purview': ['DLP overview', 'DLP-Übersicht'], 'v.purviewdevices': ['Endpoint DLP devices', 'Endpoint-DLP-Geräte'], 'v.purviewlicensing': ['Licences', 'Lizenzen'], 'v.purviewaccess': ['Permissions', 'Berechtigungen'], 'v.purviewhunting': ['Activity & audit', 'Aktivität & Audit'],
     'pv.title': ['Purview DLP (private preview)', 'Purview DLP (Private Preview)'],
@@ -2533,15 +2582,16 @@
     async officechanges(main, params) { return views.officepreview(main, params, 'changes'); },
     async officequarantine(main, params) { return views.officepreview(main, params, 'quarantine'); },
     async officeteams(main, params) { return views.officepreview(main, params, 'teams'); },
+    async officeworkloads(main, params) { return views.officepreview(main, params, 'workloads'); },
 
     async officepreview(main, params, section = 'overview') {
-      const pages = { antiphish: ['ap.page.title', 'ap.lede'], policymap: ['pm.page.title', 'office.policyMap.lede'], changes: ['oc.page.title', 'oc.lede'], quarantine: ['oq.page.title', 'oq.lede'], teams: ['ot.page.title', 'ot.lede'] };
+      const pages = { antiphish: ['ap.page.title', 'ap.lede'], policymap: ['pm.page.title', 'office.policyMap.lede'], changes: ['oc.page.title', 'oc.lede'], quarantine: ['oq.page.title', 'oq.lede'], teams: ['ot.page.title', 'ot.lede'], workloads: ['ow.page.title', 'ow.lede'] };
       const page = pages[section] || ['office.title', 'office.lede'];
       main.append(h('h1', null, t(page[0])), h('p', { class: 'lede' }, t(page[1])));
       let o; try { o = await loadOfficePreview(); } catch (e) { main.append(noData(e, 'officepreview')); return; }
       const rows = arr(o.results);
       if (!rows.length) { main.append(h('div', { class: 'empty' }, t('office.empty'))); return; }
-      if (!o.schema || o.schema < 5) main.append(h('p', { class: 'muted small' }, t('om.oldData')));
+      if (!o.schema || o.schema < 6) main.append(h('p', { class: 'muted small' }, t('om.oldData')));
       const fact = (b, s) => h('div', { class: 'fact' }, h('b', null, b), h('span', null, s));
       main.append(h('div', { class: 'facts' },
         fact(fmtDate(o.generatedAt), t('office.collected')), fact(t('office.window', num(o.windowDays || 0)), t('office.probes', num(o.ok || 0), num(o.errors || 0)))));
@@ -2614,6 +2664,88 @@
         main.append(h('p', { class: 'muted small' }, t('ot.note')));
         return;
       }
+      if (section === 'workloads') {
+        const s = o.summary || {};
+        const spo = one('spo_malware'), att = one('email_risky_attachments'), outb = one('outbound_threats'), clk = one('click_then_endpoint');
+        const spoFiles = many('spo_malware_files'), chains = many('click_then_endpoint_list'), campaigns = many('url_cross_workload'), outSenders = many('outbound_threat_senders'), topAtt = many('email_risky_attachments_top');
+        main.append(h('div', { class: 'facts' },
+          fact(spo === null ? '–' : num(spo.detections || 0), t('ow.kpi.spo')),
+          fact(s.spoMalwareExposed == null ? '–' : num(s.spoMalwareExposed), t('ow.kpi.exposed')),
+          fact(att === null ? '–' : num(att.execOrLure || 0), t('ow.kpi.attach')),
+          fact(outb === null ? '–' : num(outb.messages || 0), t('ow.kpi.outbound')),
+          fact(clk === null ? '–' : num(clk.chains || 0), t('ow.kpi.chains')),
+          fact(okRow('url_cross_workload') ? num(campaigns.length) : '–', t('ow.kpi.domains'))));
+        main.append(h('h2', null, t('ow.spo')), h('p', { class: 'lede' }, t('ow.spo.lede')));
+        if (!okRow('spo_malware_files')) pageState(['spo_malware_files']);
+        else main.append(dataTable({
+          name: 'office-spo-files', rows: spoFiles, sort: (a, b) => ((b.downloads || 0) + (b.shares || 0)) - ((a.downloads || 0) + (a.shares || 0)) || (b.detections || 0) - (a.detections || 0),
+          search: r => `${r.FileName || ''} ${r.Site || ''} ${r.Application || ''}`,
+          columns: [
+            { title: t('ow.col.file'), text: r => r.FileName || '–' },
+            { title: t('ow.col.app'), text: r => r.Application || '–' },
+            { title: t('ow.col.site'), cell: r => h('span', { class: 'mono small' }, r.Site || '–'), text: r => r.Site || '–' },
+            { title: t('ow.col.downloads'), cell: r => r.downloads ? h('b', { class: 'bad' }, num(r.downloads)) : '0', text: r => String(r.downloads || 0) },
+            { title: t('ow.col.shares'), cell: r => r.shares ? h('b', { class: 'bad' }, num(r.shares)) : '0', text: r => String(r.shares || 0) },
+            { title: t('ot.col.last'), text: r => fmtDate(r.lastSeen) }],
+          empty: t('ow.spo.none')
+        }));
+        main.append(h('h2', null, t('ow.chains')), h('p', { class: 'lede' }, t('ow.chains.lede')));
+        if (!okRow('click_then_endpoint_list')) pageState(['click_then_endpoint_list']);
+        else main.append(dataTable({
+          name: 'office-click-chains', rows: chains, sort: (a, b) => String(b.AlertTime || '').localeCompare(String(a.AlertTime || '')),
+          search: r => `${r.User || ''} ${r.DeviceName || ''} ${r.AlertTitle || ''} ${r.Url || ''}`,
+          columns: [
+            { title: t('ow.col.user'), text: r => r.User || '–' },
+            { title: t('f.device'), text: r => r.DeviceName || '–' },
+            { title: t('ow.col.alert'), text: r => r.AlertTitle || '–' },
+            { title: t('f.severity'), cell: r => sevCell(r.AlertSeverity), text: r => r.AlertSeverity || '–' },
+            { title: t('ow.col.source'), text: r => r.ServiceSource || r.Workload || '–' },
+            { title: t('ow.col.alertTime'), text: r => fmtDate(r.AlertTime) }],
+          empty: t('ow.chains.none')
+        }));
+        main.append(h('h2', null, t('ow.campaigns')), h('p', { class: 'lede' }, t('ow.campaigns.lede')));
+        if (!okRow('url_cross_workload')) pageState(['url_cross_workload']);
+        else main.append(dataTable({
+          name: 'office-cross-domains', rows: campaigns, sort: (a, b) => ((b.emailMessages || 0) + (b.teamsMessages || 0)) - ((a.emailMessages || 0) + (a.teamsMessages || 0)),
+          search: r => `${r.UrlDomain || ''}`,
+          columns: [
+            { title: t('ot.col.domain'), cell: r => h('span', { class: 'mono' }, r.UrlDomain || '–'), text: r => r.UrlDomain || '–' },
+            { title: t('ow.col.mailMsgs'), text: r => num(r.emailMessages || 0) },
+            { title: t('ow.col.teamsMsgs'), text: r => num(r.teamsMessages || 0) },
+            { title: t('om.col.delivered'), cell: r => ((r.emailDelivered || 0) + (r.teamsDelivered || 0)) ? h('b', { class: 'bad' }, num((r.emailDelivered || 0) + (r.teamsDelivered || 0))) : '0', text: r => String((r.emailDelivered || 0) + (r.teamsDelivered || 0)) },
+            { title: t('ot.col.last'), text: r => fmtDate(r.lastSeen) }],
+          empty: t('ow.campaigns.none')
+        }));
+        main.append(h('h2', null, t('ow.outbound')), h('p', { class: 'lede' }, t('ow.outbound.lede')));
+        if (!okRow('outbound_threat_senders')) pageState(['outbound_threat_senders']);
+        else main.append(dataTable({
+          name: 'office-outbound-senders', rows: outSenders, sort: (a, b) => (b.messages || 0) - (a.messages || 0),
+          search: r => `${r.SenderFromAddress || ''}`,
+          columns: [
+            { title: t('ot.col.sender'), text: r => r.SenderFromAddress || '–' },
+            { title: t('oq.col.phish'), cell: r => r.phish ? h('b', { class: 'bad' }, num(r.phish)) : '0', text: r => String(r.phish || 0) },
+            { title: t('oq.col.malware'), cell: r => r.malware ? h('b', { class: 'bad' }, num(r.malware)) : '0', text: r => String(r.malware || 0) },
+            { title: t('ow.col.spam'), text: r => num(r.spam || 0) },
+            { title: t('om.col.delivered'), text: r => num(r.delivered || 0) },
+            { title: t('ot.col.last'), text: r => fmtDate(r.lastSeen) }],
+          empty: t('ow.outbound.none')
+        }));
+        main.append(h('h2', null, t('ow.attach')), h('p', { class: 'lede' }, t('ow.attach.lede')));
+        if (!okRow('email_risky_attachments_top')) pageState(['email_risky_attachments_top']);
+        else main.append(dataTable({
+          name: 'office-risky-attachments', rows: topAtt, sort: (a, b) => (b.attachments || 0) - (a.attachments || 0),
+          search: r => `${r.ext || ''}`,
+          columns: [
+            { title: t('ow.col.ext'), cell: r => h('span', { class: 'mono' }, r.ext ? `.${r.ext}` : '–'), text: r => r.ext ? `.${r.ext}` : '–' },
+            { title: t('ow.col.attachments'), text: r => num(r.attachments || 0) },
+            { title: t('om.col.messages'), text: r => num(r.messages || 0) },
+            { title: t('om.col.recipients'), text: r => num(r.recipients || 0) },
+            { title: t('om.col.withThreat'), cell: r => r.withThreat ? h('b', { class: 'bad' }, num(r.withThreat)) : '0', text: r => String(r.withThreat || 0) }],
+          empty: t('ow.attach.none')
+        }));
+        main.append(h('p', { class: 'muted small' }, t('ow.note')));
+        return;
+      }
       const pd = one('post_delivery');
       main.append(h('div', { class: 'facts' },
         fact(val('threat_in_inbox', 'inInbox'), t('om.kpi.inbox')), fact(val('threat_allowed', 'messages'), t('om.kpi.allowed')),
@@ -2624,6 +2756,11 @@
         fact(val('teams_threats', 'stillThere'), h('a', { href: '#/officeteams' }, t('om.kpi.teams'))),
         fact(qrel === null ? '–' : num((qrel.phish || 0) + (qrel.malware || 0)), h('a', { href: '#/officequarantine' }, t('om.kpi.quarantine'))),
         fact(pch === null ? '–' : num(pch.weakened30d || 0), h('a', { href: '#/officechanges' }, t('om.kpi.weakened')))));
+      main.append(h('div', { class: 'facts' },
+        fact(val('spo_malware', 'files'), h('a', { href: '#/officeworkloads' }, t('om.kpi.spo'))),
+        fact(val('email_risky_attachments', 'execOrLure'), h('a', { href: '#/officeworkloads' }, t('om.kpi.attachments'))),
+        fact(val('outbound_threats', 'messages'), h('a', { href: '#/officeworkloads' }, t('om.kpi.outbound'))),
+        fact(val('click_then_endpoint', 'chains'), h('a', { href: '#/officeworkloads' }, t('om.kpi.chains')))));
       const failed = rows.filter(r => r.status !== 'ok' && r.status !== 'unavailable');
       if (failed.length) main.append(h('details', { class: 'warnings', open: true }, h('summary', null, t('om.failedN', failed.length)),
         h('ul', null, failed.map(r => h('li', { class: 'small' }, `${probeTitle(r)}: ${r.error || ''}`)))));
@@ -2644,7 +2781,7 @@
           { title: t('f.recommendation'), text: f => tx(f.recommendation) }],
         empty: t('om.findings.none')
       }));
-      main.append(h('p', null, `${t('om.more')}: `, ...['officeantiphish', 'officepolicymap', 'officechanges', 'officequarantine', 'officeteams'].flatMap((v, i) => [i ? ' · ' : '', h('a', { href: `#/${v}` }, t(`v.${v}`))])));
+      main.append(h('p', null, `${t('om.more')}: `, ...['officeantiphish', 'officepolicymap', 'officechanges', 'officequarantine', 'officeteams', 'officeworkloads'].flatMap((v, i) => [i ? ' · ' : '', h('a', { href: `#/${v}` }, t(`v.${v}`))])));
 
       const threatTrend = many('threat_trend_daily'), actionTrend = many('action_trend_daily');
       if (threatTrend.length || actionTrend.length) {
@@ -2707,7 +2844,11 @@
         threat_allowed: 'EmailEvents | where Timestamp > ago(30d) | where EmailDirection == "Inbound" | where ThreatTypes has "Phish" or ThreatTypes has "Malware" | where tolower(OrgLevelAction) has "allow" or tolower(UserLevelAction) has "allow" | project Timestamp, RecipientEmailAddress, SenderFromAddress, Subject, ThreatTypes, DeliveryAction, OrgLevelAction, OrgLevelPolicy, UserLevelAction, UserLevelPolicy, NetworkMessageId | order by Timestamp desc',
         safelinks_clicks: 'UrlClickEvents | where Timestamp > ago(30d) | where IsClickedThrough == true | project Timestamp, AccountUpn, Url, Workload, ActionType, ThreatTypes | order by Timestamp desc',
         own_domain_spoof: 'let own = EmailEvents | where Timestamp > ago(30d) | where EmailDirection in ("Outbound", "Intra-org") | summarize by Domain = tolower(SenderFromDomain); EmailEvents | where Timestamp > ago(30d) | where EmailDirection == "Inbound" | where tolower(SenderFromDomain) in (own) | where tolower(AuthenticationDetails) matches regex "dmarc\\"?\\\\s*[:=]\\\\s*\\"?fail" | project Timestamp, RecipientEmailAddress, SenderFromAddress, SenderMailFromAddress, SenderIPv4, Subject, DeliveryAction, AuthenticationDetails, Connectors | order by Timestamp desc',
-        post_delivery: 'EmailPostDeliveryEvents | where Timestamp > ago(30d) | summarize count() by ActionType, ActionTrigger, ActionResult'
+        post_delivery: 'EmailPostDeliveryEvents | where Timestamp > ago(30d) | summarize count() by ActionType, ActionTrigger, ActionResult',
+        spo_malware: 'CloudAppEvents | where Timestamp > ago(30d) | where Application in ("Microsoft SharePoint Online", "Microsoft OneDrive for Business", "Microsoft Teams") | where ActionType == "FileMalwareDetected" | project Timestamp, Application, AccountDisplayName, RawEventData | order by Timestamp desc',
+        email_risky_attachments: 'EmailAttachmentInfo | where Timestamp > ago(30d) | join kind=inner (EmailEvents | where Timestamp > ago(30d) | where EmailDirection == "Inbound" and DeliveryAction =~ "Delivered") on NetworkMessageId | extend ext = tolower(extract("\\\\.([a-z0-9]+)$", 1, FileName)) | where ext in ("html", "htm", "svg", "iso", "img", "vhd", "vhdx", "lnk", "one", "hta", "js", "vbs", "ps1", "bat", "cmd", "scr", "exe", "dll", "msi", "docm", "xlsm", "pptm") | project Timestamp, RecipientEmailAddress, SenderFromAddress, FileName, ext, ThreatTypes | order by Timestamp desc',
+        outbound_threats: 'EmailEvents | where Timestamp > ago(30d) | where EmailDirection == "Outbound" | where ThreatTypes has "Phish" or ThreatTypes has "Malware" or ThreatTypes has "Spam" | project Timestamp, SenderFromAddress, RecipientEmailAddress, Subject, ThreatTypes, DeliveryAction | order by Timestamp desc',
+        click_then_endpoint: 'UrlClickEvents | where Timestamp > ago(30d) | where isnotempty(ThreatTypes) and (IsClickedThrough == true or ActionType =~ "ClickAllowed") | project ClickTime = Timestamp, User = tolower(AccountUpn), Workload, ThreatTypes, Url | join kind=inner (AlertEvidence | where Timestamp > ago(30d) | project AlertId, User = tolower(AccountUpn), DeviceName | join kind=inner (AlertInfo | where Timestamp > ago(30d) | where Severity in ("High", "Medium") | project AlertId, Title, Severity, AlertTime = Timestamp) on AlertId) on User | where AlertTime between (ClickTime .. (ClickTime + 24h)) | order by AlertTime desc'
       };
       const resultText = (r) => {
         if (r.status === 'unavailable') return t('office.status.unavailable');
@@ -2726,6 +2867,10 @@
           case 'quarantine_actions': return t('or.quarantine_actions', n('released'), n('requested'), n('denied'), n('deleted'));
           case 'quarantine_released': return t('or.quarantine_released', n('releases'), n('matched'), n('phish'), n('malware'));
           case 'policy_changes': return t('or.policy_changes', n('changes30d'), n('weakened30d'), n('tracked'));
+          case 'spo_malware': return t('or.spo_malware', n('detections'), n('files'), n('sharepoint'), n('onedrive'), n('teams'));
+          case 'email_risky_attachments': return t('or.email_risky_attachments', n('execOrLure'), n('macroOffice'), n('messages'), n('withThreat'));
+          case 'outbound_threats': return t('or.outbound_threats', n('messages'), n('phish'), n('malware'), n('spam'), n('senders'));
+          case 'click_then_endpoint': return t('or.click_then_endpoint', n('chains'), n('highAlerts'), n('users'), n('devices'));
           case 'licensing_context': return t('or.licensing', n('mdoUsers'), n('mdoP2Consumed'), n('mdoP1Consumed'));
           case 'antiphish_policy_changes': return t('office.result.apChanges', n('rows'), n('newChanges'), n('tracked'));
           case 'antiphish_outcomes': return t('office.result.apOutcomes', n('rows'), n('days'), n('policies'));
@@ -3620,7 +3765,7 @@
 
   const NAV = [
     { group: 'nav.endpoint', admin: true, items: ['overview', 'findings', 'exclusions', 'asr', 'devices', 'baseline', 'conflicts', 'devicecontrol', 'disruption', 'detections'] },
-    { group: 'nav.office', admin: true, module: 'officepreview', items: ['officepreview', 'officeantiphish', 'officepolicymap', 'officechanges', 'officequarantine', 'officeteams'] },
+    { group: 'nav.office', admin: true, module: 'officepreview', items: ['officepreview', 'officeantiphish', 'officepolicymap', 'officechanges', 'officequarantine', 'officeteams', 'officeworkloads'] },
     { group: 'nav.purview', admin: true, module: 'purviewpreview', items: ['purview', 'purviewdevices', 'purviewlicensing', 'purviewaccess', 'purviewhunting'] },
     { group: 'nav.agents', admin: true, module: 'agents', items: ['agents', 'agentca'] },
     { group: 'nav.access', admin: true, module: 'access', items: ['access', 'whocan'] },
@@ -3634,7 +3779,7 @@
     agents: 'agents', agentca: 'agents',
     access: 'access', whocan: 'access', mine: 'access',
     licensing: 'licensing', digest: 'digest',
-    officepreview: 'officepreview', officeantiphish: 'officepreview', officepolicymap: 'officepreview', officechanges: 'officepreview', officequarantine: 'officepreview', officeteams: 'officepreview',
+    officepreview: 'officepreview', officeantiphish: 'officepreview', officepolicymap: 'officepreview', officechanges: 'officepreview', officequarantine: 'officepreview', officeteams: 'officepreview', officeworkloads: 'officepreview',
     purview: 'purviewpreview', purviewdevices: 'purviewpreview', purviewlicensing: 'purviewpreview', purviewaccess: 'purviewpreview', purviewhunting: 'purviewpreview'
   };
   const NAV_ALIAS = { device: 'devices' };

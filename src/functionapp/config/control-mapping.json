@@ -13,7 +13,7 @@
         { "id": "A.5.9", "title": { "en": "Inventory of information and other associated assets", "de": "Inventar der Informationen und anderen damit verbundenen Werte" }, "match": ["endpoint:Inventory", "endpoint:Coverage", "agents:Agent", "agents:Accountability"] },
         { "id": "A.5.15", "title": { "en": "Access control", "de": "Zugangssteuerung" }, "match": ["access:LeastPrivilege", "agents:ConditionalAccess", "agents:AgentPermissions"] },
         { "id": "A.5.18", "title": { "en": "Access rights", "de": "Zugangsrechte" }, "match": ["access:LeastPrivilege", "agents:AgentPermissions"] },
-        { "id": "A.5.23", "title": { "en": "Information security for use of cloud services", "de": "Informationssicherheit für die Nutzung von Cloud-Diensten" }, "match": ["agents:Agent", "agents:ConditionalAccess", "agents:AgentRisk", "agents:McpServer"] },
+        { "id": "A.5.23", "title": { "en": "Information security for use of cloud services", "de": "Informationssicherheit für die Nutzung von Cloud-Diensten" }, "match": ["agents:Agent", "agents:ConditionalAccess", "agents:AgentRisk", "agents:McpServer", "officepreview:Office"] },
         { "id": "A.5.24", "title": { "en": "Incident management planning and preparation", "de": "Planung und Vorbereitung der Handhabung von Informationssicherheitsvorfällen" }, "match": ["endpoint:Response"] },
         { "id": "A.5.26", "title": { "en": "Response to information security incidents", "de": "Reaktion auf Informationssicherheitsvorfälle" }, "match": ["endpoint:Response"] },
         { "id": "A.7.10", "title": { "en": "Storage media", "de": "Speichermedien" }, "match": ["endpoint:DeviceControl"] },
@@ -23,7 +23,7 @@
         { "id": "A.8.8", "title": { "en": "Management of technical vulnerabilities", "de": "Handhabung von technischen Schwachstellen" }, "match": ["endpoint:Updates", "digest:ServiceChange"] },
         { "id": "A.8.9", "title": { "en": "Configuration management", "de": "Konfigurationsmanagement" }, "match": ["endpoint:Baseline", "endpoint:Conflict", "endpoint:Dependency", "endpoint:Hygiene", "digest:ServiceChange"] },
         { "id": "A.8.12", "title": { "en": "Data leakage prevention", "de": "Verhinderung von Datenlecks" }, "match": ["endpoint:DeviceControl", "purviewpreview:purview"] },
-        { "id": "A.8.16", "title": { "en": "Monitoring activities", "de": "Überwachung von Aktivitäten" }, "match": ["endpoint:Detection", "endpoint:Coverage", "agents:AgentRisk", "purviewpreview:purview"] },
+        { "id": "A.8.16", "title": { "en": "Monitoring activities", "de": "Überwachung von Aktivitäten" }, "match": ["endpoint:Detection", "endpoint:Coverage", "agents:AgentRisk", "purviewpreview:purview", "officepreview:Office"] },
         { "id": "A.8.19", "title": { "en": "Installation of software on operational systems", "de": "Installation von Software auf Systemen im Betrieb" }, "match": ["agents:LocalAgent", "agents:McpServer"] }
       ]
     },
@@ -33,7 +33,7 @@
       "short": "NIS2 / BSIG",
       "controls": [
         { "id": "(a)", "title": { "en": "Policies on risk analysis and information system security", "de": "Konzepte für Risikoanalyse und Informationssystemsicherheit (BSIG § 30 Abs. 2 Nr. 1)" }, "match": ["endpoint:Baseline", "endpoint:Conflict", "endpoint:Combined", "agents:AgentRisk", "digest:ServiceChange"] },
-        { "id": "(b)", "title": { "en": "Incident handling", "de": "Bewältigung von Sicherheitsvorfällen (BSIG § 30 Abs. 2 Nr. 2)" }, "match": ["endpoint:Response", "endpoint:Detection"] },
+        { "id": "(b)", "title": { "en": "Incident handling", "de": "Bewältigung von Sicherheitsvorfällen (BSIG § 30 Abs. 2 Nr. 2)" }, "match": ["endpoint:Response", "endpoint:Detection", "officepreview:Office"] },
         { "id": "(d)", "title": { "en": "Supply chain security including third-party tools and MCP servers", "de": "Sicherheit der Lieferkette einschl. Drittanbieter-Tools & MCP-Server (BSIG § 30 Abs. 2 Nr. 4)" }, "match": ["agents:McpServer", "agents:LocalAgent", "agents:Agent", "endpoint:Exclusion", "officepreview:Office"] },
         { "id": "(e)", "title": { "en": "Security in acquisition, development and maintenance, including vulnerability handling", "de": "Sicherheit bei Erwerb, Entwicklung und Wartung, einschließlich Management von Schwachstellen" }, "match": ["endpoint:Updates", "digest:ServiceChange", "agents:McpServer"] },
         { "id": "(f)", "title": { "en": "Assessing the effectiveness of cybersecurity risk-management measures", "de": "Bewertung der Wirksamkeit von Risikomanagementmaßnahmen" }, "match": ["endpoint:Baseline", "endpoint:Conflict", "endpoint:Dependency", "endpoint:Combined", "endpoint:Coverage", "agents:AgentRisk", "agents:Combined", "digest:ServiceChange"] },

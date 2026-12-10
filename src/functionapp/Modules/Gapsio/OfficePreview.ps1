@@ -1,16 +1,20 @@
-# Gapsio – module "officepreview" (private preview): Defender for Office 365 from Advanced Hunting.
+﻿# Gapsio – module "officepreview": Defender for Office 365 (all workloads: Exchange, Teams, SharePoint & OneDrive, Cross-workload) from Advanced Hunting.
 #
 # Every probe uses documented columns of the Defender XDR hunting schema (EmailEvents, EmailPostDeliveryEvents,
-# UrlClickEvents – learn.microsoft.com/defender-xdr/advanced-hunting-emailevents-table and siblings):
+# EmailAttachmentInfo, EmailUrlInfo, UrlClickEvents, CloudAppEvents, MessageEvents, MessagePostDeliveryEvents,
+# MessageUrlInfo, AlertInfo, AlertEvidence – learn.microsoft.com/defender-xdr/advanced-hunting-schema-tables):
 #   - ThreatTypes / LatestDeliveryLocation      mail Defender currently rates as phish or malware that is still in an inbox
 #   - OrgLevelAction / OrgLevelPolicy           allows defined by the organisation (Tenant Allow/Block List, transport rules …)
 #   - UserLevelAction / UserLevelPolicy         allows from the recipient's own mailbox policy (safe senders …) – not admin policies
 #   - IsClickedThrough                          users who continued past the Safe Links warning
-#   - AuthenticationDetails, EmailDirection     inbound mail that claims one of your own sender domains and fails DMARC
+#   - AuthenticationDetails, EmailDirection     inbound mail that claims one of your own sender domains and fails DMARC; outbound compromise signals
 #   - EmailActionPolicy / EmailAction           which protection acted on the mail
-# Teams (MessageEvents, MessagePostDeliveryEvents, MessageUrlInfo) and quarantine actions (CloudAppEvents, audit
-# operations Quarantine…) are optional: a tenant without Defender for Office 365 Plan 2 or without the Microsoft 365
-# connector of Defender for Cloud Apps does not have these tables – the probe is then "unavailable", not failed.
+#   - EmailAttachmentInfo                       delivered high-risk file types (lure/executable/macro attachments)
+#   - FileMalwareDetected + Share/Download      malicious files in SharePoint Online, OneDrive and Teams
+#   - Cross-workload                            click-to-alert chains (UrlClickEvents -> AlertInfo) and email + Teams threat URL campaigns
+# Teams (MessageEvents, MessagePostDeliveryEvents, MessageUrlInfo), SharePoint/audit (CloudAppEvents), attachments and
+# alert tables are optional: a tenant without Defender for Office 365 Plan 2, Defender for Cloud Apps M365 connector, or
+# MDE does not have every table – the probe is then "unavailable", not failed.
 # A probe that fails is reported as failed – never as "no data". Values Microsoft does not enumerate (OrgLevelAction,
 # AuthenticationDetails) are matched tolerantly. Policy configuration itself is not readable through Graph; changes to
 # anti-phish policies come from the audit trail (OfficeAntiPhish.ps1).
@@ -217,10 +221,159 @@ CloudAppEvents
 | where ActionType startswith "Quarantine" and ActionType contains "Release" and not(ActionType contains "Request")
 | extend Raw = parse_json(tostring(RawEventData))
 | extend NetworkMessageId = tostring(Raw.NetworkMessageId), Actor = coalesce(AccountDisplayName, AccountId, tostring(Raw.UserId))
-| join kind=leftouter mail on $left.NetworkMessageId == $right.MailId
-| extend Threat = tolower(ThreatTypes)
-| summarize releases = count(), phish = countif(Threat has "phish"), malware = countif(Threat has "malware"), lastRelease = max(Timestamp) by Actor
-| top 20 by releases desc
+    | join kind=leftouter mail on $left.NetworkMessageId == $right.MailId
+    | extend Threat = tolower(ThreatTypes)
+    | summarize releases = count(), phish = countif(Threat has "phish"), malware = countif(Threat has "malware"), lastRelease = max(Timestamp) by Actor
+    | top 20 by releases desc
+'@ }
+    # --- SharePoint Online & OneDrive (malicious files detected and downloaded/shared via CloudAppEvents) ---
+    @{ key = 'spo_malware'; title = 'Malware detected in SharePoint, OneDrive and Teams files'; workload = 'SharePoint & OneDrive'; optional = $true; query = @'
+CloudAppEvents
+| where Timestamp > ago(30d)
+| where Application in ("Microsoft SharePoint Online", "Microsoft OneDrive for Business", "Microsoft Teams")
+| where ActionType == "FileMalwareDetected"
+| extend Raw = parse_json(tostring(RawEventData))
+| extend FileName = coalesce(tostring(Raw.SourceFileName), tostring(Raw.ObjectId)), Site = coalesce(tostring(Raw.SiteUrl), tostring(Raw.ObjectId)), Actor = coalesce(AccountDisplayName, AccountId, tostring(Raw.UserId))
+| summarize detections = count(), files = dcount(FileName), sites = dcount(Site), users = dcount(Actor),
+    sharepoint = countif(Application == "Microsoft SharePoint Online"),
+    onedrive = countif(Application == "Microsoft OneDrive for Business"),
+    teams = countif(Application == "Microsoft Teams")
+'@ }
+    @{ key = 'spo_malware_files'; title = 'Malicious SharePoint, OneDrive and Teams files (detections, downloads, shares)'; workload = 'SharePoint & OneDrive'; optional = $true; many = 20; query = @'
+let mal = CloudAppEvents
+| where Timestamp > ago(30d)
+| where Application in ("Microsoft SharePoint Online", "Microsoft OneDrive for Business", "Microsoft Teams")
+| where ActionType == "FileMalwareDetected"
+| extend Raw = parse_json(tostring(RawEventData))
+| extend ObjectId = coalesce(tostring(Raw.ObjectId), tostring(Raw.SourceFileName)), FileName = coalesce(tostring(Raw.SourceFileName), tostring(Raw.ObjectId)), Site = coalesce(tostring(Raw.SiteUrl), tostring(Raw.ObjectId))
+| summarize detections = count(), lastSeen = max(Timestamp) by ObjectId, FileName, Site, Application;
+let activity = CloudAppEvents
+| where Timestamp > ago(30d)
+| where ActionType in ("FileDownloaded", "FileSyncDownloadedFull", "AnonymousLinkCreated", "SecureLinkCreated", "SharingSet")
+| extend Raw = parse_json(tostring(RawEventData))
+| extend ObjectId = coalesce(tostring(Raw.ObjectId), tostring(Raw.SourceFileName))
+| summarize downloads = countif(ActionType in ("FileDownloaded", "FileSyncDownloadedFull")),
+    shares = countif(ActionType in ("AnonymousLinkCreated", "SecureLinkCreated", "SharingSet")) by ObjectId;
+mal
+| join kind=leftouter activity on ObjectId
+| extend downloads = coalesce(downloads, 0), shares = coalesce(shares, 0)
+| project FileName, Site, Application, detections, downloads, shares, lastSeen
+| top 20 by downloads desc, shares desc, detections desc
+'@ }
+    # --- Email attachments (high-risk file types delivered to mailboxes) ---
+    @{ key = 'email_risky_attachments'; title = 'High-risk file types delivered by email'; workload = 'Email'; optional = $true; query = @'
+let delivered = EmailEvents
+| where Timestamp > ago(30d)
+| where EmailDirection == "Inbound" and DeliveryAction =~ "Delivered"
+| project NetworkMessageId, RecipientEmailAddress, ThreatTypes;
+EmailAttachmentInfo
+| where Timestamp > ago(30d)
+| join kind=inner delivered on NetworkMessageId
+| extend ext = tolower(extract("\\.([a-z0-9]+)$", 1, FileName))
+| extend IsExecOrLure = ext in ("html", "htm", "svg", "iso", "img", "vhd", "vhdx", "lnk", "one", "hta", "js", "jse", "vbs", "vbe", "wsf", "ps1", "bat", "cmd", "scr", "exe", "dll", "msi"),
+    IsMacro = ext in ("docm", "xlsm", "pptm", "xlam", "dotm")
+| summarize attachments = count(), messages = dcount(NetworkMessageId), recipients = dcount(RecipientEmailAddress),
+    execOrLure = countif(IsExecOrLure), macroOffice = countif(IsMacro),
+    withThreat = countif(ThreatTypes has "Phish" or ThreatTypes has "Malware")
+'@ }
+    @{ key = 'email_risky_attachments_top'; title = 'Top risky attachment extensions delivered by email'; workload = 'Email'; optional = $true; many = 20; query = @'
+let delivered = EmailEvents
+| where Timestamp > ago(30d)
+| where EmailDirection == "Inbound" and DeliveryAction =~ "Delivered"
+| project NetworkMessageId, RecipientEmailAddress, ThreatTypes;
+EmailAttachmentInfo
+| where Timestamp > ago(30d)
+| join kind=inner delivered on NetworkMessageId
+| extend ext = tolower(extract("\\.([a-z0-9]+)$", 1, FileName))
+| extend IsExecOrLure = ext in ("html", "htm", "svg", "iso", "img", "vhd", "vhdx", "lnk", "one", "hta", "js", "jse", "vbs", "vbe", "wsf", "ps1", "bat", "cmd", "scr", "exe", "dll", "msi"),
+    IsMacro = ext in ("docm", "xlsm", "pptm", "xlam", "dotm")
+| where IsExecOrLure or IsMacro or (ThreatTypes has "Phish" or ThreatTypes has "Malware")
+| summarize attachments = count(), messages = dcount(NetworkMessageId), recipients = dcount(RecipientEmailAddress),
+    withThreat = countif(ThreatTypes has "Phish" or ThreatTypes has "Malware") by ext
+| top 20 by attachments desc
+'@ }
+    # --- Outbound threats (compromised internal accounts sending phish, malware or spam) ---
+    @{ key = 'outbound_threats'; title = 'Outbound mail with a threat verdict (compromised-account signal)'; workload = 'Email'; query = @'
+EmailEvents
+| where Timestamp > ago(30d)
+| where EmailDirection == "Outbound"
+| where ThreatTypes has "Phish" or ThreatTypes has "Malware" or ThreatTypes has "Spam"
+| summarize messages = count(),
+    phish = countif(ThreatTypes has "Phish"),
+    malware = countif(ThreatTypes has "Malware"),
+    spam = countif(ThreatTypes has "Spam"),
+    delivered = countif(DeliveryAction =~ "Delivered"),
+    blocked = countif(DeliveryAction =~ "Blocked"),
+    senders = dcount(SenderFromAddress)
+'@ }
+    @{ key = 'outbound_threat_senders'; title = 'Internal senders of outbound threat mail'; workload = 'Email'; many = 20; query = @'
+EmailEvents
+| where Timestamp > ago(30d)
+| where EmailDirection == "Outbound"
+| where ThreatTypes has "Phish" or ThreatTypes has "Malware" or ThreatTypes has "Spam"
+| summarize messages = count(),
+    phish = countif(ThreatTypes has "Phish"),
+    malware = countif(ThreatTypes has "Malware"),
+    spam = countif(ThreatTypes has "Spam"),
+    delivered = countif(DeliveryAction =~ "Delivered"),
+    lastSeen = max(Timestamp) by SenderFromAddress
+| top 20 by messages desc
+'@ }
+    # --- Cross-workload: risky Safe Links click followed by High/Medium Defender alert within 24h ---
+    @{ key = 'click_then_endpoint'; title = 'Risky link clicks followed by Defender alerts within 24 hours'; workload = 'Cross-workload'; optional = $true; query = @'
+let clicks = UrlClickEvents
+| where Timestamp > ago(30d)
+| where isnotempty(ThreatTypes) and (IsClickedThrough == true or ActionType =~ "ClickAllowed")
+| where isnotempty(AccountUpn)
+| project User = tolower(AccountUpn), ClickTime = Timestamp;
+let alerts = AlertEvidence
+| where Timestamp > ago(30d)
+| where isnotempty(AccountUpn)
+| extend User = tolower(AccountUpn)
+| join kind=inner (AlertInfo | where Timestamp > ago(30d) | where Severity in ("High", "Medium") | project AlertId, AlertSeverity = Severity, AlertTime = Timestamp) on AlertId
+| project User, AlertId, DeviceName, AlertSeverity, AlertTime;
+clicks
+| join kind=inner alerts on User
+| where AlertTime between (ClickTime .. (ClickTime + 24h))
+| summarize chains = dcount(AlertId), users = dcount(User), devices = dcountif(DeviceName, isnotempty(DeviceName)), highAlerts = dcountif(AlertId, AlertSeverity == "High")
+'@ }
+    @{ key = 'click_then_endpoint_list'; title = 'Click-to-alert chains (UrlClickEvents -> Defender alerts)'; workload = 'Cross-workload'; optional = $true; many = 20; query = @'
+let clicks = UrlClickEvents
+| where Timestamp > ago(30d)
+| where isnotempty(ThreatTypes) and (IsClickedThrough == true or ActionType =~ "ClickAllowed")
+| where isnotempty(AccountUpn)
+| project User = tolower(AccountUpn), Workload, ThreatTypes, Url, ClickTime = Timestamp;
+let alerts = AlertEvidence
+| where Timestamp > ago(30d)
+| where isnotempty(AccountUpn)
+| extend User = tolower(AccountUpn)
+| join kind=inner (AlertInfo | where Timestamp > ago(30d) | where Severity in ("High", "Medium") | project AlertId, AlertTitle = Title, AlertSeverity = Severity, ServiceSource, AlertTime = Timestamp) on AlertId
+| project User, AlertId, DeviceName, AlertTitle, AlertSeverity, ServiceSource, AlertTime;
+clicks
+| join kind=inner alerts on User
+| where AlertTime between (ClickTime .. (ClickTime + 24h))
+| summarize arg_max(ClickTime, Workload, DeviceName, AlertTitle, AlertSeverity, ServiceSource, AlertTime, ThreatTypes, Url) by AlertId, User
+| project User, Workload, DeviceName, AlertTitle, AlertSeverity, ServiceSource, ClickTime, AlertTime, ThreatTypes, Url
+| top 20 by AlertTime desc
+'@ }
+    # --- Cross-workload: threat domains seen across both inbound email and Teams ---
+    @{ key = 'url_cross_workload'; title = 'Threat URL domains appearing in both email and Teams'; workload = 'Cross-workload'; optional = $true; many = 20; query = @'
+let mailUrls = EmailEvents
+| where Timestamp > ago(30d)
+| where EmailDirection == "Inbound" and (ThreatTypes has "Phish" or ThreatTypes has "Malware")
+| join kind=inner (EmailUrlInfo | where Timestamp > ago(30d) | where isnotempty(UrlDomain) | project NetworkMessageId, UrlDomain = tolower(UrlDomain)) on NetworkMessageId
+| summarize emailMessages = dcount(NetworkMessageId), emailDelivered = dcountif(NetworkMessageId, DeliveryAction =~ "Delivered"), mailLast = max(Timestamp) by UrlDomain;
+let teamsUrls = MessageEvents
+| where Timestamp > ago(30d)
+| where ThreatTypes has "Phish" or ThreatTypes has "Malware"
+| summarize arg_max(Timestamp, DeliveryAction) by TeamsMessageId
+| join kind=inner (MessageUrlInfo | where Timestamp > ago(30d) | where isnotempty(UrlDomain) | project TeamsMessageId, UrlDomain = tolower(UrlDomain)) on TeamsMessageId
+| summarize teamsMessages = dcount(TeamsMessageId), teamsDelivered = dcountif(TeamsMessageId, DeliveryAction =~ "Delivered"), teamsLast = max(Timestamp) by UrlDomain;
+mailUrls
+| join kind=inner teamsUrls on UrlDomain
+| extend lastSeen = iff(mailLast > teamsLast, mailLast, teamsLast)
+| project UrlDomain, emailMessages, teamsMessages, emailDelivered, teamsDelivered, lastSeen
+| top 20 by (emailMessages + teamsMessages) desc
 '@ }
 )
 
@@ -277,6 +430,110 @@ function Get-GapsioOfficeFindings {
                     -Detail (& $T "$([int]$x.releases) release(s) by $([int]$x.actors) account(s) in 30 days; $([int]$x.matched) could be matched to mail telemetry, of those $([int]$x.phish) are rated phishing and $([int]$x.malware) malware.$(if ($top) { " Released by: $top." }) A release can be the correct handling of a false positive – or a threat that now sits in a mailbox." `
                         "$([int]$x.releases) Freigabe(n) durch $([int]$x.actors) Konto/Konten in 30 Tagen; $([int]$x.matched) ließen sich der Mail-Telemetrie zuordnen, davon sind $([int]$x.phish) als Phishing und $([int]$x.malware) als Malware bewertet.$(if ($top) { " Freigegeben von: $top." }) Eine Freigabe kann der richtige Umgang mit einem Fehlalarm sein – oder eine Bedrohung, die jetzt in einem Postfach liegt.") `
                     -Recommendation (& $T 'Review each release in the audit trail and in Threat Explorer. Report false positives to Microsoft instead of only releasing them, and use quarantine policies that let users request the release of phishing, not release it themselves.' 'Jede Freigabe im Audit-Trail und im Threat Explorer prüfen. Fehlalarme an Microsoft melden, statt sie nur freizugeben, und Quarantänerichtlinien nutzen, mit denen Benutzer die Freigabe von Phishing nur anfordern, nicht selbst durchführen können.') -Subject 'office.quarantine_threat_released' -StableKey))
+    }
+
+    # --- SharePoint Online & OneDrive malware exposure ---
+    $x = & $one 'spo_malware'
+    if ($x -and [int]$x.detections -gt 0) {
+        $files = @($Results['spo_malware_files'] | Where-Object { $_ })
+        $exposed = @($files | Where-Object { ([int]$_.downloads + [int]$_.shares) -gt 0 })
+        $top = (@($files | Select-Object -First 4 | ForEach-Object { "$($_.FileName) ($($_.Application): $([int]$_.downloads) dl / $([int]$_.shares) shares)" })) -join '; '
+        if ($exposed.Count -gt 0) {
+            $f.Add((New-GapsioFinding -Severity 'High' -Category 'Office' `
+                        -Title (& $T "$($exposed.Count) malicious SharePoint, OneDrive or Teams file(s) were downloaded or shared" "$($exposed.Count) schädliche SharePoint-, OneDrive- oder Teams-Datei(en) wurden heruntergeladen oder geteilt") `
+                        -Detail (& $T "$([int]$x.detections) malware detection(s) across $([int]$x.files) file(s) in SharePoint ($([int]$x.sharepoint)), OneDrive ($([int]$x.onedrive)) and Teams ($([int]$x.teams)) over 30 days; $($exposed.Count) file(s) show subsequent downloads or sharing links.$(if ($top) { " Top: $top." })" `
+                            "$([int]$x.detections) Malware-Erkennung(en) in $([int]$x.files) Datei(en) in SharePoint ($([int]$x.sharepoint)), OneDrive ($([int]$x.onedrive)) und Teams ($([int]$x.teams)) in 30 Tagen; bei $($exposed.Count) Datei(en) folgten Downloads oder Freigabelinks.$(if ($top) { " Top: $top." })") `
+                        -Recommendation (& $T 'Verify Safe Attachments for SharePoint, OneDrive, and Microsoft Teams is enabled (AtpPolicyForO365), revoke external sharing links and audit devices/accounts that downloaded the files.' 'Prüfen, dass Safe Attachments für SharePoint, OneDrive und Microsoft Teams aktiv ist (AtpPolicyForO365), externe Freigabelinks widerrufen und Geräte sowie Konten prüfen, die die Dateien heruntergeladen haben.') `
+                        -Subject 'office.spo_malware_exposed' -StableKey))
+        }
+        else {
+            $f.Add((New-GapsioFinding -Severity 'Medium' -Category 'Office' `
+                        -Title (& $T "$([int]$x.files) malicious file(s) detected in SharePoint, OneDrive or Teams" "$([int]$x.files) schädliche Datei(en) in SharePoint, OneDrive oder Teams erkannt") `
+                        -Detail (& $T "$([int]$x.detections) FileMalwareDetected event(s) across $([int]$x.sites) site(s) and $([int]$x.users) user(s) (SharePoint: $([int]$x.sharepoint), OneDrive: $([int]$x.onedrive), Teams: $([int]$x.teams)) in 30 days; no subsequent downloads or shares recorded.$(if ($top) { " Files: $top." })" `
+                            "$([int]$x.detections) FileMalwareDetected-Ereignis(se) auf $([int]$x.sites) Website(s) und bei $([int]$x.users) Benutzer(n) (SharePoint: $([int]$x.sharepoint), OneDrive: $([int]$x.onedrive), Teams: $([int]$x.teams)) in 30 Tagen; keine nachfolgenden Downloads oder Freigaben verzeichnet.$(if ($top) { " Dateien: $top." })") `
+                        -Recommendation (& $T 'Confirm Safe Attachments for SharePoint, OneDrive, and Microsoft Teams blocks file downloads and investigate how the malware was uploaded.' 'Bestätigen, dass Safe Attachments für SharePoint, OneDrive und Microsoft Teams Downloads blockiert, und den Upload-Weg der Malware untersuchen.') `
+                        -Subject 'office.spo_malware_exposed' -StableKey))
+        }
+    }
+
+    # --- High-risk attachment types delivered by email ---
+    $x = & $one 'email_risky_attachments'
+    if ($x -and (([int]$x.execOrLure + [int]$x.withThreat) -gt 0)) {
+        $topExt = (@($Results['email_risky_attachments_top'] | Where-Object { $_ } | Select-Object -First 5 | ForEach-Object { ".$($_.ext): $([int]$_.attachments)" })) -join ', '
+        $sev = if ([int]$x.withThreat -gt 0) { 'High' } else { 'Medium' }
+        $f.Add((New-GapsioFinding -Severity $sev -Category 'Office' `
+                    -Title (& $T "$([int]$x.execOrLure) high-risk attachment(s) were delivered by email" "$([int]$x.execOrLure) Hochrisiko-Anhang/-Anhänge wurden per E-Mail zugestellt") `
+                    -Detail (& $T "$([int]$x.execOrLure) executable, HTML/SVG lure, ISO/OneNote or script attachment(s) plus $([int]$x.macroOffice) macro-enabled Office file(s) reached $([int]$x.recipients) recipient(s) across $([int]$x.messages) delivered inbound mail(s) (30 days); $([int]$x.withThreat) carried a phishing or malware verdict.$(if ($topExt) { " Top extensions: $topExt." })" `
+                        "$([int]$x.execOrLure) ausführbare, HTML-/SVG-Köder-, ISO-/OneNote- oder Skript-Anhang/-Anhänge sowie $([int]$x.macroOffice) Makro-Office-Datei(en) erreichten $([int]$x.recipients) Empfänger in $([int]$x.messages) zugestellten Mails (30 Tage); $([int]$x.withThreat) davon mit Phishing- oder Malware-Urteil.$(if ($topExt) { " Häufigste Endungen: $topExt." })") `
+                    -Recommendation (& $T 'Enable and expand the Common Attachments Filter in anti-malware policies (block .html, .svg, .iso, .lnk, .one, script types) and enforce Safe Attachments in Block/Dynamic Delivery mode.' 'Den Filter für gängige Anlagentypen in den Anti-Malware-Richtlinien aktivieren und erweitern (.html, .svg, .iso, .lnk, .one, Skripttypen blockieren) sowie Safe Attachments im Modus Blockieren oder Dynamische Zustellung erzwingen.') `
+                    -Subject 'office.risky_attachments_delivered' -StableKey))
+    }
+
+    # --- Outbound threats (compromised internal accounts) ---
+    $x = & $one 'outbound_threats'
+    if ($x -and ([int]$x.phish -gt 0 -or [int]$x.malware -gt 0 -or ([int]$x.spam -gt 0 -and [int]$x.delivered -gt 0))) {
+        $topS = (@($Results['outbound_threat_senders'] | Where-Object { $_ } | Select-Object -First 4 | ForEach-Object { "$($_.SenderFromAddress): $([int]$_.messages)" })) -join '; '
+        $sev = if ([int]$x.phish -gt 0 -or [int]$x.malware -gt 0) { 'High' } else { 'Medium' }
+        $f.Add((New-GapsioFinding -Severity $sev -Category 'Office' `
+                    -Title (& $T "$([int]$x.messages) outbound mail(s) with a threat verdict from $([int]$x.senders) internal sender(s)" "$([int]$x.messages) ausgehende Mail(s) mit Bedrohungsurteil von $([int]$x.senders) internem/n Absender(n)") `
+                    -Detail (& $T "Outbound mail rated phishing ($([int]$x.phish)), malware ($([int]$x.malware)) or spam ($([int]$x.spam)) in 30 days; $([int]$x.delivered) delivered, $([int]$x.blocked) blocked.$(if ($topS) { " Senders: $topS." })" `
+                        "Ausgehende Mail mit Bewertung Phishing ($([int]$x.phish)), Malware ($([int]$x.malware)) oder Spam ($([int]$x.spam)) in 30 Tagen; $([int]$x.delivered) zugestellt, $([int]$x.blocked) blockiert.$(if ($topS) { " Absender: $topS." })") `
+                    -Recommendation (& $T 'Treat outbound phish/malware as a compromised account indicator: revoke sessions, inspect mailbox forwarding/inbox rules and tighten outbound spam policy limits and notifications.' 'Ausgehendes Phishing/Malware als Hinweis auf ein kompromittiertes Konto behandeln: Sitzungen widerrufen, Weiterleitungs-/Posteingangsregeln prüfen und Outbound-Spam-Limits sowie Benachrichtigungen verschärfen.') `
+                    -Subject 'office.outbound_threats' -StableKey))
+    }
+
+    # --- Cross-workload: risky Safe Links click followed by endpoint/identity Defender alert ---
+    $x = & $one 'click_then_endpoint'
+    if ($x -and [int]$x.chains -gt 0) {
+        $chains = @($Results['click_then_endpoint_list'] | Where-Object { $_ })
+        $ex = (@($chains | Select-Object -First 3 | ForEach-Object { "$($_.User) -> $($_.AlertTitle) [$($_.AlertSeverity)]" })) -join '; '
+        $f.Add((New-GapsioFinding -Severity 'High' -Category 'Office' `
+                    -Title (& $T "$([int]$x.chains) risky link click(s) were followed by Defender alerts within 24 hours" "$([int]$x.chains) riskante Link-Klicks führten binnen 24 Stunden zu Defender-Alerts") `
+                    -Detail (& $T "$([int]$x.users) user(s) clicked a threat URL (click-through or allowed) and triggered $([int]$x.chains) High/Medium Defender alert(s) ($([int]$x.highAlerts) High) across $([int]$x.devices) device(s) within 24 hours.$(if ($ex) { " Examples: $ex." })" `
+                        "$([int]$x.users) Benutzer klickten eine Bedrohungs-URL (Durchklick oder erlaubt) und lösten innerhalb von 24 Stunden $([int]$x.chains) High-/Medium-Defender-Alert(s) ($([int]$x.highAlerts) High) auf $([int]$x.devices) Gerät(en) aus.$(if ($ex) { " Beispiele: $ex." })") `
+                    -Recommendation (& $T 'Triage the linked incidents across email/Teams, identity and endpoint together; disable Safe Links click-through and isolate affected devices or sessions if compromise is confirmed.' 'Die verknüpften Vorfälle über E-Mail/Teams, Identität und Endpoint gemeinsam bearbeiten; Safe-Links-Durchklick deaktivieren und betroffene Geräte bzw. Sitzungen isolieren.') `
+                    -Subject 'office.click_then_alert' -StableKey))
+    }
+
+    # --- Cross-workload: same threat URL domain in both inbound email and Teams ---
+    $crossUrls = @($Results['url_cross_workload'] | Where-Object { $_ })
+    if ($crossUrls.Count -gt 0) {
+        $topD = (@($crossUrls | Select-Object -First 4 | ForEach-Object { "$($_.UrlDomain) (mail:$($_.emailMessages)/teams:$($_.teamsMessages))" })) -join ', '
+        $f.Add((New-GapsioFinding -Severity 'High' -Category 'Office' `
+                    -Title (& $T "$($crossUrls.Count) threat domain(s) appeared across both email and Teams" "$($crossUrls.Count) Bedrohungsdomäne(n) traten sowohl in E-Mail als auch in Teams auf") `
+                    -Detail (& $T "The same phishing or malware URL domains reached both inbound mail and Microsoft Teams messages in 30 days: $topD." `
+                        "Dieselben Phishing- oder Malware-URL-Domänen erreichten in 30 Tagen sowohl eingehende E-Mails als auch Microsoft-Teams-Nachrichten: $topD.") `
+                    -Recommendation (& $T 'Block the domains in the Tenant Allow/Block List, purge remaining messages in both Exchange and Teams and check whether Safe Links and ZAP cover both workloads.' 'Die Domänen in der Tenant Allow/Block List blockieren, verbleibende Nachrichten in Exchange und Teams bereinigen und prüfen, ob Safe Links und ZAP beide Workloads abdecken.') `
+                    -Subject 'office.cross_workload_campaign' -StableKey))
+    }
+
+    # --- Safe Links workload coverage gaps (Email active, Teams/Office telemetry missing) ---
+    if ($Results.ContainsKey('safelinks_by_workload')) {
+        $wl = @($Results['safelinks_by_workload'] | Where-Object { $_ })
+        $emailClicks = 0; $teamsClicks = 0; $officeClicks = 0
+        foreach ($w in $wl) {
+            $name = ([string]$w.Workload).ToLowerInvariant()
+            if ($name -eq 'email') { $emailClicks += [int]$w.clicks }
+            elseif ($name -eq 'teams') { $teamsClicks += [int]$w.clicks }
+            elseif ($name -eq 'office') { $officeClicks += [int]$w.clicks }
+        }
+        $tt = & $one 'teams_threats'
+        if ($emailClicks -gt 0 -and $tt -and [int]$tt.messages -gt 0 -and $teamsClicks -eq 0) {
+            $f.Add((New-GapsioFinding -Severity 'Medium' -Category 'Office' `
+                        -Title (& $T 'No Safe Links telemetry for Teams despite active Teams traffic' 'Keine Safe-Links-Telemetrie für Teams trotz aktivem Teams-Verkehr') `
+                        -Detail (& $T "Safe Links recorded $emailClicks click(s) in Email and $($tt.messages) Teams messages exist in the 30-day window, but UrlClickEvents shows 0 clicks for Workload=Teams. Safe Links for Teams may be switched off." `
+                            "Safe Links verzeichnet $emailClicks Klick(s) in E-Mail und es liegen $($tt.messages) Teams-Nachrichten im 30-Tage-Fenster vor, aber UrlClickEvents zeigt 0 Klicks für Workload=Teams. Safe Links für Teams ist möglicherweise ausgeschaltet.") `
+                        -Recommendation (& $T 'Verify EnableSafeLinksForTeams is enabled in your active Safe Links policies and Standard/Strict presets.' 'Prüfen, ob EnableSafeLinksForTeams in den aktiven Safe-Links-Richtlinien sowie Standard-/Strict-Presets eingeschaltet ist.') `
+                        -Subject 'office.safelinks_teams_gap' -StableKey))
+        }
+        if ($emailClicks -gt 0 -and $officeClicks -eq 0) {
+            $f.Add((New-GapsioFinding -Severity 'Low' -Category 'Office' `
+                        -Title (& $T 'No Safe Links telemetry for Office desktop and web apps' 'Keine Safe-Links-Telemetrie für Office-Desktop- und Web-Apps') `
+                        -Detail (& $T "Safe Links recorded $emailClicks click(s) in Email over 30 days, but UrlClickEvents shows 0 clicks for Workload=Office (Word, Excel, PowerPoint). EnableSafeLinksForOffice may be switched off." `
+                            "Safe Links verzeichnet in 30 Tagen $emailClicks Klick(s) in E-Mail, aber UrlClickEvents zeigt 0 Klicks für Workload=Office (Word, Excel, PowerPoint). EnableSafeLinksForOffice ist möglicherweise deaktiviert.") `
+                        -Recommendation (& $T 'Verify EnableSafeLinksForOffice is enabled in your active Safe Links policies so links opened directly from Office documents are rewritten and scanned at click time.' 'Prüfen, ob EnableSafeLinksForOffice in den aktiven Safe-Links-Richtlinien aktiv ist, damit Links direkt aus Office-Dokumenten beim Klick geprüft werden.') `
+                        -Subject 'office.safelinks_office_gap' -StableKey))
+        }
     }
     @($f.ToArray())
 }
@@ -370,10 +627,11 @@ function Invoke-GapsioOfficePreviewCollection {
     $num = { param($o, $n) if ($o) { [int](Get-GapsioProp $o $n) } else { $null } }
     $sev = [ordered]@{}
     foreach ($s in 'Critical', 'High', 'Medium', 'Low') { $sev[$s] = @($findings | Where-Object { $_.severity -eq $s }).Count }
+    $spoExposed = if ($results.ContainsKey('spo_malware_files')) { @($results['spo_malware_files'] | Where-Object { $_ -and ([int]$_.downloads + [int]$_.shares) -gt 0 }).Count } else { $null }
     $snapshot = [ordered]@{
         module      = 'officepreview'
         version     = (Get-GapsioVersion)
-        schema      = 5
+        schema      = 6
         generatedAt = [DateTime]::UtcNow.ToString('o')
         tenantId    = Get-GapsioSetting -Name 'GAPSIO_TENANT_ID'
         windowDays  = 30
@@ -381,18 +639,24 @@ function Invoke-GapsioOfficePreviewCollection {
         errors      = $errors
         unavailable = $unavailable
         summary     = [ordered]@{
-            threatsInInbox      = & $num (& $one 'threat_in_inbox') 'inInbox'
-            removedAfterDelivery = & $num (& $one 'threat_in_inbox') 'deliveredThenRemoved'
-            threatsAllowed      = & $num (& $one 'threat_allowed') 'messages'
-            clickThroughs       = & $num (& $one 'safelinks_clicks') 'clickedThrough'
-            ownDomainSpoofDelivered = & $num (& $one 'own_domain_spoof') 'dmarcFailDelivered'
-            zapActions          = $(if (& $one 'post_delivery') { [int](& $one 'post_delivery').phishZap + [int](& $one 'post_delivery').malwareZap } else { $null })
-            teamsThreatsDelivered = & $num (& $one 'teams_threats') 'stillThere'
-            quarantineReleases  = & $num (& $one 'quarantine_actions') 'released'
+            threatsInInbox            = & $num (& $one 'threat_in_inbox') 'inInbox'
+            removedAfterDelivery      = & $num (& $one 'threat_in_inbox') 'deliveredThenRemoved'
+            threatsAllowed            = & $num (& $one 'threat_allowed') 'messages'
+            clickThroughs             = & $num (& $one 'safelinks_clicks') 'clickedThrough'
+            ownDomainSpoofDelivered   = & $num (& $one 'own_domain_spoof') 'dmarcFailDelivered'
+            zapActions                = $(if (& $one 'post_delivery') { [int](& $one 'post_delivery').phishZap + [int](& $one 'post_delivery').malwareZap } else { $null })
+            teamsThreatsDelivered     = & $num (& $one 'teams_threats') 'stillThere'
+            quarantineReleases        = & $num (& $one 'quarantine_actions') 'released'
             quarantineThreatsReleased = $(if (& $one 'quarantine_released') { [int](& $one 'quarantine_released').phish + [int](& $one 'quarantine_released').malware } else { $null })
-            policyChanges30d    = $(if ($policy -and $pc.row.status -eq 'ok') { [int]$policy.changes30d } else { $null })
-            policyWeakened30d   = $(if ($policy -and $pc.row.status -eq 'ok') { [int]$policy.weakened30d } else { $null })
-            findings            = $sev
+            policyChanges30d          = $(if ($policy -and $pc.row.status -eq 'ok') { [int]$policy.changes30d } else { $null })
+            policyWeakened30d         = $(if ($policy -and $pc.row.status -eq 'ok') { [int]$policy.weakened30d } else { $null })
+            spoMalwareDetections      = & $num (& $one 'spo_malware') 'detections'
+            spoMalwareExposed         = $spoExposed
+            riskyAttachmentsDelivered = & $num (& $one 'email_risky_attachments') 'execOrLure'
+            outboundThreats           = & $num (& $one 'outbound_threats') 'messages'
+            crossWorkloadChains       = & $num (& $one 'click_then_endpoint') 'chains'
+            crossWorkloadDomains      = $(if ($results.ContainsKey('url_cross_workload')) { @($results['url_cross_workload'] | Where-Object { $_ }).Count } else { $null })
+            findings                  = $sev
         }
         results     = @($rows)
         findings    = @($findings)
