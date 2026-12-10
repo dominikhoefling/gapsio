@@ -59,14 +59,14 @@ Re-runs and updates find an existing installation by the tag `gapsio-component` 
 | `agents` | `Agents` |
 | `access` | `Access` |
 | `licensing` | `Licensing` |
-| `officepreview` | `OfficePreview` (private preview) |
+| `officepreview` | `Office` (alias `OfficePreview`) |
 | `purviewpreview` | `PurviewPreview` (private preview) |
 | `digest` | `Digest` |
 
-Example: enable the Office preview module in addition to the defaults:
+Example: enable the Office (Defender for Office 365) module in addition to the defaults:
 
 ```powershell
-./setup/Install-Gapsio.ps1 -ResourceGroup rg-gapsio -Features Hunting,Indicators,Coverage,Response,Agents,OfficePreview
+./setup/Install-Gapsio.ps1 -ResourceGroup rg-gapsio -Features Hunting,Indicators,Coverage,Response,Agents,Office
 ```
 
 ## Optional: portal assistant

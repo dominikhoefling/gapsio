@@ -1,6 +1,6 @@
 # Office (all workloads) – Defender for Office 365
 
-> Optional module (`officepreview`): telemetry and cross-workload correlation across Exchange Online, Microsoft Teams, SharePoint Online, OneDrive for Business and Defender XDR alerts.
+> Optional module (GA, `-Features ...,Office` or `-Features ...,OfficePreview`): telemetry and cross-workload correlation across Exchange Online, Microsoft Teams, SharePoint Online, OneDrive for Business and Defender XDR alerts.
 
 The Office module answers one question for Defender for Office 365: **what got through across every workload, why did it get through, and where did it lead?** It reads mail, URL click, attachment, Teams, SharePoint/OneDrive and alert telemetry plus the audit trail in Advanced Hunting – it is not a copy of the Defender portal and it does not read policy settings.
 
@@ -140,11 +140,10 @@ resolved findings are in the change history and can go to Teams or Power Automat
 ## Enable and run
 
 ```powershell
-./setup/Install-Gapsio.ps1 -ResourceGroup rg-gapsio -Features Hunting,Indicators,Coverage,Response,Agents,OfficePreview
+./setup/Install-Gapsio.ps1 -ResourceGroup rg-gapsio -Features Hunting,Indicators,Coverage,Response,Agents,Office
 ```
 
-This sets `GAPSIO_MODULES=…,officepreview`. The module runs on its own timer (`CollectOfficePreview`) and with
-*Collect now*. Snapshot: `state/officepreview-latest.json`, change history `state/officepreview-changes.json`.
+(`OfficePreview` remains a valid alias for existing installations.) This sets `GAPSIO_MODULES=…,officepreview`. The module runs on its own timer (`CollectOfficePreview`) and with *Collect now*. Snapshot: `state/officepreview-latest.json`, change history `state/officepreview-changes.json`.
 
 ## Permissions
 

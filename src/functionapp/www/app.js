@@ -471,7 +471,7 @@
     'pv.capable': ['DLP-capable devices', 'DLP-fähige Geräte'], 'pv.active': ['with DLP activity', 'mit DLP-Aktivität'], 'pv.silent': ['without DLP activity', 'ohne DLP-Aktivität'],
     'pv.feed': ['Purview audit feed in Advanced Hunting', 'Purview-Audit-Feed in Advanced Hunting'], 'pv.feed.on': ['available', 'vorhanden'], 'pv.feed.off': ['missing', 'fehlt'],
     'pv.feed.hint': ['CloudAppEvents contains no Purview audit records. Enable the Defender for Cloud Apps "Microsoft 365" connector – otherwise DLP activity, overrides, label changes and config changes stay empty.', 'CloudAppEvents enthält keine Purview-Audit-Einträge. Den Defender-for-Cloud-Apps-Connector „Microsoft 365“ aktivieren – sonst bleiben DLP-Aktivität, Overrides, Label- und Konfigurationsänderungen leer.'],
-    'pv.findings': ['Findings', 'Befunde'], 'pv.alerts': ['DLP alerts (30 days)', 'DLP-Alerts (30 Tage)'], 'pv.labels': ['Sensitivity labels', 'Vertraulichkeitsbezeichnungen'], 'pv.labels.na': ['Not available – grant InformationProtectionPolicy.Read.All.', 'Nicht verfügbar – InformationProtectionPolicy.Read.All erteilen.'],
+    'pv.findings': ['Findings', 'Befunde'], 'pv.alerts': ['DLP alerts (30 days)', 'DLP-Alerts (30 Tage)'], 'pv.behaviors': ['DLP behaviors (BehaviorInfo – alert tuning)', 'DLP-Behaviors (BehaviorInfo – Alert-Tuning)'], 'pv.behaviors.lede': ['Since October 2026 Defender XDR built-in alert tuning may route DLP signals into BehaviorInfo instead of AlertInfo. Incident queues and incident-based SOAR do not trigger on behaviors.', 'Seit Oktober 2026 kann das Defender-XDR-Alert-Tuning DLP-Signale in BehaviorInfo statt AlertInfo routen. Incident-Queues und incident-basiertes SOAR lösen bei Behaviors nicht aus.'], 'pv.dlptool': ['Troubleshooting why an Endpoint DLP policy does not apply to a specific file? Analyse MDEClientAnalyzerResult.zip or DisplayExtendedAttribute.exe output locally in your browser (zero upload):', 'Fehlersuche, warum eine Endpoint-DLP-Richtlinie auf einer konkreten Datei nicht greift? MDEClientAnalyzerResult.zip oder DisplayExtendedAttribute.exe-Ausgabe lokal im Browser auswerten (ohne Upload):'], 'pv.dlptool.link': ['Open Endpoint DLP Browser Analyzer', 'Endpoint-DLP-Browser-Analyzer öffnen'], 'pv.labels': ['Sensitivity labels', 'Vertraulichkeitsbezeichnungen'], 'pv.labels.na': ['Not available – grant InformationProtectionPolicy.Read.All.', 'Nicht verfügbar – InformationProtectionPolicy.Read.All erteilen.'],
     'pv.device': ['Device', 'Gerät'], 'pv.platform': ['Platform', 'Plattform'], 'pv.lastSeen': ['Last seen (MDE)', 'Zuletzt gesehen (MDE)'], 'pv.dlpState': ['Endpoint DLP', 'Endpoint DLP'], 'pv.events': ['Events', 'Ereignisse'], 'pv.lastDlp': ['Last DLP event', 'Letztes DLP-Ereignis'], 'pv.ops': ['Activities', 'Aktivitäten'], 'pv.yes': ['active', 'aktiv'], 'pv.no': ['no activity', 'keine Aktivität'],
     'pv.cap': ['Capability', 'Funktion'], 'pv.licensed': ['Licensed', 'Lizenziert'], 'pv.units': ['Units (assigned/purchased)', 'Einheiten (zugewiesen/gekauft)'], 'pv.skus': ['From SKUs / service plans', 'Aus SKUs / Service-Plänen'], 'pv.users': ['Users holding the plan', 'Benutzer mit Plan'],
     'pv.u.endpointdlp': ['Endpoint DLP (MICROSOFTENDPOINTDLP)', 'Endpoint DLP (MICROSOFTENDPOINTDLP)'], 'pv.u.mipPremium': ['Information Protection Premium (MIP_S_CLP2)', 'Information Protection Premium (MIP_S_CLP2)'], 'pv.u.mipStandard': ['Information Protection Standard (MIP_S_CLP1)', 'Information Protection Standard (MIP_S_CLP1)'], 'pv.u.insiderRisk': ['Insider Risk (INSIDER_RISK)', 'Insider Risk (INSIDER_RISK)'],
@@ -496,7 +496,7 @@
     'om.kpi.teams': ['Teams messages with a threat delivered and not removed', 'zugestellte, nicht entfernte Teams-Nachrichten mit Bedrohung'], 'om.kpi.quarantine': ['phish/malware released from quarantine', 'Phishing/Malware aus der Quarantäne freigegeben'],
     'om.kpi.weakened': ['policy changes that weakened protection', 'Richtlinienänderungen, die den Schutz abschwächen'],
     'om.more': ['More pages', 'Weitere Seiten'],
-    'oc.page.title': ['Policy changes (private preview)', 'Richtlinienänderungen (Private Preview)'],
+    'oc.page.title': ['Policy changes', 'Richtlinienänderungen'],
     'oc.lede': ['Every change to the protection policies of Defender for Office 365 and Exchange Online Protection – anti-spam, anti-malware, Safe Links, Safe Attachments, allow lists, transport rules, quarantine policies, Teams – with who made it and what was set. From the Exchange admin audit trail; Gapsio keeps the history beyond the 30 days of Advanced Hunting.', 'Jede Änderung an den Schutzrichtlinien von Defender for Office 365 und Exchange Online Protection – Anti-Spam, Anti-Malware, Safe Links, Safe Attachments, Allow-Listen, Transportregeln, Quarantänerichtlinien, Teams – mit Urheber und gesetzten Werten. Aus dem Exchange-Admin-Audit-Trail; Gapsio bewahrt die Historie über die 30 Tage von Advanced Hunting hinaus auf.'],
     'oc.kpi.changes': ['changes in 30 days', 'Änderungen in 30 Tagen'], 'oc.kpi.weakened': ['of them weakened protection', 'davon schwächen den Schutz ab'], 'oc.kpi.history': ['changes in the history (kept for {0} day(s) so far)', 'Änderungen in der Historie (bisher {0} Tag(e) aufbewahrt)'],
     'oc.none': ['No policy changes recorded yet.', 'Noch keine Richtlinienänderungen verzeichnet.'],
@@ -531,14 +531,14 @@
     'opw.dkimOff': ['DKIM signing was switched off for a domain.', 'Die DKIM-Signierung wurde für eine Domäne ausgeschaltet.'],
     'opw.teamsZapOff': ['Zero-hour auto purge for Teams was switched off.', 'Zero-hour Auto Purge für Teams wurde ausgeschaltet.'],
     'opw.filterBypass': ['Advanced delivery bypasses filtering for the listed senders or mailboxes – correct only for real phishing simulations and SecOps mailboxes.', 'Die erweiterte Zustellung umgeht die Filterung für die genannten Absender oder Postfächer – richtig nur für echte Phishing-Simulationen und SecOps-Postfächer.'],
-    'oq.page.title': ['Quarantine (private preview)', 'Quarantäne (Private Preview)'],
+    'oq.page.title': ['Quarantine', 'Quarantäne'],
     'oq.lede': ['What happened to quarantined mail in the last 30 days: releases, release requests and their denials, deletions – and whether released mail carries a phishing or malware verdict. From the audit trail, matched with the mail telemetry.', 'Was in den letzten 30 Tagen mit Mail in Quarantäne geschah: Freigaben, Freigabeanforderungen und deren Ablehnung, Löschungen – und ob freigegebene Mail ein Phishing- oder Malware-Urteil trägt. Aus dem Audit-Trail, abgeglichen mit der Mail-Telemetrie.'],
     'oq.kpi.released': ['released', 'freigegeben'], 'oq.kpi.threat': ['of them rated phishing or malware', 'davon als Phishing oder Malware bewertet'], 'oq.kpi.requested': ['release requests', 'Freigabeanforderungen'], 'oq.kpi.denied': ['denied', 'abgelehnt'], 'oq.kpi.deleted': ['deleted', 'gelöscht'],
     'oq.matched': ['{0} of {1} release(s) could be matched to the mail telemetry (EmailEvents, 30 days). Verdicts are known for those only.', '{0} von {1} Freigabe(n) ließen sich der Mail-Telemetrie zuordnen (EmailEvents, 30 Tage). Nur für diese ist das Urteil bekannt.'],
     'oq.releasers': ['Who released', 'Wer freigegeben hat'], 'oq.none': ['No quarantine activity in the last 30 days.', 'Keine Quarantäne-Aktivität in den letzten 30 Tagen.'],
     'oq.col.actor': ['Account', 'Konto'], 'oq.col.releases': ['Releases', 'Freigaben'], 'oq.col.phish': ['Phishing', 'Phishing'], 'oq.col.malware': ['Malware', 'Malware'], 'oq.col.last': ['Last release', 'Letzte Freigabe'],
     'oq.note': ['A release can be the correct handling of a false positive. Source: CloudAppEvents (audit operations starting with “Quarantine”, Defender for Cloud Apps with the Microsoft 365 connector) joined with EmailEvents on the network message ID.', 'Eine Freigabe kann der richtige Umgang mit einem Fehlalarm sein. Quelle: CloudAppEvents (Audit-Vorgänge, die mit „Quarantine“ beginnen, Defender for Cloud Apps mit Microsoft-365-Connector), verknüpft mit EmailEvents über die Netzwerknachrichten-ID.'],
-    'ot.page.title': ['Teams protection (private preview)', 'Teams-Schutz (Private Preview)'],
+    'ot.page.title': ['Teams protection', 'Teams-Schutz'],
     'ot.lede': ['Teams messages that Defender for Office 365 rates as phishing or malware: how many were blocked, how many were delivered, and which of those nobody removed afterwards. Last 30 days.', 'Teams-Nachrichten, die Defender for Office 365 als Phishing oder Malware bewertet: wie viele blockiert und wie viele zugestellt wurden, und welche davon danach niemand entfernt hat. Letzte 30 Tage.'],
     'ot.kpi.threats': ['messages with a phishing or malware verdict', 'Nachrichten mit Phishing- oder Malware-Urteil'], 'ot.kpi.blocked': ['blocked', 'blockiert'], 'ot.kpi.delivered': ['delivered', 'zugestellt'], 'ot.kpi.still': ['delivered and not removed', 'zugestellt und nicht entfernt'], 'ot.kpi.zap': ['removed by ZAP', 'von ZAP entfernt'], 'ot.kpi.clicks': ['Safe Links click-throughs in Teams', 'Safe-Links-Durchklicks in Teams'],
     'ot.senders': ['Senders', 'Absender'], 'ot.domains': ['Domains of the URLs in these messages', 'Domänen der URLs in diesen Nachrichten'], 'ot.none': ['No Teams messages with a phishing or malware verdict in the last 30 days.', 'Keine Teams-Nachrichten mit Phishing- oder Malware-Urteil in den letzten 30 Tagen.'],
@@ -559,7 +559,7 @@
     'og.quarantine_released.next': ['Review each release, report false positives to Microsoft and let users only request the release of phishing.', 'Jede Freigabe prüfen, Fehlalarme an Microsoft melden und Benutzer die Freigabe von Phishing nur anfordern lassen.'],
     'og.policy_changes.why': ['Every audited change to a protection policy. A change is rated as weakening when the value it sets lowers protection in itself.', 'Jede protokollierte Änderung an einer Schutzrichtlinie. Als Abschwächung gilt eine Änderung, wenn der gesetzte Wert den Schutz für sich genommen senkt.'],
     'og.policy_changes.next': ['Confirm weakening changes against their change ticket and roll back what was not intended.', 'Abschwächende Änderungen mit ihrem Change-Ticket abgleichen und Unbeabsichtigtes zurücknehmen.'],
-    'office.findings': ['Derived findings (preview)', 'Abgeleitete Findings (Preview)'],
+    'office.findings': ['Derived findings', 'Abgeleitete Findings'],
     'office.result.noData': ['No telemetry data in the selected window.', 'Keine Telemetriedaten im gewählten Zeitraum.'],
     'office.result.override': ['{0} messages, {1} overrides, {2} DMARC-fail in overrides', '{0} Nachrichten, {1} Overrides, {2} DMARC-Fail in Overrides'],
     'office.result.safelinks': ['{0} click-through events, {1} users, {2} URLs', '{0} Click-through-Ereignisse, {1} Benutzer, {2} URLs'],
@@ -577,7 +577,7 @@
     'office.result.dailyRows': ['{0} daily data points', '{0} tägliche Datenpunkte'],
     'office.result.campaignRows': ['{0} top campaign rows', '{0} Top-Kampagnenzeilen'],
     'office.result.mapRows': ['{0} top rows', '{0} Top-Zeilen'],
-    'office.dashboard': ['MDO dashboard (preview)', 'MDO-Dashboard (Preview)'],
+    'office.dashboard': ['MDO dashboard', 'MDO-Dashboard'],
     'office.dashboard.lede': ['Trend charts for threat categories and action outcomes (last 30 days).', 'Trenddiagramme für Bedrohungskategorien und Aktionsausgänge (letzte 30 Tage).'],
     'office.chart.threat': ['Threat categories by day', 'Bedrohungskategorien pro Tag'],
     'office.chart.actions': ['Action outcomes by day', 'Aktionsausgänge pro Tag'],
@@ -597,7 +597,7 @@
     'office.whatMeans': ['What this means', 'Was das bedeutet'],
     'office.nextStep': ['Next step', 'Nächster Schritt'],
     'office.none': ['None', 'Keine'],
-    'office.policyMap': ['Effective policy map (preview)', 'Effective Policy-Map (Preview)'],
+    'office.policyMap': ['Effective policy map', 'Effective Policy-Map'],
     'office.policyMap.lede': ['Which protection acted on inbound mail, which organisation-level policies allowed or blocked it – and which allows come from the recipients’ own mailbox policies.', 'Welcher Schutz bei eingehender Mail gegriffen hat, welche Richtlinien auf Organisationsebene sie erlaubt oder blockiert haben – und welche Allows aus den eigenen Postfachregeln der Empfänger stammen.'],
     'office.map.users': ['Top recipients', 'Top-Empfänger'],
     'office.map.domains': ['Top domains', 'Top-Domänen'],
@@ -611,9 +611,9 @@
     'office.empty': ['No Office data yet. Start a run with “Collect now”.', 'Noch keine Office-Daten. Mit „Jetzt erfassen“ einen Lauf starten.'],
     'office.result.apChanges': ['{0} audited anti-phish cmdlet calls (30d), {1} new, {2} in history', '{0} auditierte Anti-Phish-Cmdlet-Aufrufe (30T), {1} neu, {2} in der Historie'],
     'office.result.apOutcomes': ['{0} day/policy/outcome rows over {1} days, {2} policies', '{0} Tag/Policy/Ausgang-Zeilen über {1} Tage, {2} Policies'],
-    'ap.title': ['Anti-phish drift (preview)', 'Anti-Phishing-Drift (Preview)'],
-    'ap.page.title': ['Anti-phish drift (private preview)', 'Anti-Phishing-Drift (Private Preview)'],
-    'pm.page.title': ['Policy map (private preview)', 'Policy-Map (Private Preview)'],
+    'ap.title': ['Anti-phish drift', 'Anti-Phishing-Drift'],
+    'ap.page.title': ['Anti-phish drift', 'Anti-Phishing-Drift'],
+    'pm.page.title': ['Policy map', 'Policy-Map'],
     'office.goto.antiphish': ['Anti-phish drift has its own page →', 'Anti-Phishing-Drift hat eine eigene Seite →'],
     'office.goto.policymap': ['Policy map has its own page →', 'Die Policy-Map hat eine eigene Seite →'],
     'ap.lede': ['Tracks who changed which anti-phish policy setting (phishing threshold 1–4, impersonation/spoof actions, exclusions) and what happened to phish-classified mail per policy before and after. Settings come from the Exchange admin audit trail; outcomes from mail telemetry.', 'Zeigt, wer welche Anti-Phishing-Einstellung geändert hat (Phishing-Threshold 1–4, Impersonation-/Spoof-Aktionen, Ausnahmen) und was danach mit als Phishing erkannter Post pro Policy passiert ist. Einstellungen stammen aus dem Exchange-Admin-Audit, Ausgänge aus der Mail-Telemetrie.'],
@@ -2498,6 +2498,13 @@
         const alerts = res('dlp_alerts');
         if (alerts.length) main.append(dataTable({ name: 'purview-alerts', rows: alerts, search: r => `${r.Title} ${r.Severity}`,
           columns: [{ title: t('f.severity'), text: r => r.Severity || '' }, { title: t('col.title'), text: r => r.Title || '' }, { title: t('pv.events'), text: r => num(r.alerts || 0) }, { title: t('pv.lastDlp'), text: r => fmtDate(r.LastEvent) }] }));
+        const behaviors = res('dlp_behaviors');
+        if (behaviors.length) {
+          main.append(h('h3', null, t('pv.behaviors')), h('p', { class: 'muted small' }, t('pv.behaviors.lede')));
+          main.append(dataTable({ name: 'purview-behaviors', rows: behaviors, search: r => `${r.ActionType || ''} ${r.Categories || ''}`,
+            columns: [{ title: 'ActionType', text: r => r.ActionType || '–' }, { title: 'Categories', text: r => r.Categories || '–' }, { title: 'Behaviors', text: r => num(r.behaviors || 0) }, { title: 'Users', text: r => num(r.users || 0) }, { title: 'Devices', text: r => num(r.devices || 0) }, { title: t('pv.lastDlp'), text: r => fmtDate(r.LastEvent) }] }));
+        }
+        main.append(h('p', { class: 'muted small' }, t('pv.dlptool'), ' ', h('a', { href: 'https://gapsio.cloud/tools/dlp-analyzer', target: '_blank', rel: 'noopener noreferrer' }, t('pv.dlptool.link'))));
         main.append(h('h3', null, t('pv.labels')));
         if (o.labels == null) main.append(h('p', { class: 'muted small' }, t('pv.labels.na')));
         else main.append(dataTable({ name: 'purview-labels', rows: arr(o.labels), search: l => `${l.name} ${l.parent}`,

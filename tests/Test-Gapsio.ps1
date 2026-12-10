@@ -670,6 +670,7 @@ Write-Host '== Least privilege: features and federated data app' -ForegroundColo
 Write-Host '== Setup: permission model' -ForegroundColor Cyan
 . (Join-Path $root 'setup/GapsioSetup.ps1')
 Assert ((Resolve-GapsioFeatures -Features 'hunting', 'Hunting') -join ',' -eq 'Core,Hunting') 'Resolve-GapsioFeatures: Core always, names normalised, no duplicates'
+Assert ((Resolve-GapsioFeatures -Features 'hunting', 'Office') -join ',' -eq 'Core,Hunting,OfficePreview') 'Resolve-GapsioFeatures: Office alias resolves to OfficePreview'
 $threw = $false; try { Resolve-GapsioFeatures -Features 'Everything' | Out-Null } catch { $threw = $true }
 Assert $threw 'Unknown feature is rejected'
 $ps = @(Get-GapsioPermissionSet -Features 'Core', 'Hunting' | ForEach-Object Value)

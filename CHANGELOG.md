@@ -4,6 +4,17 @@ All notable changes to Gapsio are documented here. The format follows [Keep a Ch
 and Gapsio uses [Semantic Versioning](https://semver.org/): a new **minor** version can add features and permissions,
 a **patch** version only fixes bugs. Update with `./setup/Update-Gapsio.ps1 -ResourceGroup <resource group>`.
 
+## [0.14.0] – 2026-12-10
+
+Promotes the all-workloads Defender for Office 365 module to **GA** and adds Defender XDR `BehaviorInfo` support for Purview Endpoint DLP. No new permissions required.
+
+### Added
+- **Setup – `Office` feature alias (`setup/GapsioSetup.ps1`)**: `-Features …,Office` maps cleanly to `OfficePreview` while keeping existing installations and snapshots backward compatible.
+- **Purview DLP – `BehaviorInfo` & `BehaviorEntities` probes (`PurviewPreview.ps1`)**: collects `dlp_behaviors` and `dlp_behaviors_daily` alongside `AlertInfo` (October 2026 Defender XDR built-in alert tuning routes DLP signals into behaviors instead of alerts), raises an informational finding `purview.dlp_alert_tuning_behaviors` when alerts are suppressed, and links to the zero-upload Endpoint DLP Browser Analyzer (`gapsio.cloud/tools/dlp-analyzer`).
+
+### Changed
+- **Office – promoted to GA**: removed the *private preview* labels from portal Office views, installer help, and module documentation while keeping `officepreview` / `OfficePreview` stable under the hood.
+
 ## [0.13.0] – 2026-12-10
 
 Defender for Office 365 **All-Workloads** release (Exchange Online, Microsoft Teams, SharePoint Online, OneDrive for Business & cross-workload XDR correlation). Zero new permissions – uses the existing read-only `ThreatHunting.Read.All` grant (`OfficePreview`, snapshot schema `6`).
