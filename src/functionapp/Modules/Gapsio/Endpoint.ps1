@@ -1,4 +1,4 @@
-# Gapsio Endpoint: Defender exclusions (Windows, macOS, Linux), allow indicators, ASR rules,
+﻿# Gapsio Endpoint: Defender exclusions (Windows, macOS, Linux), allow indicators, ASR rules,
 # MDAV baseline (target / configured / effective), combined findings and drift.
 #
 # Data model: enumerations are English codes (the portal translates them); free text shown to users
@@ -2479,6 +2479,19 @@ function Get-GapsioUpdateFindings {
                 Add-Member -NotePropertyName deviceCount -NotePropertyValue $early.Count -PassThru))
         }
     }
+
+    # 5) ClickFix / clipboard protection readiness (DefenderSessionHelper.exe requires Defender platform >= 4.18.2608)
+    $winClients = @($withPlat | Where-Object { ([string]$_.os) -notmatch 'Server' -and ([string]$_.deviceType) -ne 'Server' })
+    $noClickFix = @($winClients | Where-Object { (& $month $_.avPlatformVersion) -lt (26 * 12 + 8) })
+    if ($noClickFix.Count) {
+        $list = (@($noClickFix | Sort-Object deviceName | Select-Object -First 10 | ForEach-Object { "$($_.deviceName) ($($_.avPlatformVersion))" }) -join ', ') + $(if ($noClickFix.Count -gt 10) { ', …' } else { '' })
+        $sev = if ($winClients.Count -gt 0 -and ($noClickFix.Count / $winClients.Count) -ge 0.25) { 'Medium' } else { 'Low' }
+        $f.Add((New-GapsioFinding -Severity $sev -Category 'Updates' -Title (& $T "$($noClickFix.Count) Windows client(s) lack Defender ClickFix clipboard protection (platform < 4.18.2608)" "$($noClickFix.Count) Windows-Client(s) ohne Defender-ClickFix-Zwischenablageschutz (Plattform < 4.18.2608)") `
+                    -Detail (& $T "Defender's built-in clipboard monitoring against ClickFix social-engineering attacks (DefenderSessionHelper.exe) starts with Antivirus platform 4.18.2608. These active Windows clients run older platforms: $list." `
+                        "Defenders integrierter Zwischenablageschutz gegen ClickFix-Angriffe (DefenderSessionHelper.exe) startet ab Antivirus-Plattform 4.18.2608. Diese aktiven Windows-Clients laufen noch auf älteren Plattformen: $list.") `
+                    -Recommendation (& $T 'Bring affected Windows clients up to platform 4.18.2608+ via Staged/Broad update rings and ensure real-time and cloud-delivered protection stay active.' 'Betroffene Windows-Clients über Staged-/Broad-Update-Ringe auf Plattform 4.18.2608+ aktualisieren und sicherstellen, dass Echtzeit- und Cloudschutz aktiv bleiben.') -Subject 'upd|clickfix-platform' -StableKey |
+            Add-Member -NotePropertyName deviceCount -NotePropertyValue $noClickFix.Count -PassThru | Add-Member -NotePropertyName deviceSample -NotePropertyValue @($noClickFix | Sort-Object deviceName | Select-Object -First 10 | ForEach-Object { $_.deviceName }) -PassThru))
+    }
     @($f)
 }
 
@@ -2532,6 +2545,16 @@ function Get-GapsioInventoryFindings {
         $f.Add((New-GapsioFinding -Severity 'High' -Category 'Inventory' -Title (& $T "$($unmanaged.Count) onboarded Windows device(s) without a management channel" "$($unmanaged.Count) onboardete(s) Windows-Gerät(e) ohne Verwaltungskanal") `
                     -Detail (& $T "Defender reports no manager (Intune, ConfigMgr or security settings management) for: $(& $names $unmanaged). None of the Defender policies in this tenant reach these devices – they run with local defaults or whatever a GPO sets, and nothing Gapsio evaluates from Intune applies to them." "Defender meldet für diese Geräte keinen Verwalter (Intune, ConfigMgr oder Security Settings Management): $(& $names $unmanaged). Keine der Defender-Richtlinien dieses Tenants erreicht sie – sie laufen mit lokalen Standardwerten oder dem, was eine GPO setzt, und nichts von dem, was Gapsio aus Intune bewertet, gilt für sie.") `
                     -Recommendation (& $T 'Enable security settings management (Defender settings › Endpoints › Enforcement scope) for these devices, or enrol them in Intune. Verify with the "Managed by" field on the device page.' 'Security Settings Management (Defender-Einstellungen › Endpunkte › Erzwingungsbereich) für diese Geräte aktivieren oder sie in Intune aufnehmen. Mit dem Feld „Verwaltet von“ auf der Geräteseite prüfen.') -Subject 'inv|unmanaged' -StableKey))
+    }
+
+    # 3b) Windows Server central management coverage (Intune Windows Server Management preview / MDE Security Settings Management)
+    $extServers = @($all | Where-Object { (([string]$_.os) -match 'Server' -or ([string]$_.deviceType) -eq 'Server') -and ([string]$_.os) -match '^Windows' -and $_.managedBy -and $_.managedBy -notmatch '(?i)intune|mde|sense|security\s*settings|^(Unknown|None)$' })
+    if ($extServers.Count -gt 0 -and @($SettingValues).Count -gt 0) {
+        $f.Add((New-GapsioFinding -Severity 'Medium' -Category 'Inventory' -Title (& $T "$($extServers.Count) Windows Server(s) not centrally managed via Intune or Defender Security Settings Management" "$($extServers.Count) Windows Server ohne zentrale Verwaltung über Intune oder Defender Security Settings Management") `
+                    -Detail (& $T "Defender reports legacy/external management ($(@($extServers | ForEach-Object { $_.managedBy } | Sort-Object -Unique) -join ', ')) instead of Intune or Defender Security Settings Management for: $(& $names $extServers). Intune endpoint security baselines, ASR rules and centralised exclusions cannot be enforced or verified against Intune policies for these servers." `
+                        "Defender meldet für diese Server eine externe/klassische Verwaltung ($(@($extServers | ForEach-Object { $_.managedBy } | Sort-Object -Unique) -join ', ')) statt Intune oder Defender Security Settings Management: $(& $names $extServers). Intune-Sicherheitsbaselines, ASR-Regeln und zentrale Exclusions greifen dort nicht und lassen sich in Gapsio nicht gegen Intune-Richtlinien prüfen.") `
+                    -Recommendation (& $T 'Onboard Windows Servers to Intune Server Management (preview) or enable Defender Security Settings Management so Defender policies apply centrally.' 'Windows Server in Intune Server Management (Preview) aufnehmen oder Defender Security Settings Management aktivieren, damit Sicherheitsrichtlinien zentral greifen.') -Subject 'inv|servers-central-mgmt' -StableKey |
+            Add-Member -NotePropertyName deviceCount -NotePropertyValue $extServers.Count -PassThru | Add-Member -NotePropertyName deviceSample -NotePropertyValue @($extServers | Sort-Object deviceName | Select-Object -First 10 | ForEach-Object { $_.deviceName }) -PassThru))
     }
 
     # 4) Eternal audit: ASR rule in audit mode, policy untouched for 90+ days
@@ -3121,16 +3144,17 @@ function Invoke-GapsioEndpointCollection {
 
     $baselineResults = Test-GapsioBaseline -Baseline $baseline -SettingValues $pol.SettingValues -Devices $devices
     # Posture checks on top of the endpoint data (Posture.ps1); a failure in one of them must not fail the run
-    $conflicts = @(); $deviceControl = $null; $disruption = $null; $detections = $null
+    $conflicts = @(); $deviceControl = $null; $disruption = $null; $detections = $null; $maa = $null
     try { $conflicts = @(Get-GapsioPolicyConflicts -SettingValues $pol.SettingValues -Devices $devices -Targets $pol.Targets -AssignmentFilters $pol.AssignmentFilters) } catch { Add-GapsioWarning "Policy conflicts: $($_.Exception.Message)" }
     try { $deviceControl = Get-GapsioDeviceControl -SettingValues $pol.SettingValues -Devices $devices -Targets $pol.Targets } catch { Add-GapsioWarning "Device control: $($_.Exception.Message)" }
     try { $disruption = Get-GapsioDisruptionReadiness -Devices $devices -Coverage $coverage } catch { Add-GapsioWarning "Attack disruption readiness: $($_.Exception.Message)" }
     try { $detections = Get-GapsioDetectionRules } catch { Add-GapsioWarning "Custom detection rules: $($_.Exception.Message)" }
+    try { $maa = Get-GapsioMultiAdminApproval } catch { Add-GapsioWarning "Multi admin approval: $($_.Exception.Message)" }
     $findings = @(Get-GapsioEndpointFindings -Devices $devices -PolicyExclusions $pol.Exclusions -LocalExclusions $local -Indicators $indicators -Baseline $baselineResults -SettingValues $pol.SettingValues -Asr $asr -LinuxEvents $linuxEvents -Policies $pol.Policies) +
         @(Get-GapsioCoverageFindings -Coverage $coverage) + @(Get-GapsioUsageFindings -Exclusions (@($pol.Exclusions) + @($local | Where-Object { $_.present }))) +
         @(Get-GapsioResponseFindings -Facts $response -WindowsDevices @($devices.Values | Where-Object { $_.os -eq 'Windows' }).Count) +
         @(Get-GapsioFleetFindings -Devices $devices -Facts $fleet) + @(Get-GapsioHygieneFindings -Devices $devices -Facts $hygiene -Asr $asr) + @(Get-GapsioMtdFindings -Facts $mtd -Devices $devices) +
-        @(Get-GapsioPolicyConflictFindings -Conflicts $conflicts) + @(Get-GapsioDeviceControlFindings -DeviceControl $deviceControl) + @(Get-GapsioDisruptionFindings -Readiness $disruption) + @(Get-GapsioDetectionRuleFindings -Detections $detections)
+        @(Get-GapsioPolicyConflictFindings -Conflicts $conflicts) + @(Get-GapsioDeviceControlFindings -DeviceControl $deviceControl) + @(Get-GapsioDisruptionFindings -Readiness $disruption) + @(Get-GapsioDetectionRuleFindings -Detections $detections) + @(Get-GapsioMultiAdminApprovalFindings -Maa $maa -HasDefenderPolicies ([bool](@($pol.SettingValues).Count -gt 0)))
     Set-GapsioStaleFindings -Findings $findings -Devices $devices
     $findings = @(Merge-GapsioDeviceFindings -Findings $findings)
 
@@ -3216,6 +3240,7 @@ function Invoke-GapsioEndpointCollection {
         disruption           = $disruption
         detectionRules       = @($(if ($detections) { $detections.rules } else { @() }))
         detectionRulesStatus = $(if ($detections) { $detections.status } else { 'off' })
+        multiAdminApproval   = $maa
         findings             = @($findings)
         seenDefenderSettings = $seen
         warnings             = @(Get-GapsioWarnings)

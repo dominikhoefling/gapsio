@@ -38,23 +38,24 @@ All exports are UTC-stamped and contain the Gapsio version that produced them.
 | A.8.16 | Monitoring activities | Custom detection rules that were switched off, fail or are disabled | Endpoint (`Detections`) |
 | A.5.24 / A.5.26 | Incident management planning / Response to incidents | Response readiness and the prerequisites of automatic attack disruption | Endpoint |
 
-## NIS2 – Article 21(2)
+## NIS2 – Article 21(2) / BSIG § 30
 
 | Measure | Title | How Gapsio helps |
 |---|---|---|
+| (a) | Policies on risk analysis and information system security | Defender baseline vs. effective state, policy conflicts, combined findings, dynamic agent risk, Microsoft service changes |
 | (b) | Incident handling | Response readiness, attack disruption prerequisites, custom detection rules that stopped |
-| (e) | Security in acquisition, development and maintenance, including vulnerability handling | Update findings (Defender platform, engine and signature age, update rings) |
-| (f) | Assessing the effectiveness of risk-management measures | Baseline versus effective state, policy conflicts, dependency and combined findings, coverage gaps |
-| (g) | Basic cyber hygiene practices | Exclusions, allow indicators, ASR rules, device state, device control |
+| (d) | Supply chain security | Unpinned/untrusted MCP servers, unapproved local agents, third-party cloud agent posture, broad exclusions, MDO third-party allows |
+| (e) | Security in acquisition, development and maintenance, including vulnerability handling | Update findings (Defender platform, engine and signature age, update rings), Microsoft change digest, MCP servers |
+| (f) | Assessing the effectiveness of risk-management measures | Baseline versus effective state, policy conflicts, dependency and combined findings, coverage gaps, Purview & change digest |
+| (g) | Basic cyber hygiene practices | Exclusions, allow indicators, ASR rules, device state, device control, MDO anti-phish & Purview DLP |
 | (i) | Access control policies and asset management | Defender roles and their use, API apps, device and agent inventory |
 | (j) | Multi-factor or continuous authentication | Conditional Access coverage of AI agents |
 
-## Audit evidence in the portal
+## Audit evidence and Executive report in the portal
 
-*History › Audit evidence* sorts the open findings and the accepted risks by these controls (ISO/IEC 27001:2022
-Annex A and NIS2 Article 21(2)): per control the status (*findings open*, *risks accepted*, *no findings*, *not
-assessed*), the open findings by severity and the areas Gapsio checks. The page can be printed or saved as PDF; the
-second table (one row per control and finding) exports as CSV for the audit file.
+*History › Audit evidence* sorts the open findings and accepted risks across all enabled modules (Endpoint, Agents, Access, Licensing, Office preview, Purview DLP preview and Change digest) by ISO/IEC 27001:2022 Annex A and NIS2 Article 21(2) / BSIG § 30 controls. The page can be printed or saved as PDF; the second table exports as CSV for the audit file.
+
+*History › Executive report* condenses the same snapshot into a management-ready PDF/CSV briefing with severity KPIs, ISO 27001 / NIS2 readiness bars, optional customer and author headers, and the top 5 priority findings with remediation actions.
 
 The mapping ships in `config/control-mapping.json` (finding category → control). To adjust it, put your own
 `control-mapping.json` into the `config` container of the storage account – same mechanism as the

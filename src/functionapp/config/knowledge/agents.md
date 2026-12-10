@@ -167,7 +167,7 @@ Agents without Conditional Access or sponsor, orphaned agent users, unknown blue
 Agent ID, agents without guardrails (Defender reports an explicitly empty `Guardrails` value for a published, active
 agent), agent endpoints flagged as externally connected, local agents with auto-approve, unpinned MCP servers, local
 agents on weakened devices, devices with local agents and no (or audit-only) Defender runtime protection, agents with standing privileged
-Entra roles, device code flow not blocked, no software compliance policy for local agents, security defaults enabled.
+Entra roles, enabled cloud agent identities lacking Entra **Hard Deletion Protection** (`isHardDeleteProtectionEnabled`, public preview, 7-day soft-delete guard), device code flow not blocked, no software compliance policy for local agents, security defaults enabled.
 
 !!! note "Licences"
     Entra Agent ID and Agent 365 require the corresponding licences. The agent APIs are in Microsoft Graph *beta*.

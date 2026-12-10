@@ -1,4 +1,4 @@
-# Gapsio Agents: inventory of AI agents and their protection.
+﻿# Gapsio Agents: inventory of AI agents and their protection.
 #
 # Cloud agents (Copilot Studio, Azure AI Foundry, custom) – sources: Microsoft Entra Agent ID, the Agent 365 package catalog
 # (Package Management API, v1.0 copilot/admin/catalog/packages; legacy beta agentRegistry as fallback) and Defender AgentsInfo.
@@ -1107,7 +1107,7 @@ function Get-GapsioAgentPolicySummary {
 
 function Get-GapsioAgentFindings {
     param([object[]]$Agents, [object[]]$PolicySummary, [bool]$SecurityDefaults, [object[]]$McpInventory = @(), [bool]$ActivityChecked = $false, [int]$InactiveDays = 60,
-        $CaPolicies = $null, $SoftwareCompliance = $null)
+        $CaPolicies = $null, $SoftwareCompliance = $null, [hashtable]$HardDeletion = $null)
     $f = [System.Collections.Generic.List[object]]::new()
     $T = { param($en, $de) New-GapsioText -En $en -De $de }
     # A tenant without agents passes $null: piping it on would yield one empty "agent" and a finding without a name
@@ -1328,7 +1328,53 @@ function Get-GapsioAgentFindings {
                     -Recommendation (& $T 'Switch remote MCP servers to HTTPS with authentication or block unencrypted endpoints via Agent 365 Tools Governance / Global Secure Access MCP Firewall.' 'Remote-MCP-Server auf HTTPS mit Authentifizierung umstellen oder unverschlüsselte Endpunkte über Agent 365 Tools Governance / Global Secure Access MCP Firewall blockieren.') `
                     -Subject 'mcp|unencrypted' -StableKey))
     }
+    # Entra ID Hard Deletion Protection (public preview): critical agent identities without 7-day soft-delete guard
+    if ($HardDeletion -and $HardDeletion.Count) {
+        $unprotHd = @($cloud | Where-Object { $_.agentId -and $_.agentEnabled -ne $false -and $HardDeletion.ContainsKey(([string]$_.agentId).ToLowerInvariant()) -and -not $HardDeletion[([string]$_.agentId).ToLowerInvariant()] })
+        if ($unprotHd.Count) {
+            $privHd = @($unprotHd | Where-Object { @(Get-GapsioProp $_ 'highRiskPermissions').Count -gt 0 -or @(@(Get-GapsioProp $_ 'directoryRoles') | Where-Object { $_ -and $_.privileged }).Count -gt 0 })
+            $sev = if ($privHd.Count) { 'Medium' } else { 'Low' }
+            $aList = (@($unprotHd | Sort-Object name | Select-Object -First 8 | ForEach-Object { $_.name })) -join ', '
+            if ($unprotHd.Count -gt 8) { $aList += ', …' }
+            $f.Add((New-GapsioFinding -Severity $sev -Category 'Accountability' `
+                        -Title (& $T "$($unprotHd.Count) AI agent identity(ies) lack Entra Hard Deletion Protection" "$($unprotHd.Count) KI-Agent-Identität(en) ohne Entra Hard Deletion Protection") `
+                        -Detail (& $T "isHardDeleteProtectionEnabled is false for enabled cloud agent identities: $aList. Without Entra Hard Deletion Protection (public preview), an accidental or malicious delete can permanently purge the agent identity without the mandatory 7-day recycle-bin protection window." `
+                            "Für aktive Cloud-Agent-Identitäten ist isHardDeleteProtectionEnabled nicht gesetzt: $aList. Ohne Entra Hard Deletion Protection (Public Preview) fehlt die verbindliche 7-Tage-Löschsperre im Papierkorb, sodass kritische Agent-Identitäten sofort unwiderruflich gelöscht werden können.") `
+                        -Recommendation (& $T 'Enable Hard Deletion Protection (PATCH /beta/servicePrincipals/{id} with isHardDeleteProtectionEnabled=true) on critical and privileged AI agent identities.' 'Hard Deletion Protection (PATCH /beta/servicePrincipals/{id} mit isHardDeleteProtectionEnabled=true) für kritische und privilegierte KI-Agent-Identitäten aktivieren.') `
+                        -Subject 'agent|no-hard-delete-protection' -StableKey))
+        }
+    }
     @($f | Sort-Object { $script:GapsioSeverityOrder[$_.severity] }, category, { Get-GapsioProp $_.title 'en' })
+}
+
+$script:GapsioHardDeleteStatus = 'Unknown'
+function Get-GapsioAgentHardDeletion {
+    <#
+    .SYNOPSIS
+    Reads isHardDeleteProtectionEnabled (Entra ID Hard Deletion Protection, Graph beta) for enabled cloud agent
+    identities. Optional preview property – stops cleanly when unavailable (403/400/404) without noise.
+    #>
+    param([object[]]$Identities)
+    $map = @{}
+    $list = @($Identities | Where-Object { $_ -and $_.id -and $_.accountEnabled -ne $false })
+    if (-not $list.Count) { $script:GapsioHardDeleteStatus = 'NotNeeded'; return $map }
+    $script:GapsioHardDeleteStatus = 'NotAvailable'
+    $anySeen = $false
+    foreach ($i in ($list | Select-Object -First 100)) {
+        $id = [string]$i.id
+        try {
+            $sp = Invoke-GapsioGraph -Beta -Path "servicePrincipals/${id}?`$select=id,isHardDeleteProtectionEnabled"
+            if ($sp -and $sp.PSObject.Properties['isHardDeleteProtectionEnabled'] -and $null -ne $sp.isHardDeleteProtectionEnabled) {
+                $map[$id.ToLowerInvariant()] = [bool]$sp.isHardDeleteProtectionEnabled
+                $anySeen = $true
+            }
+        }
+        catch {
+            if (Test-GapsioHttpStatus $_ @('403', '401', '400', '404')) { break }
+        }
+    }
+    if ($anySeen) { $script:GapsioHardDeleteStatus = 'Available' }
+    $map
 }
 
 function Invoke-GapsioAgentsCollection {
@@ -1363,13 +1409,14 @@ function Invoke-GapsioAgentsCollection {
 
     $rolePrincipals = @($dir.Identities | ForEach-Object { [string]$_.id }) + @($dir.Users | ForEach-Object { [string]$_.id })
     $roles = Get-GapsioAgentDirectoryRoles -PrincipalIds $rolePrincipals
+    $hardDel = Get-GapsioAgentHardDeletion -Identities $dir.Identities
     $agents = Get-GapsioAgentInventory -Directory $dir -Registry $reg -AgentsInfo $ai -Ca $ca -EndpointDevices $epDevices -RiskyAgents $risky -AgentPermissions $perms -AgentActivity $activity -DirectoryRoles $roles
     $mcpInventory = Get-GapsioMcpInventory -Agents $agents
     $policies = Get-GapsioAgentPolicySummary -Policies $ca.Policies -Agents $agents
     $script:GapsioSoftwareComplianceStatus = 'NotNeeded'
     $sw = if (@($agents | Where-Object { $_.agentType -eq 'Local' -and $_.device -and [string]$_.device.os -match '(?i)windows' }).Count) { Get-GapsioSoftwareCompliance } else { $null }
     $findings = Get-GapsioAgentFindings -Agents $agents -PolicySummary $policies -SecurityDefaults $ca.SecurityDefaults -McpInventory $mcpInventory -ActivityChecked ($script:GapsioAgentActivityStatus -eq 'Available') -InactiveDays $inactiveDays `
-        -CaPolicies $(if ($ca.Read) { , @($ca.Policies) } else { $null }) -SoftwareCompliance $(if ($null -ne $sw) { , @($sw) } else { $null })
+        -CaPolicies $(if ($ca.Read) { , @($ca.Policies) } else { $null }) -SoftwareCompliance $(if ($null -ne $sw) { , @($sw) } else { $null }) -HardDeletion $hardDel
 
     $blueprints = foreach ($b in $dir.Blueprints) {
         $n = @($agents | Where-Object { $_.blueprintAppId -eq $b.appId }).Count
@@ -1395,6 +1442,7 @@ function Invoke-GapsioAgentsCollection {
         agentActivityStatus    = $script:GapsioAgentActivityStatus
         agentRolesStatus       = $script:GapsioAgentRolesStatus
         softwareComplianceStatus = $script:GapsioSoftwareComplianceStatus
+        hardDeletionStatus     = $script:GapsioHardDeleteStatus
         summary                = [ordered]@{
             agents                   = @($agents).Count
             cloudAgents              = $cloud.Count

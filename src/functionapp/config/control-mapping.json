@@ -2,7 +2,7 @@
   "version": "2026-11",
   "note": {
     "en": "Mapping aid, not a certification: it shows which Gapsio findings are relevant evidence for a control. It does not prove that a control is fulfilled and is not legal advice. Control titles are abbreviated.",
-    "de": "Zuordnungshilfe, keine Zertifizierung: Sie zeigt, welche Gapsio-Befunde als Nachweis für eine Kontrolle relevant sind. Sie belegt nicht, dass eine Kontrolle erfüllt ist, und ist keine Rechtsberatung. Kontrolltitel sind gekürzt."
+    "de": "Zuordnungshilfe, keine Zertifizierung: Sie zeigt, welche Gapsio-Befunde als Nachweis für eine Kontrolle (u. a. nach NIS2 Art. 21(2) / BSIG § 30 und ISO/IEC 27001:2022) relevant sind. Sie belegt nicht, dass eine Kontrolle erfüllt ist, und ist keine Rechtsberatung. Kontrolltitel sind gekürzt."
   },
   "frameworks": [
     {
@@ -29,10 +29,12 @@
     },
     {
       "id": "nis2",
-      "name": "NIS2 Art. 21(2)",
-      "short": "NIS2",
+      "name": "NIS2 Art. 21(2) / BSIG § 30",
+      "short": "NIS2 / BSIG",
       "controls": [
-        { "id": "(b)", "title": { "en": "Incident handling", "de": "Bewältigung von Sicherheitsvorfällen" }, "match": ["endpoint:Response", "endpoint:Detection"] },
+        { "id": "(a)", "title": { "en": "Policies on risk analysis and information system security", "de": "Konzepte für Risikoanalyse und Informationssystemsicherheit (BSIG § 30 Abs. 2 Nr. 1)" }, "match": ["endpoint:Baseline", "endpoint:Conflict", "endpoint:Combined", "agents:AgentRisk", "digest:ServiceChange"] },
+        { "id": "(b)", "title": { "en": "Incident handling", "de": "Bewältigung von Sicherheitsvorfällen (BSIG § 30 Abs. 2 Nr. 2)" }, "match": ["endpoint:Response", "endpoint:Detection"] },
+        { "id": "(d)", "title": { "en": "Supply chain security including third-party tools and MCP servers", "de": "Sicherheit der Lieferkette einschl. Drittanbieter-Tools & MCP-Server (BSIG § 30 Abs. 2 Nr. 4)" }, "match": ["agents:McpServer", "agents:LocalAgent", "agents:Agent", "endpoint:Exclusion", "officepreview:Office"] },
         { "id": "(e)", "title": { "en": "Security in acquisition, development and maintenance, including vulnerability handling", "de": "Sicherheit bei Erwerb, Entwicklung und Wartung, einschließlich Management von Schwachstellen" }, "match": ["endpoint:Updates", "digest:ServiceChange", "agents:McpServer"] },
         { "id": "(f)", "title": { "en": "Assessing the effectiveness of cybersecurity risk-management measures", "de": "Bewertung der Wirksamkeit von Risikomanagementmaßnahmen" }, "match": ["endpoint:Baseline", "endpoint:Conflict", "endpoint:Dependency", "endpoint:Combined", "endpoint:Coverage", "agents:AgentRisk", "agents:Combined", "digest:ServiceChange"] },
         { "id": "(g)", "title": { "en": "Basic cyber hygiene practices", "de": "Grundlegende Verfahren der Cyberhygiene" }, "match": ["endpoint:Exclusion", "endpoint:Indicator", "endpoint:ASR", "endpoint:Device", "endpoint:Hygiene", "endpoint:DeviceControl", "endpoint:Fleet", "officepreview:Office", "purviewpreview:purview"] },

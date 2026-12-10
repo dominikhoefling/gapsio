@@ -4,9 +4,19 @@ All notable changes to Gapsio are documented here. The format follows [Keep a Ch
 and Gapsio uses [Semantic Versioning](https://semver.org/): a new **minor** version can add features and permissions,
 a **patch** version only fixes bugs. Update with `./setup/Update-Gapsio.ps1 -ResourceGroup <resource group>`.
 
-## [Unreleased]
+## [0.12.0] – 2026-12-10
+
+Major post-Ignite 2026, compliance & reporting release. Read-only Graph permission `DeviceManagementRBAC.Read.All`
+added to `Core` for Intune Multi Admin Approval checks (existing tenants without this permission skip the MAA check cleanly).
 
 ### Added
+- **Portal – Executive report (`History › Executive report`)**: management-ready summary with severity KPIs, ISO/IEC 27001:2022 and NIS2 Art. 21(2) / BSIG § 30 readiness progress bars, optional customer/author branding for consultants and MSPs, top-5 priority actions, module coverage and print/PDF + CSV export.
+- **Endpoint – ClickFix clipboard protection readiness**: flags active Windows clients running Defender platform versions below `4.18.2608` (required for `DefenderSessionHelper.exe`).
+- **Endpoint – Windows Server central management**: flags onboarded Windows Servers managed outside Intune Server Management (preview) or Defender Security Settings Management.
+- **Endpoint – Intune Multi Admin Approval (MAA)**: reads `deviceManagement/operationApprovalPolicies` (`DeviceManagementRBAC.Read.All`) and flags when no policy protects security, configuration or role changes.
+- **Agents – Entra ID Hard Deletion Protection (public preview)**: checks `isHardDeleteProtectionEnabled` on enabled cloud agent identities so critical agents cannot be permanently purged within the 7-day window.
+- **Compliance mapping (`control-mapping.json`)**: added NIS2 Art. 21(2)**(a)** (risk analysis & information system security) and **(d)** (supply chain security incl. MCP servers & local AI agents) plus BSIG § 30 references.
+- **News agent (`tools/Get-GapsioNews.ps1`)**: added Microsoft Security Exposure Management *What's new* source and post-Ignite 2026 hint keywords (`ClickFix`, `SessionHelper`, `Hard Deletion`, `Execution Container` / `MXC`, `Vulnerability Shielding`, `Multi Admin Approval`, `Windows Server`).
 - **Agents – Ignite 2026 / Agent 365 depth** (optional feature `AgentsDeep` for deep Graph signals; base views need no new permissions):
   - **Dynamic agent risk** (`identityProtection/riskyAgents`): flags risky agents and raises a Critical/High finding when no enabled Conditional Access policy enforces controls for that risk level.
   - **Agent permission blast radius**: reads `appRoleAssignments` and `oauth2PermissionGrants` of agent identities and flags high-risk write/admin permissions (elevated to High when combined with missing CA or zero guardrails).
@@ -30,6 +40,7 @@ a **patch** version only fixes bugs. Update with `./setup/Update-Gapsio.ps1 -Res
 - **Licensing**: Linux devices count as clients (not servers) when Defender reports a workstation, the OS names a desktop edition, or the device is enrolled in Intune – Defender for Endpoint supports Linux desktops.
 
 ### Fixed
+- **Portal – Audit evidence (`History › Audit evidence`)**: load `purviewpreview` and `digest` snapshots alongside Endpoint, Agents, Access, Licensing and Office preview so ISO 27001 (`A.8.8`, `A.8.9`, `A.8.12`, `A.8.16`) and NIS2 (`(e)`, `(f)`, `(g)`) reflect Purview DLP and Change Digest findings.
 - Maintainer tooling: the news agent (`tools/Get-GapsioNews.ps1`) printed `System.Xml.XmlElement` instead of the
   summary for every Microsoft Security blog post – that feed wraps its descriptions in CDATA. Feed fields are read as
   text now, and the "The post … appeared first on …" footer is dropped.

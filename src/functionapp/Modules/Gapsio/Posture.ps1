@@ -1,4 +1,4 @@
-# Gapsio posture checks that build on the endpoint data. All read-only; only the detection rules need a permission
+﻿# Gapsio posture checks that build on the endpoint data. All read-only; only the detection rules need a permission
 # of their own.
 #   - Policy conflicts      Intune settings that reach the same device with different values (no extra permission)
 #   - Device control        USB storage in use versus device control policies (Advanced Hunting, no extra permission)
@@ -705,5 +705,43 @@ function Get-GapsioDetectionRuleFindings {
                     -Recommendation (& $T 'Review who may change these rules (Detection tuning permission) and check their queries after schema changes – a query that matches too much acts on every match.' 'Prüfen, wer diese Regeln ändern darf (Berechtigung „Detection tuning“), und die Abfragen nach Schemaänderungen kontrollieren – eine zu breite Abfrage handelt bei jedem Treffer.') -Subject 'detection|actions' -StableKey))
     }
     @($f.ToArray())
+}
+#endregion
+
+#region Intune Multi Admin Approval (operationApprovalPolicies)
+function Get-GapsioMultiAdminApproval {
+    <#
+    .SYNOPSIS
+    Reads Intune Multi Admin Approval policies (Graph beta deviceManagement/operationApprovalPolicies,
+    DeviceManagementRBAC.Read.All). Degrades quietly when the permission is not yet granted on existing tenants.
+    #>
+    $raw = $null
+    try { $raw = @(Invoke-GapsioGraph -Beta -All -Path 'deviceManagement/operationApprovalPolicies') }
+    catch { return [pscustomobject]@{ status = 'no-permission'; policies = @() } }
+    $policies = @(foreach ($p in @($raw | Where-Object { $_ })) {
+            $pt = [string](Get-GapsioProp $p 'policyType')
+            $ps = Get-GapsioProp $p 'policySet'
+            $pst = [string](Get-GapsioProp $ps 'policyType')
+            [pscustomobject]@{
+                id          = [string](Get-GapsioProp $p 'id')
+                displayName = [string](Get-GapsioProp $p 'displayName')
+                policyType  = $(if ($pt) { $pt } else { $pst })
+                approvers   = @(@(Get-GapsioProp $p 'approverGroupIds') | Where-Object { $_ } | ForEach-Object { [string]$_ })
+            }
+        })
+    [pscustomobject]@{ status = 'ok'; policies = $policies }
+}
+
+function Get-GapsioMultiAdminApprovalFindings {
+    param($Maa, [bool]$HasDefenderPolicies = $true)
+    if (-not $Maa -or $Maa.status -ne 'ok' -or -not $HasDefenderPolicies) { return @() }
+    $T = { param($en, $de) New-GapsioText -En $en -De $de }
+    $covered = @($Maa.policies | Where-Object { [string]$_.policyType -match '(?i)role|script|app|config|security|endpoint|policy|all' })
+    if ($covered.Count) { return @() }
+    @(New-GapsioFinding -Severity 'Medium' -Category 'Hygiene' `
+            -Title (& $T 'No Intune Multi Admin Approval policy protects sensitive security changes' 'Keine Intune-Multi-Admin-Approval-Richtlinie schützt sensible Sicherheitsänderungen') `
+            -Detail (& $T 'No active Multi Admin Approval (operationApprovalPolicies) policy covers role, script, app or endpoint security configuration changes. A single compromised or careless Intune administrator can weaken Defender policies or add exclusions without a second administrator approving the change.' 'Keine aktive Multi-Admin-Approval-Richtlinie (operationApprovalPolicies) schützt Rollen-, Skript-, App- oder Sicherheitskonfigurationsänderungen. Ein einzelner kompromittierter oder unachtsamer Intune-Administrator kann Defender-Richtlinien abschwächen oder Exclusions hinzufügen, ohne dass ein zweiter Administrator zustimmt.') `
+            -Recommendation (& $T 'Configure Intune Multi Admin Approval (Tenant administration › Multi Admin Approval) for role assignments, scripts and endpoint security configurations with a dedicated approver group.' 'Intune Multi Admin Approval (Mandantenverwaltung › Genehmigung durch mehrere Administratoren) für Rollen, Skripte und Endpunktsicherheits-Konfigurationen mit eigener Genehmigergruppe aktivieren.') `
+            -Subject 'maa|no-policy' -StableKey)
 }
 #endregion

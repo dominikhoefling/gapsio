@@ -36,6 +36,11 @@
           "resource": "graph",
           "value": "RoleManagement.Read.Directory",
           "why": "Portal sign-in fallback: resolve direct app-role assignments when the roles claim is missing"
+        },
+        {
+          "resource": "graph",
+          "value": "DeviceManagementRBAC.Read.All",
+          "why": "Read Intune Multi Admin Approval policies (check whether sensitive Defender policy changes require a second admin)"
         }
       ]
     },

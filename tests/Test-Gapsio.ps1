@@ -1,4 +1,4 @@
-#Requires -Version 7.2
+﻿#Requires -Version 7.2
 <#
 .SYNOPSIS
     Logic and end-to-end tests for Gapsio without Azure: Graph, Advanced Hunting, the Defender API and
@@ -734,11 +734,13 @@ $queue = [System.Collections.Generic.List[string]]::new()
         switch -Regex ($path) {
             '^deviceManagement/configurationPolicies\?' { return (V $script:Fx.policies) }
             '^deviceManagement/assignmentFilters\?' { return (V @()) }
+            '^deviceManagement/operationApprovalPolicies' { if ($script:Fx.maaPolicies) { return (V $script:Fx.maaPolicies) }; throw (New-GapsioHttpException -Status 403 -Message 'HTTP 403 Forbidden') }
             '^applications/microsoft.graph.agentIdentityBlueprint' { return (V $script:Fx.agents.blueprints) }
             '^servicePrincipals/microsoft.graph.agentIdentityBlueprintPrincipal' { return (V $script:Fx.agents.principals) }
             '^servicePrincipals/microsoft.graph.agentIdentity\?' { return (V $script:Fx.agents.identities) }
             '^identityProtection/riskyAgents' { throw (New-GapsioHttpException -Status 404 -Message 'HTTP 404 Not Found') }
             '^servicePrincipals/[^/]+/(appRoleAssignments|oauth2PermissionGrants)' { throw (New-GapsioHttpException -Status 403 -Message 'HTTP 403 Forbidden') }
+            '^servicePrincipals/[^/?]+\?\$select=id,isHardDeleteProtectionEnabled' { throw (New-GapsioHttpException -Status 404 -Message 'HTTP 404 Not Found') }
             "^servicePrincipals\?\`$filter=appId eq '00000003-0000-0000-c000-000000000000'" { return (V @()) }
             '^users/microsoft.graph.agentUser' { return (V $script:Fx.agents.users) }
             '^copilot/admin/catalog/packages' {
@@ -2102,6 +2104,26 @@ Write-Host '== December 2026 additions: Linux desktops, update channels, endpoin
     & $A ((Get-GapsioAgentPlatformCategory -Platform 'AWS Bedrock AgentCore' -AgentType 'Cloud') -eq 'ThirdParty') 'Platform category: AWS Bedrock AgentCore -> ThirdParty'
     & $A ((Get-GapsioAgentPlatformCategory -Platform 'Databricks on Azure' -AgentType 'Cloud') -eq 'ThirdParty') 'Platform category: Databricks on Azure -> ThirdParty'
     & $A ((Get-GapsioAgentPlatformCategory -Platform 'Microsoft Foundry' -AgentType 'Cloud') -eq 'Microsoft') 'Platform category: Foundry -> Microsoft'
+
+    # Post-Ignite 2026 / v0.12.0 checks: ClickFix platform readiness, Windows Server central management, Multi Admin Approval, Entra Hard Deletion Protection
+    $cfDevs = @{
+        'c-old' = $( $d = New-GapsioDevice -Id 'c-old' -Name 'PC-OLD' -Os 'Windows11'; $d.avPlatformVersion = '4.18.25090.1'; $d )
+        'c-new' = $( $d = New-GapsioDevice -Id 'c-new' -Name 'PC-NEW' -Os 'Windows11'; $d.avPlatformVersion = '4.18.26090.1'; $d )
+    }
+    $cfF = @(Get-GapsioUpdateFindings -Devices $cfDevs -SettingValues @() | Where-Object { $_.title.en -match 'ClickFix' })
+    & $A ($cfF.Count -eq 1 -and $cfF[0].deviceCount -eq 1 -and $cfF[0].detail.en -match 'PC-OLD' -and $cfF[0].detail.en -notmatch 'PC-NEW' -and $cfF[0].severity -eq 'Medium') 'Updates: ClickFix platform < 4.18.2608 flagged (Medium at >=25%)'
+
+    $maaNone = [pscustomobject]@{ status = 'ok'; policies = @() }
+    $maaOk = [pscustomobject]@{ status = 'ok'; policies = @([pscustomobject]@{ id = 'm1'; displayName = 'Protect security'; policyType = 'role'; approvers = @('g1') }) }
+    $maaDenied = [pscustomobject]@{ status = 'no-permission'; policies = @() }
+    & $A (@(Get-GapsioMultiAdminApprovalFindings -Maa $maaNone -HasDefenderPolicies $true).Count -eq 1) 'MAA: no policy protecting security/roles -> Medium finding'
+    & $A (@(Get-GapsioMultiAdminApprovalFindings -Maa $maaOk -HasDefenderPolicies $true).Count -eq 0) 'MAA: covering policy -> 0 findings'
+    & $A (@(Get-GapsioMultiAdminApprovalFindings -Maa $maaDenied -HasDefenderPolicies $true).Count -eq 0) 'MAA: missing permission -> 0 findings'
+
+    $hdOpen = @{ 'ai-1' = $false }; $hdDone = @{ 'ai-1' = $true }
+    $hdAg = & $cloudAgent 'ai-1' $roles['ai-1']
+    & $A (@(Get-GapsioAgentFindings -Agents @($hdAg) -PolicySummary @([pscustomobject]@{ state = 'Enabled'; targets = @([pscustomobject]@{ code = 'AllAgentIdentities' }) }) -SecurityDefaults $false -HardDeletion $hdOpen | Where-Object { $_.title.en -match 'Hard Deletion Protection' -and $_.severity -eq 'Medium' }).Count -eq 1) 'HardDeletion: privileged agent without protection -> Medium finding'
+    & $A (@(Get-GapsioAgentFindings -Agents @($hdAg) -PolicySummary @([pscustomobject]@{ state = 'Enabled'; targets = @([pscustomobject]@{ code = 'AllAgentIdentities' }) }) -SecurityDefaults $false -HardDeletion $hdDone | Where-Object { $_.title.en -match 'Hard Deletion Protection' }).Count -eq 0) 'HardDeletion: enabled -> 0 findings'
 } ${function:Assert}
 
 Write-Host '== Inventory hygiene (unit)' -ForegroundColor Cyan
@@ -2124,6 +2146,10 @@ Write-Host '== Inventory hygiene (unit)' -ForegroundColor Cyan
     $devs.Remove('c'); $devs.Remove('d'); $devs.Remove('a-old'); $devs.Remove('b2')
     $i = @(Get-GapsioInventoryFindings -Devices $devs -SettingValues $sv -Asr $null)
     & $A ($i.Count -eq 0) 'Inventory: clean fleet -> nothing'
+    $devs['srv'] = $( $s = New-GapsioDevice -Id 'srv' -Name 'SRV-LEGACY' -Os 'WindowsServer2022'; $s.deviceGroup = 'Server'; $s.managedBy = 'ConfigMgr'; $s )
+    $iSrv = @(Get-GapsioInventoryFindings -Devices $devs -SettingValues $sv -Asr $null | Where-Object { $_.title.en -match 'not centrally managed via Intune' })
+    & $A ($iSrv.Count -eq 1 -and $iSrv[0].deviceCount -eq 1 -and $iSrv[0].detail.en -match 'SRV-LEGACY') 'Inventory: Windows Server managed outside Intune/SSM flagged'
+    $devs.Remove('srv')
     $devs['a'].deviceGroup = ''; $devs['b'].deviceGroup = ''
     $i = @(Get-GapsioInventoryFindings -Devices $devs -SettingValues $sv -Asr $null)
     & $A (@($i | Where-Object { $_.title.en -match 'device group' }).Count -eq 0) 'Inventory: no groups used at all -> no ungrouped finding'
@@ -2818,6 +2844,8 @@ Write-Host '== Agent 365 Ignite 2026 & Intune filter checks (unit)' -ForegroundC
     $cm = Get-Content -Raw (Join-Path $Root 'src/functionapp/config/control-mapping.json') | ConvertFrom-Json
     $allMatches = @($cm.frameworks | ForEach-Object { $_.controls } | ForEach-Object { $_.match })
     & $A (($allMatches -contains 'purviewpreview:purview') -and ($allMatches -contains 'digest:ServiceChange') -and ($allMatches -contains 'agents:AgentRisk') -and ($allMatches -contains 'agents:AgentPermissions') -and ($allMatches -contains 'agents:McpServer')) 'Control mapping covers purviewpreview, digest and new agent categories'
+    $nis2Ids = @(@($cm.frameworks | Where-Object { $_.id -eq 'nis2' }).controls | ForEach-Object id)
+    & $A (($nis2Ids -contains '(a)') -and ($nis2Ids -contains '(d)')) 'Control mapping covers NIS2 Art. 21(2)(a) and (d)'
 } ${function:Assert} $root
 
 if ($OutDir) {

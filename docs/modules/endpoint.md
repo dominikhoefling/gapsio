@@ -119,6 +119,7 @@ The *Updates* category looks at how Defender itself is kept current:
   Medium; more than 25 % of 10+ devices with a reported channel on Beta/Preview is Low (the pilot is too large for
   safe deployment). The channels matter twice since late 2026: the Defender portal's *Preview features* page can
   scope single preview features to a channel, so devices in early channels also get preview features first.
+- **ClickFix clipboard protection readiness** – Defender's built-in clipboard monitoring against ClickFix social-engineering attacks (`DefenderSessionHelper.exe`) requires Antivirus platform `4.18.2608` or later. Active Windows clients running older platforms are aggregated into one finding (Medium from 25 % of Windows clients, otherwise Low).
 
 ## Inventory findings
 
@@ -132,6 +133,8 @@ and policy reach:
   indicators are distorted and the stale record keeps showing an old protection state.
 - **No management channel** – onboarded Windows devices whose `ManagedBy` is unknown: neither Intune, ConfigMgr
   nor security settings management reach them, so none of the Defender policies Gapsio evaluates apply.
+- **Windows Servers outside Intune / Defender Security Settings Management** (Medium) – onboarded Windows Servers managed only via legacy/external channels (`ConfigMgr` etc.) instead of Intune Server Management (preview) or Defender Security Settings Management; Intune security baselines and central exclusions cannot be enforced there.
+- **Multi Admin Approval missing** (Medium, *Hygiene*) – checks Intune `operationApprovalPolicies` (`DeviceManagementRBAC.Read.All`) and flags when no policy requires a second administrator to approve role, script or endpoint security configuration changes (skipped cleanly if the permission is not yet granted on existing tenants).
 - **Eternal audit** – an ASR rule is assigned in audit mode by a policy that has not been modified for 90+ days.
   Audit is an evaluation step, not a protection state.
 - **Linux antivirus or tamper protection in audit mode** – assigned Linux policies keep antivirus or tamper
