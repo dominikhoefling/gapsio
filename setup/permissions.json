@@ -301,7 +301,7 @@
       "id": "OfficePreview",
       "default": false,
       "module": "officepreview",
-      "name": "Office (Defender for Office 365 all workloads): Exchange, Teams, SharePoint/OneDrive, risky attachments, outbound threats, cross-workload correlation and anti-phish drift",
+      "name": "Office (alias OfficePreview, GA – all workloads): Exchange, Teams, SharePoint/OneDrive, risky attachments, outbound threats, cross-workload correlation and anti-phish drift",
       "permissions": [
         {
           "resource": "graph",

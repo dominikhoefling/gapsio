@@ -1,4 +1,4 @@
-#Requires -Version 7.2
+﻿#Requires -Version 7.2
 <#
 .SYNOPSIS
     Installs or updates Gapsio in your own Azure subscription and Entra tenant.
@@ -24,7 +24,7 @@
       Agents      default    AI agents: Entra Agent ID, Agent 365 registry, Conditional Access coverage
       Access      optional   Admin roles: active, eligible via PIM, requestable via access packages
       Licensing   optional   Defender for Endpoint licence indication: SKUs, licensed users, onboarded devices without a licensed user
-    OfficePreview optional  Defender for Office 365 telemetry-based private preview (policy map, anti-phish drift)
+    Office        optional   Defender for Office 365 all workloads (alias OfficePreview): Exchange, Teams, SharePoint & OneDrive, click-to-alert chains, anti-phish drift
       Digest      optional   Change digest: message center posts about Defender, Intune, Entra and Purview – deadlines and what to do
       Inventory   optional   Device inventory via Intune Remediations (use -DeviceInventory, deploys a detection script)
     Show the exact permissions without installing:  ./setup/Install-Gapsio.ps1 -ShowPermissions -Features Hunting,Agents
@@ -55,8 +55,8 @@
     ./setup/Install-Gapsio.ps1 -ResourceGroup rg-gapsio -Location germanywestcentral -Features Hunting,Indicators,Coverage,Response,Agents,Access -EnableImmutability -SnapshotRetentionDays 730 -ChangeRetentionDays 365
 
 .EXAMPLE
-    ./setup/Install-Gapsio.ps1 -ResourceGroup rg-gapsio -Features Hunting,Indicators,Coverage,Response,Agents,OfficePreview
-    Enables the optional Defender for Office 365 private-preview module (policy map + anti-phish drift).
+    ./setup/Install-Gapsio.ps1 -ResourceGroup rg-gapsio -Features Hunting,Indicators,Coverage,Response,Agents,Office
+    Enables the optional Defender for Office 365 all-workloads module (OfficePreview is kept as a backward-compatible alias).
 
 .EXAMPLE
     ./setup/Install-Gapsio.ps1 -ResourceGroup rg-gapsio -Name contoso

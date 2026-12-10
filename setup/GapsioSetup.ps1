@@ -1,4 +1,4 @@
-# Shared helpers for the Gapsio setup scripts (dot-sourced). Uses the Azure CLI (az) for all calls,
+﻿# Shared helpers for the Gapsio setup scripts (dot-sourced). Uses the Azure CLI (az) for all calls,
 # so it runs in Azure Cloud Shell, on Windows, macOS and Linux without additional PowerShell modules.
 
 # GitHub repository that publishes the Gapsio releases (Update-Gapsio.ps1). Override with -Repository.
@@ -59,9 +59,12 @@ function Resolve-GapsioFeatures {
     param([string[]]$Features)
     $model = Get-GapsioPermissionModel
     $known = @($model.features | ForEach-Object { $_.id })
+    $aliases = @{ office = 'OfficePreview' }
     $out = @('Core')
     foreach ($f in @($Features)) {
         if (-not $f) { continue }
+        $key = ([string]$f).ToLowerInvariant()
+        if ($aliases.ContainsKey($key)) { $f = $aliases[$key] }
         $m = $known | Where-Object { $_ -ieq $f } | Select-Object -First 1
         if (-not $m) { throw "Unknown feature '$f'. Valid: $($known -join ', ')" }
         if ($out -notcontains $m) { $out += $m }

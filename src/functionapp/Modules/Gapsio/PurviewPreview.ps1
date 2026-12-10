@@ -1,4 +1,4 @@
-# Gapsio – module "purviewpreview" (private preview): Microsoft Purview DLP / Endpoint DLP basics.
+﻿# Gapsio – module "purviewpreview" (private preview): Microsoft Purview DLP / Endpoint DLP basics.
 #
 # What it collects (read-only):
 #   1. Licences   – subscribedSkus mapped to Purview capabilities (Endpoint DLP, DLP for Exchange/SharePoint/OneDrive/Teams,
@@ -222,6 +222,27 @@ AlertInfo
 | summarize events = dcount(AlertId) by day = startofday(Timestamp), bucket = Severity
 | order by day asc
 '@ }
+        [ordered]@{ key = 'dlp_behaviors'; title = 'DLP behaviors (BehaviorInfo – Defender XDR alert tuning)'; workload = 'Alerts'; optional = $true; returnMany = $true; maxRows = 100
+            query = @'
+let DlpEntities = BehaviorEntities
+| where Timestamp > ago(30d)
+| summarize Users = dcountif(AccountUpn, EntityType =~ "User" and isnotempty(AccountUpn)),
+    Devices = dcountif(DeviceName, EntityType =~ "Device" and isnotempty(DeviceName)) by BehaviorId;
+BehaviorInfo
+| where Timestamp > ago(30d)
+| where ServiceSource has "Data Loss Prevention" or Categories has "Dlp"
+| join kind=leftouter DlpEntities on BehaviorId
+| summarize behaviors = dcount(BehaviorId), users = sum(coalesce(Users, 0)), devices = sum(coalesce(Devices, 0)), LastEvent = max(Timestamp) by ActionType, Categories
+| order by behaviors desc
+'@ }
+        [ordered]@{ key = 'dlp_behaviors_daily'; title = 'DLP behaviors per day (BehaviorInfo)'; workload = 'Alerts'; optional = $true; returnMany = $true; maxRows = 60
+            query = @'
+BehaviorInfo
+| where Timestamp > ago(30d)
+| where ServiceSource has "Data Loss Prevention" or Categories has "Dlp"
+| summarize events = dcount(BehaviorId) by day = startofday(Timestamp)
+| order by day asc
+'@ }
         [ordered]@{ key = 'usb_after_label'; title = 'Labeled files copied to removable media (MDE + labels)'; workload = 'Exfiltration'; returnMany = $true; maxRows = 100
             query = @'
 let usb = DeviceEvents
@@ -258,7 +279,12 @@ CloudAppEvents
             & $add $p.key $p.title $p.workload 'ok' $null @($all | Select-Object -First ([int]$p.maxRows))
             $ok++
         }
-        catch { & $add $p.key $p.title $p.workload 'error' (Get-GapsioErrorText -Exception $_.Exception -Context 'ThreatHunting.Read.All') @(); $errors++ }
+        catch {
+            $msg = [string]$_.Exception.Message
+            $missing = $p.optional -and ($msg -match 'Failed to resolve table expression')
+            & $add $p.key $p.title $p.workload $(if ($missing) { 'unavailable' } else { 'error' }) (Get-GapsioErrorText -Exception $_.Exception -Context 'ThreatHunting.Read.All') @()
+            if (-not $missing) { $errors++ }
+        }
     }
     $byKey = @{}; foreach ($r in $rows) { $byKey[$r.key] = $r }
 
@@ -349,6 +375,12 @@ CloudAppEvents
     if ($permCompliance.Count) {
         & $F 'compliance_permanent' 'Low' 'Compliance roles assigned permanently' 'Compliance-Rollen dauerhaft zugewiesen' "$($permCompliance.Count) permanent Compliance (Data) Administrator assignment(s)." "$($permCompliance.Count) dauerhafte Compliance-(Data-)Administrator-Zuweisung(en)." 'Prefer PIM eligible assignments with approval.' 'PIM-berechtigte Zuweisungen mit Genehmigung bevorzugen.'
     }
+    $behRows = @($byKey['dlp_behaviors'].result)
+    $behCount = 0; foreach ($b in $behRows) { $behCount += [int](Get-GapsioProp $b 'behaviors') }
+    $alertRows = @($byKey['dlp_alerts'].result)
+    if ($behCount -gt 0 -and $alertRows.Count -eq 0) {
+        & $F 'dlp_alert_tuning_behaviors' 'Low' 'DLP signals classified as Defender XDR behaviors instead of alerts' 'DLP-Signale als Defender-XDR-Behaviors statt Alerts eingestuft' "$behCount DLP behavior(s) recorded in BehaviorInfo/BehaviorEntities while AlertInfo shows 0 DLP alerts (30 days). Microsoft Defender XDR's built-in alert tuning rule suppresses DLP alerts from the incident queue and incident-based SOAR." "$behCount DLP-Behavior(s) in BehaviorInfo/BehaviorEntities erfasst, während AlertInfo 0 DLP-Alerts zeigt (30 Tage). Die integrierte Defender-XDR-Alert-Tuning-Regel unterdrückt DLP-Alerts in der Incident-Queue und bei incident-basiertem SOAR." 'Review Settings > Microsoft Defender XDR > Alert tuning if you expect DLP incidents or SOAR triggers, or hunt BehaviorInfo directly.' 'Unter Einstellungen > Microsoft Defender XDR > Alert tuning prüfen, falls DLP-Incidents oder SOAR-Trigger erwartet werden, oder BehaviorInfo direkt abfragen.'
+    }
 
     $out = [ordered]@{
         version     = 1
@@ -361,6 +393,7 @@ CloudAppEvents
             dlpActiveDevices = @($deviceRows | Where-Object dlpActive).Count
             silentDevices = $silent
             auditFeed = $cloudAppEventsSeen
+            dlpBehaviors = $(if ($byKey['dlp_behaviors'] -and $byKey['dlp_behaviors'].status -eq 'ok') { $behCount } else { $null })
             roleHolders = @($roles | ForEach-Object { "$($_.upn)$($_.principal)" } | Select-Object -Unique).Count
             labels = $(if ($null -ne $labels) { @($labels).Count } else { $null })
         }
@@ -374,6 +407,7 @@ CloudAppEvents
         notes       = @(
             'Purview role groups (Compliance portal) have no Microsoft Graph API – only Entra roles are listed.'
             'Endpoint DLP device onboarding switch and DLP policies themselves are only readable via Security & Compliance PowerShell (Get-DlpCompliancePolicy).'
+            'Since October 2026 Defender XDR built-in alert tuning may route DLP signals into BehaviorInfo/BehaviorEntities instead of AlertInfo.'
         )
     }
     Set-GapsioBlob -Container 'state' -Name 'purview-preview-latest.json' -Object $out -Depth 16
