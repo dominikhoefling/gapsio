@@ -21,14 +21,16 @@ stays free, see the [open-core promise](docs/manifesto.md).
 
 - **Endpoint** – exclusions from every source for Windows, macOS and Linux (Intune, local on devices, allow indicators),
   exclusions that also blind EDR, ASR rules per device and device group, MDAV baseline with drift, combined findings,
-  a page per device, Defender coverage gaps and exclusions without any activity in 30 days
+  a page per device, Defender coverage gaps and exclusions without any activity in 30 days, update channels and
+  devices that are unhealthy on several fronts
 - **Beyond configuration** – policy conflicts across the fleet (the same setting reaching a device with different
   values), USB storage in use without device control, what can be verified of the attack disruption prerequisites,
   and custom detection rules that Defender switched off (optional feature `Detections`)
-- **Audit evidence** – open findings and accepted risks by ISO/IEC 27001:2022 and NIS2 Art. 21(2) control, printable
+- **Audit evidence & Executive report** – open findings and accepted risks mapped to ISO/IEC 27001:2022 and NIS2 Art. 21(2)(a)/(b)/(d)/(e)/(f)/(g)/(i)/(j) / BSIG § 30 controls, plus a printable management Executive Report (PDF/CSV)
 - **AI agents** – cloud agents (Entra Agent ID, Agent 365, Defender AgentsInfo) with blueprint, agent and agent user IDs
   and their Conditional Access coverage; local AI agents on endpoints with auto-approve, MCP servers and whether
-  Defender's runtime protection against prompt injection is configured for their device
+  Defender's runtime protection against prompt injection is configured for their device; agents with standing
+  privileged Entra roles, Entra Hard Deletion Protection, device code flow and Intune software compliance for local agents
 - **Access** (optional) – Defender XDR unified RBAC: who holds which Defender role, how (direct, group, PIM eligible, access package), for which data sources – and whether it was ever used
 - **Licensing** (optional) – Defender for Endpoint licence indication: plans owned vs. users entitled vs. client devices actually onboarded and who uses them; servers listed separately
 - **Office preview** (optional, private preview) – Defender for Office 365 telemetry view: policy map (top recipients/domains), MDO trend probes and anti-phish drift (who changed settings, before/after outcome shifts)

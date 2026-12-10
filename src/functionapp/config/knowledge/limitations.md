@@ -17,17 +17,25 @@
 - **Agents**: Entra Agent ID and Agent 365 require licences. The Agent 365 inventory comes from the Package Management
   API (`copilot/admin/catalog/packages`, `CopilotPackages.Read.All`, Agent 365 licence); the legacy registry
   (`agentRegistry/agentInstances`, retired from May 2026) is only a fallback. Without either, agents from Entra Agent ID
-  and Defender are still shown. Policies with attribute filters (custom security attributes) are rated "unclear"
-  because Gapsio does not read the attributes.
+  and Defender are still shown. Policies with attribute filters (custom security attributes) are rated "unclear" unless
+  the optional feature `AgentsDeep` (`CustomSecAttributeAssignment.Read.All`) is enabled.
 - **Field names in `DeviceTvmInfoGathering.AdditionalFields`** (`AvScanResults`, `AvPlatformRing` …) and
   `DeviceInfo.ConnectivityType` are not part of the documented schema reference; Gapsio reads them tolerantly and
   skips the related findings when they are absent.
 - **GPO-only settings** (e.g. *Turn off Microsoft Defender Antivirus*, `ThreatIdDefaultAction`) are only visible when
   they are delivered through Intune ADMX or show up as registry changes in the last 30 days.
 - **Effective settings in the Defender portal** (per device): no public API; Gapsio uses Advanced Hunting instead.
+- **Defender capabilities from late 2026 without an API** – not rated because nothing reports their state yet:
+  the *Preview features* page in the Defender portal (Gapsio rates the update channels it is scoped to instead),
+  clipboard protection against ClickFix-style paste-and-run lures, and vulnerability shielding (network protection
+  blocking exploits of known vulnerabilities before a patch is installed). Network protection itself is rated.
+  Intune's CIS benchmark auditing (preview) reports compliance in Intune; Gapsio keeps its own MDAV baseline.
+- **Intune software compliance policies** (preview) have no documented Graph schema; the related agents check
+  matches setting IDs by pattern and skips itself with a notice when the endpoint is not available.
 - **Policy conflicts** are derived from the Intune policies and their assignments, not from the conflict state Intune
-  reports per device. Devices without an Entra device ID are only matched by "all devices/users" assignments, and
-  assignment filters are not evaluated – a conflict can therefore be missed or, with filters, over-reported.
+  reports per device. Devices without an Entra device ID are only matched by "all devices/users" assignments.
+  Opposite include/exclude Intune assignment filters on the same filter ID are excluded as non-conflicting; other
+  conflicts involving assignment filters are flagged so they can be verified against the filter rules.
 - **Attack disruption**: the device discovery mode, the remediation level of device groups and the exclusions from
   automated response have no API. Gapsio lists them as "not measurable" and names the portal page.
 - **Custom detection rules**: Microsoft no longer returns the run history through the API; alert counts per rule are

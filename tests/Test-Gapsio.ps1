@@ -1,4 +1,4 @@
-#Requires -Version 7.2
+﻿#Requires -Version 7.2
 <#
 .SYNOPSIS
     Logic and end-to-end tests for Gapsio without Azure: Graph, Advanced Hunting, the Defender API and
@@ -112,11 +112,11 @@ function FxSi { param($id, $value) [pscustomobject]@{ '@odata.type' = '#microsof
 $p = 'device_vendor_msft_policy_config_defender_'
 $fixtures = @{
     policies = @(
-        [pscustomobject]@{ id = 'pol-win'; name = 'MDAV Baseline Clients'; platforms = 'windows10'; technologies = 'mdm,microsoftSense'; lastModifiedDateTime = '2026-09-01T10:00:00Z'; templateReference = [pscustomobject]@{ templateDisplayName = 'Microsoft Defender Antivirus' } },
+        [pscustomobject]@{ id = 'pol-win'; name = 'MDAV Baseline Clients'; platforms = 'windows10'; technologies = 'mdm,microsoftSense'; lastModifiedDateTime = [DateTime]::UtcNow.AddDays(-59).ToString('o'); templateReference = [pscustomobject]@{ templateDisplayName = 'Microsoft Defender Antivirus' } },
         [pscustomobject]@{ id = 'pol-mac'; name = 'Defender macOS'; platforms = 'macOS'; technologies = 'mdm'; lastModifiedDateTime = '2026-08-01T10:00:00Z'; templateReference = $null },
         [pscustomobject]@{ id = 'pol-lnx'; name = 'Linux Global Exclusions'; platforms = 'linux'; technologies = 'microsoftSense'; lastModifiedDateTime = '2026-07-01T10:00:00Z'; templateReference = [pscustomobject]@{ templateDisplayName = 'Microsoft Defender Global Exclusions (AV+EDR)' } },
         [pscustomobject]@{ id = 'pol-edge'; name = 'Edge Settings'; platforms = 'windows10'; technologies = 'mdm'; lastModifiedDateTime = '2026-07-01T10:00:00Z'; templateReference = $null },
-        [pscustomobject]@{ id = 'pol-asr'; name = 'ASR Clients'; platforms = 'windows10'; technologies = 'mdm,microsoftSense'; lastModifiedDateTime = '2026-06-10T10:00:00Z'; templateReference = [pscustomobject]@{ templateDisplayName = 'Attack Surface Reduction Rules' } },
+        [pscustomobject]@{ id = 'pol-asr'; name = 'ASR Clients'; platforms = 'windows10'; technologies = 'mdm,microsoftSense'; lastModifiedDateTime = [DateTime]::UtcNow.AddDays(-150).ToString('o'); templateReference = [pscustomobject]@{ templateDisplayName = 'Attack Surface Reduction Rules' } },
         [pscustomobject]@{ id = 'pol-asr2'; name = 'ASR Pilot'; platforms = 'windows10'; technologies = 'mdm,microsoftSense'; lastModifiedDateTime = '2026-09-11T10:00:00Z'; templateReference = [pscustomobject]@{ templateDisplayName = 'Attack Surface Reduction Rules' } },
         [pscustomobject]@{ id = 'pol-lnx2'; name = 'Linux AV'; platforms = 'linux'; technologies = 'mdm,microsoftSense'; lastModifiedDateTime = '2026-09-12T10:00:00Z'; templateReference = [pscustomobject]@{ templateDisplayName = 'Microsoft Defender Antivirus' } },
         # Posture checks: two policies for all devices that disagree (conflict), one device control policy for a pilot group
@@ -733,9 +733,15 @@ $queue = [System.Collections.Generic.List[string]]::new()
         $path = ($Uri -replace '^https://graph.microsoft.com/(v1.0|beta)/', '')
         switch -Regex ($path) {
             '^deviceManagement/configurationPolicies\?' { return (V $script:Fx.policies) }
+            '^deviceManagement/assignmentFilters\?' { return (V @()) }
+            '^deviceManagement/operationApprovalPolicies' { if ($script:Fx.maaPolicies) { return (V $script:Fx.maaPolicies) }; throw (New-GapsioHttpException -Status 403 -Message 'HTTP 403 Forbidden') }
             '^applications/microsoft.graph.agentIdentityBlueprint' { return (V $script:Fx.agents.blueprints) }
             '^servicePrincipals/microsoft.graph.agentIdentityBlueprintPrincipal' { return (V $script:Fx.agents.principals) }
             '^servicePrincipals/microsoft.graph.agentIdentity\?' { return (V $script:Fx.agents.identities) }
+            '^identityProtection/riskyAgents' { throw (New-GapsioHttpException -Status 404 -Message 'HTTP 404 Not Found') }
+            '^servicePrincipals/[^/]+/(appRoleAssignments|oauth2PermissionGrants)' { throw (New-GapsioHttpException -Status 403 -Message 'HTTP 403 Forbidden') }
+            '^servicePrincipals/[^/?]+\?\$select=id,isHardDeleteProtectionEnabled' { throw (New-GapsioHttpException -Status 404 -Message 'HTTP 404 Not Found') }
+            "^servicePrincipals\?\`$filter=appId eq '00000003-0000-0000-c000-000000000000'" { return (V @()) }
             '^users/microsoft.graph.agentUser' { return (V $script:Fx.agents.users) }
             '^copilot/admin/catalog/packages' {
                 if ($script:Fx.agents.packages) { return (V $script:Fx.agents.packages) }
@@ -771,6 +777,9 @@ $queue = [System.Collections.Generic.List[string]]::new()
             '^groups/([^/]+)/transitiveMembers' { return (V $script:Acc.members[$Matches[1]]) }
             '^roleManagement/defender/roleDefinitions' { return (V $script:Acc.roleDefs) }
             '^roleManagement/defender/roleAssignments' { return (V $script:Acc.assignments) }
+            '^roleManagement/directory/roleDefinitions\?' { return (V @()) }
+            '^roleManagement/directory/roleAssignmentScheduleInstances\?' { return (V @()) }
+            '^deviceManagement/compliancePolicies\?' { return (V @()) }
             '^roleManagement/directory/roleAssignments\?' {
                 if ($Path -match ' in \(') { throw 'HTTP 400 Multiple roleDefinitionId in filter not supported.' }
                 if ($Path -match "roleDefinitionId eq '([^']+)'") { $rid = $Matches[1]; return (V @($script:Acc.entraBypass | Where-Object { $_.roleDefinitionId -eq $rid })) }
@@ -778,7 +787,11 @@ $queue = [System.Collections.Generic.List[string]]::new()
             }
             "^identityGovernance/privilegedAccess/group/eligibilityScheduleInstances\?\`$filter=groupId eq '([^']+)'" { return (V $script:Acc.pimGroups[$Matches[1]]) }
             "^identityGovernance/privilegedAccess/group/assignmentScheduleRequests\?\`$filter=groupId eq '([^']+)'" { return (V $script:Acc.pimActivations[$Matches[1]]) }
-            '^auditLogs/signIns\?' { if ($Uri -notmatch '80ccca67-54bd-44ab-8625-4b79c4dc7775') { throw 'sign-in filter without Defender portal appId' }; return (V $script:Acc.signIns) }
+            '^auditLogs/signIns\?' {
+                if ($Uri -match 'signInEventTypes') { return (V @()) }
+                if ($Uri -notmatch '80ccca67-54bd-44ab-8625-4b79c4dc7775') { throw 'sign-in filter without Defender portal appId' }
+                return (V $script:Acc.signIns)
+            }
             '^identityGovernance/entitlementManagement/accessPackages\?' { return (V $script:Acc.aps) }
             '^identityGovernance/entitlementManagement/accessPackages/([^?]+)\?' { return $script:Acc.apDetail[$Matches[1]] }
             '^identityGovernance/entitlementManagement/assignments' { return (V $script:Acc.apAssignments) }
@@ -889,7 +902,7 @@ Assert (@($ep.devices | Where-Object { $_.deviceName -eq 'WIN-01' -and $_.manage
 Assert (@($inv | Where-Object { $_.title.en -match 'device group|Duplicate|management channel' }).Count -eq 0) 'Inventory: clean fixture -> no grouping/duplicate/unmanaged findings'
 Assert (@($inv | Where-Object { $_.title.en -match '^ASR rule in audit mode for 1\d\d\+ days' }).Count -eq 1) 'Inventory: eternal audit for pol-asr (psexec-wmi), not for the 59-day-old pol-win'
 Assert (@($inv | Where-Object { $_.title.en -eq 'Linux antivirus in audit mode' -and $_.title.de -eq 'Linux-Antivirus im Audit-Modus' -and $_.detail.en -match 'Linux AV' -and $_.detail.en -match 'Group: All clients' }).Count -eq 1) 'Inventory: Linux antivirus audit mode preview finding'
-Assert (@($inv | Where-Object { $_.title.en -eq 'Linux tamper protection in audit mode (preview)' -and $_.detail.en -match 'Linux AV' -and $_.detail.en -match 'Group: All clients' }).Count -eq 1) 'Inventory: Linux tamper audit mode preview finding'
+Assert (@($inv | Where-Object { $_.title.en -eq 'Linux tamper protection in audit mode' -and $_.detail.en -match 'Linux AV' -and $_.detail.en -match 'Group: All clients' }).Count -eq 1) 'Inventory: Linux tamper audit mode preview finding'
 Assert (@($f | Where-Object { $_.title.en -match 'Tamper' -and $_.deviceName -eq 'MAC-01' }).Count -eq 1) 'macOS tamper finding'
 # Fleet (tags, internet-facing, TVM exclusion, troubleshooting mode, tampering attempts, inactive devices)
 $flt = @($f | Where-Object { $_.category -eq 'Fleet' })
@@ -1268,7 +1281,7 @@ Assert ($rpf.Count -eq 1 -and $rpf[0].severity -eq 'High' -and $rpf[0].category 
 Assert ($dWin1.aiAgentProtection -eq 'NotConfigured' -and @($ep.devices | Where-Object { $_.os -eq 'macOS' })[0].aiAgentProtection -eq 'NotSupported' -and $ep.aiAgentProtection.devices.NotConfigured -ge 2 -and @($ep.aiAgentProtection.policies).Count -eq 0) "Endpoint: AI agent runtime protection per device (Windows not configured, macOS not supported)"
 $blAi = @($ep.baseline | Where-Object { $_.id -eq 'ai-agent-protection' })[0]
 $blMem = @($ep.baseline | Where-Object { $_.id -eq 'linux-memory-scan' })[0]
-Assert ($blMem.state -eq 'NotConfigured' -and @($f | Where-Object { $_.title.en -match '^Linux: memory scan enabled \(preview\)' -and $_.severity -eq 'Low' }).Count -eq 1) "Baseline: Linux memory scan is a Low finding while the Linux policies do not set it ($($blMem.state))"
+Assert ($blMem.state -eq 'NotConfigured' -and @($f | Where-Object { $_.title.en -match '^Linux: memory scan enabled' -and $_.severity -eq 'Low' }).Count -eq 1) "Baseline: Linux memory scan is a Low finding while the Linux policies do not set it ($($blMem.state))"
 Assert ($blAi.state -eq 'NotConfigured' -and @($f | Where-Object { $_.title.en -match '^Runtime protection for local AI agents in block mode' }).Count -eq 1) "Baseline: runtime protection for local AI agents is a check and a finding while no policy sets it ($($blAi.state))"
 & $mod {
     param($A, $BaselinePath)
@@ -2018,6 +2031,101 @@ Write-Host '== Update rings (unit)' -ForegroundColor Cyan
     & $A (@($u | Where-Object { $_.title.en -match 'sprawl' }).Count -eq 1) 'Platform: 4 releases across 12 devices -> sprawl'
 } ${function:Assert}
 
+Write-Host '== December 2026 additions: Linux desktops, update channels, endpoint health, agent roles, device code, software compliance (unit)' -ForegroundColor Cyan
+& $mod {
+    param($A)
+    # Linux desktops count as clients for licensing
+    & $A ((Test-GapsioServerDevice ([pscustomobject]@{ DeviceType = 'Server'; OSPlatform = 'Linux' })) -eq $true) 'Licensing: Linux server stays server'
+    & $A ((Test-GapsioServerDevice ([pscustomobject]@{ DeviceType = 'Workstation'; OSPlatform = 'Linux' })) -eq $false) 'Licensing: Linux workstation -> client'
+    & $A ((Test-GapsioServerDevice ([pscustomobject]@{ DeviceType = ''; OSPlatform = 'Linux'; OSDistribution = 'Ubuntu'; OSVersion = '24.04' }) -IntuneEnrolled) -eq $false) 'Licensing: Intune-enrolled Linux -> client'
+    & $A ((Test-GapsioServerDevice ([pscustomobject]@{ DeviceType = ''; OSPlatform = 'Linux'; OSDistribution = 'RedHat'; OSVersion = '9.4' })) -eq $true) 'Licensing: unmanaged Linux without hint -> server'
+    & $A ((Test-GapsioServerDevice ([pscustomobject]@{ DeviceType = 'Workstation'; OSPlatform = 'Windows11' })) -eq $false) 'Licensing: Windows client unchanged'
+
+    # Effective update channels
+    $devs = @{}
+    1..12 | ForEach-Object { $d = New-GapsioDevice -Id "c$_" -Name "CH-$_" -Os 'Windows11'; $d.avPlatformVersion = '4.18.25090.1'; $d.avPlatformRing = 'Broad'; $devs["c$_"] = $d }
+    $srv = New-GapsioDevice -Id 's1' -Name 'SRV-FS01' -Os 'WindowsServer2022'; $srv.avPlatformVersion = '4.18.25090.1'; $srv.avPlatformRing = 'Beta'; $devs['s1'] = $srv
+    $u = @(Get-GapsioUpdateFindings -Devices $devs -SettingValues @())
+    & $A (@($u | Where-Object { $_.subject -eq 'upd|early-servers' -or $_.title.en -match 'early' -and $_.detail.en -match 'SRV-FS01' }).Count -ge 1) 'Channels: server on Beta flagged'
+    & $A (@($u | Where-Object { $_.detail.en -match 'pilot' -and $_.title.en -match '%|share|large' }).Count -eq 0) 'Channels: small pilot -> no pilot-large'
+    1..6 | ForEach-Object { $devs["c$_"].avPlatformRing = '3' }
+    $u = @(Get-GapsioUpdateFindings -Devices $devs -SettingValues @())
+    & $A (@($u | Where-Object { $_.severity -eq 'Low' -and $_.title.en -match 'pilot channels cover 54 %' }).Count -eq 1) 'Channels: half the fleet on Preview -> pilot too large'
+
+    # Endpoint health aggregate
+    $h = @{}
+    $mk = { param($id, $sensor, $sig, $eng, $rtp) $d = New-GapsioDevice -Id $id -Name $id.ToUpper() -Os 'Windows11'; $d.lastSeen = [DateTime]::UtcNow.AddDays(-1).ToString('o'); $d.sensorHealth = $sensor; $d.signatureUpToDate = $sig; $d.engineUpToDate = $eng; if ($rtp) { $d.checks['RealtimeProtection'] = $rtp }; $h[$id] = $d }
+    & $mk 'ok1' 'Active' 'true' 'true' 'GOOD'
+    & $mk 'one' 'Inactive' 'true' 'true' 'GOOD'
+    & $mk 'two' 'Inactive' 'false' 'true' 'GOOD'
+    $hf = @(Get-GapsioHygieneFindings -Devices $h -Facts $null -Asr $null | Where-Object { $_.title.en -match 'unhealthy on several fronts' })
+    & $A ($hf.Count -eq 1 -and $hf[0].deviceCount -eq 1 -and $hf[0].detail.en -match 'TWO' -and $hf[0].detail.en -notmatch 'ONE \(' -and $hf[0].severity -eq 'Medium') 'Health: two failing signals -> Medium, single signal ignored'
+    & $mk 'rtp' 'Active' 'false' 'true' 'BAD'
+    $hf = @(Get-GapsioHygieneFindings -Devices $h -Facts $null -Asr $null | Where-Object { $_.title.en -match 'unhealthy on several fronts' })
+    & $A ($hf.Count -eq 1 -and $hf[0].severity -eq 'High') 'Health: real-time protection off -> High'
+
+    # Agents: standing privileged roles, device code flow, software compliance, platform category
+    $script:graphCalls = @()
+    function Invoke-GapsioGraph {
+        param([string]$Path, [switch]$All, [switch]$Beta)
+        $script:graphCalls += $Path
+        if ($Path -like 'roleManagement/directory/roleDefinitions*') { return @([pscustomobject]@{ id = '62e90394-69f5-4237-9190-012177145e10'; templateId = '62e90394-69f5-4237-9190-012177145e10'; displayName = 'Global Administrator'; isPrivileged = $true }, [pscustomobject]@{ id = 'r-reader'; displayName = 'Directory Readers'; isPrivileged = $false }, [pscustomobject]@{ id = 'r-sec'; displayName = 'Security Administrator'; isPrivileged = $null }) }
+        if ($Path -like 'roleManagement/directory/roleAssignmentScheduleInstances*') { return @([pscustomobject]@{ principalId = 'ai-1'; roleDefinitionId = '62e90394-69f5-4237-9190-012177145e10'; assignmentType = 'Assigned'; endDateTime = $null }, [pscustomobject]@{ principalId = 'ai-2'; roleDefinitionId = 'r-sec'; assignmentType = 'Activated'; endDateTime = '2026-12-08T00:00:00Z' }, [pscustomobject]@{ principalId = 'ai-2'; roleDefinitionId = 'r-reader'; assignmentType = 'Assigned' }, [pscustomobject]@{ principalId = 'someone-else'; roleDefinitionId = 'r-sec'; assignmentType = 'Assigned' }) }
+        if ($Path -like 'deviceManagement/compliancePolicies*') { return @([pscustomobject]@{ id = 'cp1'; name = 'Win - restricted AI agents'; assignments = @(); settings = @([pscustomobject]@{ settingInstance = [pscustomobject]@{ settingDefinitionId = 'device_vendor_msft_compliance_restrictedsoftware_entries'; value = '{11111111-2222-3333-4444-555555555555}' } }) }, [pscustomobject]@{ id = 'cp2'; name = 'Win - baseline'; assignments = @([pscustomobject]@{ id = 'x' }); settings = @([pscustomobject]@{ settingInstance = [pscustomobject]@{ settingDefinitionId = 'device_vendor_msft_compliance_bitlocker' } }) }) }
+        throw "unexpected $Path"
+    }
+    Reset-GapsioWarnings
+    $roles = Get-GapsioAgentDirectoryRoles -PrincipalIds @('ai-1', 'ai-2')
+    & $A ($script:GapsioAgentRolesStatus -eq 'Available' -and -not $roles.ContainsKey('someone-else')) 'Roles: schedule instances read, other principals ignored'
+    & $A (@($roles['ai-1'] | Where-Object { $_.role -eq 'Global Administrator' -and $_.privileged -and $_.standing -and $_.permanent }).Count -eq 1) 'Roles: permanent Global Administrator is standing'
+    & $A (@($roles['ai-2'] | Where-Object { $_.privileged -and $_.standing }).Count -eq 0) 'Roles: PIM-activated Security Administrator is not standing, Directory Readers not privileged'
+    & $A ((Get-GapsioAgentDirectoryRoles -PrincipalIds @()).Count -eq 0 -and $script:GapsioAgentRolesStatus -eq 'NotNeeded') 'Roles: nothing to read without agents'
+    $sw = @(Get-GapsioSoftwareCompliance)
+    & $A ($sw.Count -eq 1 -and $sw[0].name -eq 'Win - restricted AI agents' -and -not $sw[0].assigned -and $sw[0].entries -eq 1) 'Software compliance: restricted-software policy found, unassigned'
+    Remove-Item function:Invoke-GapsioGraph
+
+    $cloudAgent = { param($id, $roleRows) [pscustomobject]@{ name = "Agent $id"; agentType = 'Cloud'; agentId = $id; agentEnabled = $true; sponsors = @('s'); caIdentity = [pscustomobject]@{ status = 'Protected'; policies = @() }; directoryRoles = @($roleRows); endpoints = @(); highRiskPermissions = @() } }
+    $af = @(Get-GapsioAgentFindings -Agents @((& $cloudAgent 'ai-1' $roles['ai-1']), (& $cloudAgent 'ai-2' $roles['ai-2'])) -PolicySummary @([pscustomobject]@{ state = 'Enabled'; targets = @([pscustomobject]@{ code = 'AllAgentIdentities' }) }) -SecurityDefaults $false)
+    & $A (@($af | Where-Object { $_.category -eq 'AgentPermissions' -and $_.severity -eq 'Critical' -and $_.title.en -match 'standing privileged Entra role: Agent ai-1' }).Count -eq 1) 'Roles finding: Global Administrator -> Critical'
+    & $A (@($af | Where-Object { $_.title.en -match 'standing privileged Entra role: Agent ai-2' }).Count -eq 0) 'Roles finding: PIM activation not flagged'
+
+    $local = [pscustomobject]@{ name = 'Claude Code'; agentType = 'Local'; defenderAgentId = 'l1'; autoApprove = $false; trustedProcess = $true; mcpServers = @(); user = 'u'; device = [ordered]@{ id = 'd1'; name = 'PC-1'; os = 'Windows11'; tamper = 'GOOD'; localExclusions = 0; runtimeProtection = 'Block' } }
+    $dcBlock = [pscustomobject]@{ displayName = 'Block device code'; state = 'enabled'; conditions = [pscustomobject]@{ users = [pscustomobject]@{ includeUsers = @('All') }; authenticationFlows = [pscustomobject]@{ transferMethods = 'deviceCodeFlow' } }; grantControls = [pscustomobject]@{ builtInControls = @('block') } }
+    $dcRo = [pscustomobject]@{ displayName = 'Block device code (test)'; state = 'enabledForReportingButNotEnforced'; conditions = $dcBlock.conditions; grantControls = $dcBlock.grantControls }
+    $dc = { param($pols) @(Get-GapsioAgentFindings -Agents @($local) -PolicySummary @() -SecurityDefaults $false -CaPolicies $pols | Where-Object { $_.title.en -match 'Device code flow' }) }
+    & $A ((& $dc @()).Count -eq 1 -and (& $dc @())[0].severity -eq 'Medium') 'Device code: no blocking policy -> Medium'
+    & $A ((& $dc @($dcRo))[0].severity -eq 'Low') 'Device code: report-only only -> Low'
+    & $A ((& $dc @($dcBlock)).Count -eq 0) 'Device code: enabled block policy -> no finding'
+    & $A (@(Get-GapsioAgentFindings -Agents @($local) -PolicySummary @() -SecurityDefaults $false | Where-Object { $_.title.en -match 'Device code flow' }).Count -eq 0) 'Device code: CA not read -> no finding'
+    $swf = { param($sw) @(Get-GapsioAgentFindings -Agents @($local) -PolicySummary @() -SecurityDefaults $false -SoftwareCompliance $sw | Where-Object { $_.title.en -match 'software compliance' }) }
+    & $A ((& $swf $sw).Count -eq 1 -and (& $swf $sw)[0].detail.en -match 'not assigned') 'Software compliance: unassigned policy -> finding'
+    & $A ((& $swf @([pscustomobject]@{ name = 'x'; assigned = $true; entries = 2 })).Count -eq 0) 'Software compliance: assigned policy -> no finding'
+
+    & $A ((Get-GapsioAgentPlatformCategory -Platform 'AWS Bedrock AgentCore' -AgentType 'Cloud') -eq 'ThirdParty') 'Platform category: AWS Bedrock AgentCore -> ThirdParty'
+    & $A ((Get-GapsioAgentPlatformCategory -Platform 'Databricks on Azure' -AgentType 'Cloud') -eq 'ThirdParty') 'Platform category: Databricks on Azure -> ThirdParty'
+    & $A ((Get-GapsioAgentPlatformCategory -Platform 'Microsoft Foundry' -AgentType 'Cloud') -eq 'Microsoft') 'Platform category: Foundry -> Microsoft'
+
+    # Post-Ignite 2026 / v0.12.0 checks: ClickFix platform readiness, Windows Server central management, Multi Admin Approval, Entra Hard Deletion Protection
+    $cfDevs = @{
+        'c-old' = $( $d = New-GapsioDevice -Id 'c-old' -Name 'PC-OLD' -Os 'Windows11'; $d.avPlatformVersion = '4.18.25090.1'; $d )
+        'c-new' = $( $d = New-GapsioDevice -Id 'c-new' -Name 'PC-NEW' -Os 'Windows11'; $d.avPlatformVersion = '4.18.26090.1'; $d )
+    }
+    $cfF = @(Get-GapsioUpdateFindings -Devices $cfDevs -SettingValues @() | Where-Object { $_.title.en -match 'ClickFix' })
+    & $A ($cfF.Count -eq 1 -and $cfF[0].deviceCount -eq 1 -and $cfF[0].detail.en -match 'PC-OLD' -and $cfF[0].detail.en -notmatch 'PC-NEW' -and $cfF[0].severity -eq 'Medium') 'Updates: ClickFix platform < 4.18.2608 flagged (Medium at >=25%)'
+
+    $maaNone = [pscustomobject]@{ status = 'ok'; policies = @() }
+    $maaOk = [pscustomobject]@{ status = 'ok'; policies = @([pscustomobject]@{ id = 'm1'; displayName = 'Protect security'; policyType = 'role'; approvers = @('g1') }) }
+    $maaDenied = [pscustomobject]@{ status = 'no-permission'; policies = @() }
+    & $A (@(Get-GapsioMultiAdminApprovalFindings -Maa $maaNone -HasDefenderPolicies $true).Count -eq 1) 'MAA: no policy protecting security/roles -> Medium finding'
+    & $A (@(Get-GapsioMultiAdminApprovalFindings -Maa $maaOk -HasDefenderPolicies $true).Count -eq 0) 'MAA: covering policy -> 0 findings'
+    & $A (@(Get-GapsioMultiAdminApprovalFindings -Maa $maaDenied -HasDefenderPolicies $true).Count -eq 0) 'MAA: missing permission -> 0 findings'
+
+    $hdOpen = @{ 'ai-1' = $false }; $hdDone = @{ 'ai-1' = $true }
+    $hdAg = & $cloudAgent 'ai-1' $roles['ai-1']
+    & $A (@(Get-GapsioAgentFindings -Agents @($hdAg) -PolicySummary @([pscustomobject]@{ state = 'Enabled'; targets = @([pscustomobject]@{ code = 'AllAgentIdentities' }) }) -SecurityDefaults $false -HardDeletion $hdOpen | Where-Object { $_.title.en -match 'Hard Deletion Protection' -and $_.severity -eq 'Medium' }).Count -eq 1) 'HardDeletion: privileged agent without protection -> Medium finding'
+    & $A (@(Get-GapsioAgentFindings -Agents @($hdAg) -PolicySummary @([pscustomobject]@{ state = 'Enabled'; targets = @([pscustomobject]@{ code = 'AllAgentIdentities' }) }) -SecurityDefaults $false -HardDeletion $hdDone | Where-Object { $_.title.en -match 'Hard Deletion Protection' }).Count -eq 0) 'HardDeletion: enabled -> 0 findings'
+} ${function:Assert}
+
 Write-Host '== Inventory hygiene (unit)' -ForegroundColor Cyan
 & $mod {
     param($A)
@@ -2038,6 +2146,10 @@ Write-Host '== Inventory hygiene (unit)' -ForegroundColor Cyan
     $devs.Remove('c'); $devs.Remove('d'); $devs.Remove('a-old'); $devs.Remove('b2')
     $i = @(Get-GapsioInventoryFindings -Devices $devs -SettingValues $sv -Asr $null)
     & $A ($i.Count -eq 0) 'Inventory: clean fleet -> nothing'
+    $devs['srv'] = $( $s = New-GapsioDevice -Id 'srv' -Name 'SRV-LEGACY' -Os 'WindowsServer2022'; $s.deviceGroup = 'Server'; $s.managedBy = 'ConfigMgr'; $s )
+    $iSrv = @(Get-GapsioInventoryFindings -Devices $devs -SettingValues $sv -Asr $null | Where-Object { $_.title.en -match 'not centrally managed via Intune' })
+    & $A ($iSrv.Count -eq 1 -and $iSrv[0].deviceCount -eq 1 -and $iSrv[0].detail.en -match 'SRV-LEGACY') 'Inventory: Windows Server managed outside Intune/SSM flagged'
+    $devs.Remove('srv')
     $devs['a'].deviceGroup = ''; $devs['b'].deviceGroup = ''
     $i = @(Get-GapsioInventoryFindings -Devices $devs -SettingValues $sv -Asr $null)
     & $A (@($i | Where-Object { $_.title.en -match 'device group' }).Count -eq 0) 'Inventory: no groups used at all -> no ungrouped finding'
@@ -2630,6 +2742,111 @@ Assert ((Test-GapsioAntiPhishPolicyMatch -AuditName 'Office365 AntiPhish Default
     }
     finally { ${function:Invoke-GapsioOfficeHunting} = $origHunt; ${function:Get-GapsioBlob} = $origGet; ${function:Set-GapsioBlob} = $origSet }
 } ${function:Assert}
+
+Write-Host '== Agent 365 Ignite 2026 & Intune filter checks (unit)' -ForegroundColor Cyan
+& $mod {
+    param($A, $Root)
+    # 1) Custom security attribute evaluation for Conditional Access filters
+    $attrs = [pscustomobject]@{ Agents = [pscustomobject]@{ Approved = 'true'; Tier = 'Prod' } }
+    & $A ((Test-GapsioCustomAttributeRule -Rule 'CustomSecurityAttribute.Agents.Approved -eq "true"' -Attributes $attrs) -eq $true) 'CSA: -eq true matches'
+    & $A ((Test-GapsioCustomAttributeRule -Rule 'servicePrincipal.customSecurityAttributes.Agents.Approved -eq "false"' -Attributes $attrs) -eq $false) 'CSA: -eq false does not match'
+    & $A ((Test-GapsioCustomAttributeRule -Rule 'CustomSecurityAttribute.Agents.Tier -in ["Prod", "Staging"]' -Attributes $attrs) -eq $true) 'CSA: -in matches'
+    & $A ((Test-GapsioCustomAttributeRule -Rule 'CustomSecurityAttribute.Agents.Approved -eq "true" -and CustomSecurityAttribute.Agents.Tier -ne "Dev"' -Attributes $attrs) -eq $true) 'CSA: -and compound rule'
+    & $A ($null -eq (Test-GapsioCustomAttributeRule -Rule 'CustomSecurityAttribute.Agents.Approved -eq "true"' -Attributes $null)) 'CSA: missing attributes stays unknown ($null)'
+
+    $caFlt = [pscustomobject]@{ id = 'ca-flt'; displayName = 'Approved Agents'; state = 'enabled'; conditions = [pscustomobject]@{ clientApplications = [pscustomobject]@{ agentIdServicePrincipalFilter = [pscustomobject]@{ mode = 'include'; rule = 'CustomSecurityAttribute.Agents.Approved -eq "true"' } } } }
+    $cMatch = Get-GapsioAgentCaCoverage -Policies @($caFlt) -Kind Identity -Ids @('ai-1') -DirectId 'ai-1' -SecurityDefaults $false -CustomAttributes $attrs
+    $cMiss = Get-GapsioAgentCaCoverage -Policies @($caFlt) -Kind Identity -Ids @('ai-2') -DirectId 'ai-2' -SecurityDefaults $false -CustomAttributes ([pscustomobject]@{ Agents = [pscustomobject]@{ Approved = 'false' } })
+    & $A ($cMatch.status -eq 'Protected' -and $cMatch.policies[0].via -eq 'AttributeFilter') "CSA CA include match -> Protected (is $($cMatch.status))"
+    & $A ($cMiss.status -eq 'NotCovered') "CSA CA include mismatch -> NotCovered (is $($cMiss.status))"
+
+    # 2) Dynamic Agent Risk, High-Risk Permissions, Stale Agents, MCP Inventory, Local+Entra Cross-Match, Platform Category
+    & $A ((Get-GapsioAgentPlatformCategory -Platform 'Salesforce Agentforce' -AgentType 'Cloud') -eq 'ThirdParty') 'Platform category: Salesforce Agentforce -> ThirdParty'
+    & $A ((Get-GapsioAgentPlatformCategory -Platform 'Copilot Studio' -AgentType 'Cloud') -eq 'Microsoft') 'Platform category: Copilot Studio -> Microsoft'
+    & $A ((Get-GapsioAgentPlatformCategory -Platform 'Local' -AgentType 'Local') -eq 'Local') 'Platform category: Local -> Local'
+
+    $dir = [pscustomobject]@{
+        Blueprints = @()
+        BlueprintPrincipals = @()
+        Identities = @(
+            [pscustomobject]@{ id = 'ai-risk'; appId = 'app-risk'; displayName = 'Bedrock Sales Agent'; accountEnabled = $true; createdDateTime = [DateTime]::UtcNow.AddDays(-90).ToString('o'); sponsors = @([pscustomobject]@{ displayName = 'Alice'; userPrincipalName = 'alice@fabrikam.de' }) },
+            [pscustomobject]@{ id = 'ai-loc'; appId = 'app-loc'; displayName = 'Claude Code'; accountEnabled = $true; createdDateTime = [DateTime]::UtcNow.AddDays(-10).ToString('o'); sponsors = @([pscustomobject]@{ displayName = 'Bob'; userPrincipalName = 'bob@fabrikam.de' }) }
+        )
+        Users = @()
+    }
+    $aiInfo = @(
+        [pscustomobject]@{ AgentId = 'mde-1'; Name = 'Bedrock Sales Agent'; Platform = 'Amazon Bedrock'; EntraAgentId = 'ai-risk'; Guardrails = '[]'; McpServers = '[{"name":"LegacyMCP","endpoint":"http://mcp.fabrikam.de/sse"}]'; IsLocal = $false },
+        [pscustomobject]@{ AgentId = 'mde-2'; Name = 'Claude Code'; Platform = 'Local'; EntraAgentId = 'ai-loc'; IsLocal = $true; Vendor = 'Anthropic'; LocalDeviceId = 'dev-1'; LocalDeviceName = 'PC-DEV1'; LocalOs = 'Windows11'; LocalUser = 'bob@fabrikam.de'; AutoApprove = 'false'; TrustedProcess = 'true'; LocalMcps = '[{"name":"fs","commandName":"npx","commandArgs":["-y","@mcp/fs"]}]' },
+        [pscustomobject]@{ AgentId = 'mde-3'; Name = 'GitHub Copilot CLI'; Platform = 'Local'; IsLocal = $true; Vendor = 'GitHub'; LocalDeviceId = 'dev-1'; LocalDeviceName = 'PC-DEV1'; LocalOs = 'Windows11'; LocalUser = 'bob@fabrikam.de'; AutoApprove = 'false'; TrustedProcess = 'true'; LocalMcps = '[]' }
+    )
+    $caAll = [pscustomobject]@{
+        SecurityDefaults = $false
+        Policies = @([pscustomobject]@{ id = 'ca-all'; displayName = 'All Agents'; state = 'enabled'; conditions = [pscustomobject]@{ clientApplications = [pscustomobject]@{ includeAgentIdServicePrincipals = @('All') } }; grantControls = [pscustomobject]@{ builtInControls = @('block'); operator = 'OR' } })
+    }
+    $risky = @{ 'ai-risk' = [pscustomobject]@{ riskLevel = 'high'; riskState = 'atRisk'; riskDetail = 'anomalousToken'; updated = [DateTime]::UtcNow.ToString('o') } }
+    $perms = @{ 'ai-risk' = [pscustomobject]@{ permissions = @([pscustomobject]@{ permission = 'Mail.ReadWrite'; kind = 'Application'; highRisk = $true }); highRisk = @('Mail.ReadWrite') } }
+    $act = @{ 'ai-risk' = [DateTime]::UtcNow.AddDays(-75).ToString('o'); 'ai-loc' = [DateTime]::UtcNow.AddDays(-2).ToString('o') }
+    $epDevs = @{ 'dev-1' = [pscustomobject]@{ deviceId = 'dev-1'; deviceName = 'PC-DEV1'; os = 'Windows11'; avModeText = 'Active'; checks = [ordered]@{ TamperProtection = 'GOOD' }; localExclusions = 0; aiAgentProtection = 'Block'; aiAgentNetworkInspection = 'Audit'; mxcContainment = 'Configured' } }
+
+    $inv = @(Get-GapsioAgentInventory -Directory $dir -Registry @() -AgentsInfo $aiInfo -Ca $caAll -EndpointDevices $epDevs -RiskyAgents $risky -AgentPermissions $perms -AgentActivity $act)
+    $rAg = @($inv | Where-Object { $_.agentId -eq 'ai-risk' })[0]
+    $lAg = @($inv | Where-Object { $_.agentId -eq 'ai-loc' })[0]
+    & $A ($rAg.platformCategory -eq 'ThirdParty' -and $rAg.riskLevel -eq 'high' -and $rAg.highRiskPermissions -contains 'Mail.ReadWrite' -and $rAg.inactiveDays -ge 74) 'Cloud agent enriched with 3rd-party category, dynamic risk, high-risk perms and inactivity'
+    & $A ($lAg.agentType -eq 'Local' -and $lAg.agentId -eq 'ai-loc' -and $lAg.caIdentity.status -eq 'Protected' -and $lAg.device.mxcContainment -eq 'Configured' -and $lAg.device.networkInspection -eq 'Audit') 'Local agent with Entra Agent ID keeps both device/MXC/networkInspection context and CA coverage'
+
+    $mcps = @(Get-GapsioMcpInventory -Agents $inv)
+    & $A ($mcps.Count -eq 2 -and @($mcps | Where-Object { $_.unencrypted }).Count -eq 1 -and @($mcps | Where-Object { $_.unpinned }).Count -eq 1) 'Aggregated MCP inventory detects unencrypted HTTP and unpinned local MCP'
+
+    $polSum = @(Get-GapsioAgentPolicySummary -Policies $caAll.Policies -Agents $inv)
+    $af = @(Get-GapsioAgentFindings -Agents $inv -PolicySummary $polSum -SecurityDefaults $false -McpInventory $mcps -ActivityChecked $true -InactiveDays 60)
+    & $A (@($af | Where-Object { $_.category -eq 'AgentRisk' -and $_.severity -eq 'Critical' }).Count -eq 1) 'Finding: high-risk agent without risk-based CA -> Critical'
+    & $A (@($af | Where-Object { $_.category -eq 'AgentPermissions' -and $_.severity -eq 'High' }).Count -eq 1) 'Finding: high-risk permissions + 0 guardrails -> High'
+    & $A (@($af | Where-Object { $_.category -eq 'Accountability' -and $_.title.en -match 'inactive for' }).Count -eq 1) 'Finding: enabled agent inactive >60 days -> Medium'
+    & $A (@($af | Where-Object { $_.category -eq 'McpServer' -and $_.severity -eq 'High' }).Count -eq 1) 'Finding: unencrypted HTTP remote MCP server -> High'
+    & $A (@($af | Where-Object { $_.title.en -match 'supported local AI agent.*without an Entra Agent ID' }).Count -eq 1) 'Finding: supported local agent (GitHub Copilot CLI) without Entra Agent ID'
+
+    # 3) AiAgentNetworkInspection & MXC containment in Set-GapsioDeviceAiAgentProtection
+    $d1 = New-GapsioDevice -Id 'd1' -Name 'WIN-1' -Os 'Windows11'
+    $d2 = New-GapsioDevice -Id 'd2' -Name 'MAC-1' -Os 'macOS'
+    $devs2 = @{ 'd1' = $d1; 'd2' = $d2 }
+    $sv2 = @(
+        [pscustomobject]@{ policyId = 'p1'; policyName = 'AI Net'; platform = 'Windows'; definitionId = 'device_vendor_msft_defender_configuration_aiagentnetworkinspection'; value = '1'; display = 'Block'; assignments = @('All devices') },
+        [pscustomobject]@{ policyId = 'p2'; policyName = 'MXC'; platform = 'Windows'; definitionId = 'device_vendor_msft_policy_config_executioncontainer_isolation'; value = '1'; display = 'Enabled'; assignments = @('All devices') }
+    )
+    $t2 = @{
+        'p1' = @([pscustomobject]@{ target = [pscustomobject]@{ '@odata.type' = '#microsoft.graph.allDevicesAssignmentTarget' } })
+        'p2' = @([pscustomobject]@{ target = [pscustomobject]@{ '@odata.type' = '#microsoft.graph.allDevicesAssignmentTarget' } })
+    }
+    $rtRes = Set-GapsioDeviceAiAgentProtection -SettingValues $sv2 -Devices $devs2 -Targets $t2
+    & $A ($d1.aiAgentNetworkInspection -eq 'Block' -and $d1.mxcContainment -eq 'Configured' -and $d2.mxcContainment -eq 'NotSupported' -and $rtRes.networkInspection.devices.Block -eq 1 -and $rtRes.mxc.devices.Configured -eq 1) 'AiAgentNetworkInspection and MXC containment tracked per Windows device'
+
+    # 4) Intune assignment filter awareness in policy conflicts
+    $svFlt = @(
+        [pscustomobject]@{ policyId = 'pa'; policyName = 'Corp'; platform = 'Windows'; kind = 'choice'; definitionId = 'device_vendor_msft_policy_config_defender_allowbehaviormonitoring'; value = '1'; display = 'Enabled'; assignments = @('All devices') },
+        [pscustomobject]@{ policyId = 'pb'; policyName = 'Kiosk'; platform = 'Windows'; kind = 'choice'; definitionId = 'device_vendor_msft_policy_config_defender_allowbehaviormonitoring'; value = '0'; display = 'Disabled'; assignments = @('All devices') }
+    )
+    $tOpp = @{
+        'pa' = @([pscustomobject]@{ target = [pscustomobject]@{ '@odata.type' = '#microsoft.graph.allDevicesAssignmentTarget'; deviceAndAppManagementAssignmentFilterId = 'flt-1'; deviceAndAppManagementAssignmentFilterType = 'exclude' } })
+        'pb' = @([pscustomobject]@{ target = [pscustomobject]@{ '@odata.type' = '#microsoft.graph.allDevicesAssignmentTarget'; deviceAndAppManagementAssignmentFilterId = 'flt-1'; deviceAndAppManagementAssignmentFilterType = 'include' } })
+    }
+    $cOpp = @(Get-GapsioPolicyConflicts -SettingValues $svFlt -Devices $devs2 -Targets $tOpp)
+    & $A ($cOpp.Count -eq 0) 'Intune filters: opposite include/exclude on same filter ID is not a conflict'
+
+    $tOne = @{
+        'pa' = @([pscustomobject]@{ target = [pscustomobject]@{ '@odata.type' = '#microsoft.graph.allDevicesAssignmentTarget'; deviceAndAppManagementAssignmentFilterId = 'flt-1'; deviceAndAppManagementAssignmentFilterType = 'include' } })
+        'pb' = @([pscustomobject]@{ target = [pscustomobject]@{ '@odata.type' = '#microsoft.graph.allDevicesAssignmentTarget' } })
+    }
+    $fMap = @{ 'flt-1' = [pscustomobject]@{ id = 'flt-1'; name = 'Laptops'; platform = 'windows10AndLater'; rule = '(device.model -contains "ThinkPad")' } }
+    $cOne = @(Get-GapsioPolicyConflicts -SettingValues $svFlt -Devices $devs2 -Targets $tOne -AssignmentFilters $fMap)
+    & $A ($cOne.Count -eq 1 -and $cOne[0].filtered -eq $true -and $cOne[0].filters[0].name -eq 'Laptops') 'Intune filters: partially filtered conflict is flagged with filter name'
+
+    # 5) ISO 27001 / NIS2 control mapping includes purviewpreview, digest and new agent categories
+    $cm = Get-Content -Raw (Join-Path $Root 'src/functionapp/config/control-mapping.json') | ConvertFrom-Json
+    $allMatches = @($cm.frameworks | ForEach-Object { $_.controls } | ForEach-Object { $_.match })
+    & $A (($allMatches -contains 'purviewpreview:purview') -and ($allMatches -contains 'digest:ServiceChange') -and ($allMatches -contains 'agents:AgentRisk') -and ($allMatches -contains 'agents:AgentPermissions') -and ($allMatches -contains 'agents:McpServer')) 'Control mapping covers purviewpreview, digest and new agent categories'
+    $nis2Ids = @(@($cm.frameworks | Where-Object { $_.id -eq 'nis2' }).controls | ForEach-Object id)
+    & $A (($nis2Ids -contains '(a)') -and ($nis2Ids -contains '(d)')) 'Control mapping covers NIS2 Art. 21(2)(a) and (d)'
+} ${function:Assert} $root
 
 if ($OutDir) {
     New-Item -ItemType Directory -Force -Path $OutDir | Out-Null

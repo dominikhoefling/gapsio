@@ -4,7 +4,46 @@ All notable changes to Gapsio are documented here. The format follows [Keep a Ch
 and Gapsio uses [Semantic Versioning](https://semver.org/): a new **minor** version can add features and permissions,
 a **patch** version only fixes bugs. Update with `./setup/Update-Gapsio.ps1 -ResourceGroup <resource group>`.
 
-## [Unreleased]
+## [0.12.0] – 2026-12-10
+
+Major post-Ignite 2026, compliance & reporting release. Read-only Graph permission `DeviceManagementRBAC.Read.All`
+added to `Core` for Intune Multi Admin Approval checks (existing tenants without this permission skip the MAA check cleanly).
+
+### Added
+- **Portal – Executive report (`History › Executive report`)**: management-ready summary with severity KPIs, ISO/IEC 27001:2022 and NIS2 Art. 21(2) / BSIG § 30 readiness progress bars, optional customer/author branding for consultants and MSPs, top-5 priority actions, module coverage and print/PDF + CSV export.
+- **Endpoint – ClickFix clipboard protection readiness**: flags active Windows clients running Defender platform versions below `4.18.2608` (required for `DefenderSessionHelper.exe`).
+- **Endpoint – Windows Server central management**: flags onboarded Windows Servers managed outside Intune Server Management (preview) or Defender Security Settings Management.
+- **Endpoint – Intune Multi Admin Approval (MAA)**: reads `deviceManagement/operationApprovalPolicies` (`DeviceManagementRBAC.Read.All`) and flags when no policy protects security, configuration or role changes.
+- **Agents – Entra ID Hard Deletion Protection (public preview)**: checks `isHardDeleteProtectionEnabled` on enabled cloud agent identities so critical agents cannot be permanently purged within the 7-day window.
+- **Compliance mapping (`control-mapping.json`)**: added NIS2 Art. 21(2)**(a)** (risk analysis & information system security) and **(d)** (supply chain security incl. MCP servers & local AI agents) plus BSIG § 30 references.
+- **News agent (`tools/Get-GapsioNews.ps1`)**: added Microsoft Security Exposure Management *What's new* source and post-Ignite 2026 hint keywords (`ClickFix`, `SessionHelper`, `Hard Deletion`, `Execution Container` / `MXC`, `Vulnerability Shielding`, `Multi Admin Approval`, `Windows Server`).
+- **Agents – Ignite 2026 / Agent 365 depth** (optional feature `AgentsDeep` for deep Graph signals; base views need no new permissions):
+  - **Dynamic agent risk** (`identityProtection/riskyAgents`): flags risky agents and raises a Critical/High finding when no enabled Conditional Access policy enforces controls for that risk level.
+  - **Agent permission blast radius**: reads `appRoleAssignments` and `oauth2PermissionGrants` of agent identities and flags high-risk write/admin permissions (elevated to High when combined with missing CA or zero guardrails).
+  - **Custom security attribute evaluation**: resolves `customSecurityAttributes` on `agentIdentity` to evaluate Conditional Access `agentIdServicePrincipalFilter` rules instead of leaving them *Unclear*.
+  - **Inactive enabled agents**: tracks agent sign-in activity across runs (`state/agent-activity.json`) and flags enabled agents inactive for more than `GAPSIO_AGENT_INACTIVE_DAYS` (default 60) days.
+  - **Local agents with Entra Agent ID & 3rd-party platform classification**: matches Entra-backed local agents (e.g. GitHub Copilot CLI, Claude Code) to both their endpoint device and Conditional Access coverage, flags supported local agents without Entra Agent ID in Entra-Agent-ID tenants, and classifies cloud agents into Microsoft vs. third-party ecosystems.
+  - **Aggregated MCP & Tools view** (*Agents › MCP & Tools*): central inventory of all MCP servers across cloud and local agents with agent/device counts and a High finding for remote MCP servers using unencrypted HTTP.
+  - **AI network inspection & MXC readiness**: tracks `AiAgentNetworkInspection` and Intune Microsoft Execution Containers (MXC) policies on Windows devices alongside `AiAgentProtection`.
+- **Purview DLP for AI agents**: new Advanced Hunting probe for Copilot/AI agent DLP events and a combined finding when devices running local AI agents report no Endpoint DLP activity.
+- **Intune assignment filter awareness in policy conflicts**: reads `deviceManagement/assignmentFilters` (no new permission), eliminates false-positive conflicts between opposite include/exclude filters on the same filter ID, and flags remaining filtered conflicts in the portal and finding detail.
+- **Agents – standing privileged Entra roles**: agent identities and agent users that hold a privileged directory role permanently (not activated just in time via PIM) are a Critical (Global/Privileged Role Administrator) or High finding; falls back to plain role assignments without Entra ID P2. No new permission (`RoleManagement.Read.Directory`, feature `Core`).
+- **Agents – device code flow**: when local AI agents exist, a missing Conditional Access policy that blocks the device code flow is a Medium finding (Low when only report-only).
+- **Agents – Intune software compliance (preview)**: Windows devices with local agents and no assigned software compliance policy (restricted software) are a Low finding; skipped with a notice when the preview endpoint is not available.
+- **Agents – connected platforms**: third-party platforms connected through Agent 365 (Agentforce, Bedrock AgentCore, Vertex AI, Databricks, Snowflake, ServiceNow, SAP, UiPath …) are matched before Microsoft keywords.
+- **Endpoint – effective update channel**: servers and high-value devices on the Beta/Preview channel (Medium) and pilot channels covering more than 25 % of the fleet (Low), from `AvPlatformRing`/`AvEngineRing`; the recommendation mentions the Defender *Preview features* page scoped by channel.
+- **Endpoint – device health**: one aggregated *Fleet* finding for recently active devices that fail two or more health signals at once (sensor, real-time protection, signature/engine/platform currency).
+- **Audit evidence mapping**: added `purviewpreview` (`purview`), `digest` (`ServiceChange`) and the new agent categories (`AgentRisk`, `AgentPermissions`, `McpServer`, `Combined`) to `control-mapping.json` for ISO/IEC 27001:2022 and NIS2 Art. 21(2).
+
+### Changed
+- **Linux**: memory scanning and tamper protection in audit mode are generally available (December 2026) – titles and texts no longer say *preview*; MDAV baseline version 2026.12.07.
+- **Licensing**: Linux devices count as clients (not servers) when Defender reports a workstation, the OS names a desktop edition, or the device is enrolled in Intune – Defender for Endpoint supports Linux desktops.
+
+### Fixed
+- **Portal – Audit evidence (`History › Audit evidence`)**: load `purviewpreview` and `digest` snapshots alongside Endpoint, Agents, Access, Licensing and Office preview so ISO 27001 (`A.8.8`, `A.8.9`, `A.8.12`, `A.8.16`) and NIS2 (`(e)`, `(f)`, `(g)`) reflect Purview DLP and Change Digest findings.
+- Maintainer tooling: the news agent (`tools/Get-GapsioNews.ps1`) printed `System.Xml.XmlElement` instead of the
+  summary for every Microsoft Security blog post – that feed wraps its descriptions in CDATA. Feed fields are read as
+  text now, and the "The post … appeared first on …" footer is dropped.
 
 ## [0.11.1] – 2026-11-20
 

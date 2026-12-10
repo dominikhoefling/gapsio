@@ -253,8 +253,8 @@ function Get-GapsioLicensingDevices {
 DeviceInfo
 | where Timestamp > ago(${days}d)
 | where OnboardingStatus == "Onboarded"
-| summarize arg_max(Timestamp, DeviceName, OSPlatform, DeviceType, AadDeviceId, MachineGroup, ExclusionReason, LoggedOnUsers), Model = take_anyif(Model, isnotempty(Model)), Vendor = take_anyif(Vendor, isnotempty(Vendor)) by DeviceId
-| project DeviceId, DeviceName, OSPlatform, DeviceType, AadDeviceId, MachineGroup, ExclusionReason, LoggedOnUsers, Model, Vendor, LastSeen = Timestamp
+| summarize arg_max(Timestamp, DeviceName, OSPlatform, OSDistribution, DeviceType, AadDeviceId, MachineGroup, ExclusionReason, LoggedOnUsers), Model = take_anyif(Model, isnotempty(Model)), Vendor = take_anyif(Vendor, isnotempty(Vendor)) by DeviceId
+| project DeviceId, DeviceName, OSPlatform, OSDistribution, DeviceType, AadDeviceId, MachineGroup, ExclusionReason, LoggedOnUsers, Model, Vendor, LastSeen = Timestamp
 "@
     if ($null -eq $devices) { return $null }
     $logons = Invoke-GapsioHuntingSafe -NoShard -Context 'Interactive logons (ThreatHunting.Read.All)' -Query @"
@@ -275,9 +275,18 @@ DeviceLogonEvents
 }
 
 function Test-GapsioServerDevice {
-    param($Row)
+    <#
+    .SYNOPSIS
+    Server or client? Linux used to be server-only for licensing purposes; since Defender for Endpoint supports Linux
+    desktops (GA December 2026), a Linux device counts as a client when Defender reports it as a workstation, when its
+    OS version names a desktop edition, or when it is enrolled in Intune (Intune manages only Linux desktops).
+    #>
+    param($Row, [switch]$IntuneEnrolled)
     $t = [string](Get-GapsioProp $Row 'DeviceType'); $os = [string](Get-GapsioProp $Row 'OSPlatform')
-    $t -eq 'Server' -or $os -match 'Server' -or ($os -eq 'Linux' -and $t -ne 'Workstation')
+    if ($t -eq 'Server' -or $os -match 'Server') { return $true }
+    if ($os -ne 'Linux') { return $false }
+    if ($t -in 'Workstation', 'Desktop', 'Laptop' -or $IntuneEnrolled) { return $false }
+    -not ("$([string](Get-GapsioProp $Row 'OSDistribution')) $([string](Get-GapsioProp $Row 'OSVersion'))" -match 'desktop|workstation')
 }
 
 function Get-GapsioLicensingModel {
@@ -319,7 +328,8 @@ function Get-GapsioLicensingModel {
     foreach ($row in @($Data.devices)) {
         if ([string](Get-GapsioProp $row 'ExclusionReason')) { continue }
         $id = [string]$row.DeviceId
-        $isServer = Test-GapsioServerDevice $row
+        $aadRow = ([string](Get-GapsioProp $row 'AadDeviceId')).ToLowerInvariant()
+        $isServer = Test-GapsioServerDevice $row -IntuneEnrolled:($aadRow -and $intuneByAad.ContainsKey($aadRow))
         $rec = [ordered]@{
             key = Get-GapsioHash "licdev|$id"; deviceId = $id; deviceName = [string]$row.DeviceName; os = [string]$row.OSPlatform; deviceType = [string]$row.DeviceType
             machineGroup = [string]$row.MachineGroup; lastSeen = ConvertTo-GapsioUtc $row.LastSeen; users = @(); licensedBy = $null; tier = $null; confidence = $null; state = $null

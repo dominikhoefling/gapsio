@@ -1,4 +1,4 @@
-# Gapsio posture checks that build on the endpoint data. All read-only; only the detection rules need a permission
+﻿# Gapsio posture checks that build on the endpoint data. All read-only; only the detection rules need a permission
 # of their own.
 #   - Policy conflicts      Intune settings that reach the same device with different values (no extra permission)
 #   - Device control        USB storage in use versus device control policies (Advanced Hunting, no extra permission)
@@ -68,6 +68,8 @@ function Get-GapsioPolicyDeviceMap {
 # through Advanced Hunting (checked November 2026), so this is the configured value: which mode do the assigned
 # policies set for each device. A value set locally (Set-MpPreference, script) is not visible here.
 $script:GapsioAiAgentProtectionSetting = '_defender_configuration_aiagentprotection$'
+$script:GapsioAiAgentNetworkInspectionSetting = '_defender_configuration_aiagentnetworkinspection$'
+$script:GapsioMxcContainmentSetting = 'executioncontainer|_mxc_'
 
 function ConvertTo-GapsioAiAgentMode {
     # Mode of a Settings Catalog value: by the option's display name, otherwise by the numeric suffix of the option ID.
@@ -83,36 +85,84 @@ function ConvertTo-GapsioAiAgentMode {
 function Set-GapsioDeviceAiAgentProtection {
     <#
     .SYNOPSIS
-    Sets aiAgentProtection on every device: Block, Audit, Off, NotConfigured (no assigned policy reaches the device),
-    Conflict (the policies that reach it set different modes – Intune then applies none of them), Unknown (a policy
-    sets a value that cannot be read) or NotSupported (not Windows). Returns the policies and the device counts per mode for the snapshot.
+    Sets aiAgentProtection, aiAgentNetworkInspection and mxcContainment on every device:
+      - aiAgentProtection / aiAgentNetworkInspection: Block, Audit, Off, NotConfigured, Conflict, Unknown, NotSupported
+      - mxcContainment: Configured, NotConfigured, NotSupported (Windows Execution Containers preview)
+    Returns the policies and device counts per mode for the snapshot.
     #>
     param([object[]]$SettingValues, [hashtable]$Devices, [hashtable]$Targets)
-    $rows = @($SettingValues | Where-Object { $_ -and ([string]$_.definitionId) -match $script:GapsioAiAgentProtectionSetting })
-    $policies = @($rows | Group-Object policyId | ForEach-Object {
+    $evalModeSetting = {
+        param([string]$Pattern)
+        $rows = @($SettingValues | Where-Object { $_ -and ([string]$_.definitionId) -match $Pattern })
+        $pols = @($rows | Group-Object policyId | ForEach-Object {
+                $f = $_.Group[0]
+                [pscustomobject]@{ id = [string]$f.policyId; name = [string]$f.policyName; platform = [string]$f.platform; assigned = [bool](Test-GapsioAssigned $f.assignments)
+                    mode = (ConvertTo-GapsioAiAgentMode -Value ([string]$f.value) -Display ([string]$f.display)); devices = 0 }
+            } | Sort-Object name, id)
+        $assigned = @($pols | Where-Object assigned)
+        $map = @{}
+        if ($assigned.Count -and $Devices -and $Devices.Count) {
+            $platforms = @{}; foreach ($p in $assigned) { $platforms[$p.id] = $p.platform }
+            $map = Get-GapsioPolicyDeviceMap -Devices $Devices -Targets $Targets -PolicyPlatform $platforms
+        }
+        $modes = @{}
+        foreach ($p in $assigned) {
+            $p.devices = @($map[$p.id]).Count
+            foreach ($id in @($map[$p.id])) { if (-not $modes.ContainsKey($id)) { $modes[$id] = [System.Collections.Generic.HashSet[string]]::new() }; [void]$modes[$id].Add($p.mode) }
+        }
+        [pscustomobject]@{ policies = @($pols); modes = $modes }
+    }
+
+    $rt = & $evalModeSetting $script:GapsioAiAgentProtectionSetting
+    $ni = & $evalModeSetting $script:GapsioAiAgentNetworkInspectionSetting
+
+    # Microsoft Execution Containers (MXC) containment policies (Intune Settings Catalog, Windows preview)
+    $mxcRows = @($SettingValues | Where-Object { $_ -and ([string]$_.definitionId) -match $script:GapsioMxcContainmentSetting })
+    $mxcPolicies = @($mxcRows | Group-Object policyId | ForEach-Object {
             $f = $_.Group[0]
-            [pscustomobject]@{ id = [string]$f.policyId; name = [string]$f.policyName; platform = [string]$f.platform; assigned = [bool](Test-GapsioAssigned $f.assignments)
-                mode = (ConvertTo-GapsioAiAgentMode -Value ([string]$f.value) -Display ([string]$f.display)); devices = 0 }
+            [pscustomobject]@{ id = [string]$f.policyId; name = [string]$f.policyName; platform = [string]$f.platform; assigned = [bool](Test-GapsioAssigned $f.assignments); settings = $_.Count; devices = 0 }
         } | Sort-Object name, id)
-    $assigned = @($policies | Where-Object assigned)
-    $map = @{}
-    if ($assigned.Count -and $Devices -and $Devices.Count) {
-        $platforms = @{}; foreach ($p in $assigned) { $platforms[$p.id] = $p.platform }
-        $map = Get-GapsioPolicyDeviceMap -Devices $Devices -Targets $Targets -PolicyPlatform $platforms
+    $mxcAssigned = @($mxcPolicies | Where-Object assigned)
+    $mxcMap = @{}
+    if ($mxcAssigned.Count -and $Devices -and $Devices.Count) {
+        $platforms = @{}; foreach ($p in $mxcAssigned) { $platforms[$p.id] = $p.platform }
+        $mxcMap = Get-GapsioPolicyDeviceMap -Devices $Devices -Targets $Targets -PolicyPlatform $platforms
     }
-    $modes = @{}   # deviceId -> modes of the policies that reach it
-    foreach ($p in $assigned) {
-        $p.devices = @($map[$p.id]).Count
-        foreach ($id in @($map[$p.id])) { if (-not $modes.ContainsKey($id)) { $modes[$id] = [System.Collections.Generic.HashSet[string]]::new() }; [void]$modes[$id].Add($p.mode) }
+    $mxcDevices = [System.Collections.Generic.HashSet[string]]::new()
+    foreach ($p in $mxcAssigned) {
+        $p.devices = @($mxcMap[$p.id]).Count
+        foreach ($id in @($mxcMap[$p.id])) { [void]$mxcDevices.Add($id) }
     }
+
     $counts = [ordered]@{ Block = 0; Audit = 0; Off = 0; Conflict = 0; NotConfigured = 0; Unknown = 0 }
+    $niCounts = [ordered]@{ Block = 0; Audit = 0; Off = 0; Conflict = 0; NotConfigured = 0; Unknown = 0 }
+    $mxcCounts = [ordered]@{ Configured = 0; NotConfigured = 0 }
     foreach ($d in @($Devices.Values)) {
-        if (([string]$d.os) -notmatch '^Windows') { $d.aiAgentProtection = 'NotSupported'; continue }
-        $m = $modes[[string]$d.deviceId]
-        $d.aiAgentProtection = if (-not $m -or -not $m.Count) { 'NotConfigured' } elseif ($m.Count -gt 1) { 'Conflict' } else { @($m)[0] }   # Unknown: a policy sets a value this version cannot read
+        if (([string]$d.os) -notmatch '^Windows') {
+            $d.aiAgentProtection = 'NotSupported'
+            $d.aiAgentNetworkInspection = 'NotSupported'
+            $d.mxcContainment = 'NotSupported'
+            continue
+        }
+        $m = $rt.modes[[string]$d.deviceId]
+        $d.aiAgentProtection = if (-not $m -or -not $m.Count) { 'NotConfigured' } elseif ($m.Count -gt 1) { 'Conflict' } else { @($m)[0] }
         $counts[$d.aiAgentProtection]++
+
+        $nm = $ni.modes[[string]$d.deviceId]
+        $niState = if (-not $nm -or -not $nm.Count) { 'NotConfigured' } elseif ($nm.Count -gt 1) { 'Conflict' } else { @($nm)[0] }
+        $d.aiAgentNetworkInspection = $niState
+        $niCounts[$niState]++
+
+        $mxcState = if ($mxcDevices.Contains([string]$d.deviceId)) { 'Configured' } else { 'NotConfigured' }
+        $d.mxcContainment = $mxcState
+        $mxcCounts[$mxcState]++
     }
-    [ordered]@{ policies = @($policies); devices = $counts }
+    [ordered]@{
+        policies          = @($rt.policies)
+        devices           = $counts
+        networkInspection = [ordered]@{ policies = @($ni.policies); devices = $niCounts }
+        mxc               = [ordered]@{ policies = @($mxcPolicies); devices = $mxcCounts }
+    }
 }
 #endregion
 
@@ -125,6 +175,53 @@ function Get-GapsioSettingShortName {
     $d -replace '^(device_vendor_msft_policy_config_defender_|device_vendor_msft_defender_configuration_|device_vendor_msft_policy_config_|com\.apple\.managedclient\.preferences_|linux_mdatp_managed_|user_vendor_msft_policy_config_)', ''
 }
 
+function Get-GapsioPolicyFilterInfo {
+    # Extracts Intune assignment filters attached to a policy's inclusion assignments.
+    param([object[]]$Assignments, [hashtable]$AssignmentFilters = @{})
+    $out = [System.Collections.Generic.List[object]]::new()
+    foreach ($a in @($Assignments)) {
+        $t = Get-GapsioProp $a 'target'
+        if (-not $t) { continue }
+        $type = [string](Get-GapsioProp $t '@odata.type')
+        if ($type -like '*exclusionGroupAssignmentTarget') { continue }
+        $fid = [string](Get-GapsioProp $t 'deviceAndAppManagementAssignmentFilterId')
+        $ftype = ([string](Get-GapsioProp $t 'deviceAndAppManagementAssignmentFilterType')).ToLowerInvariant()
+        if (-not $fid -or $ftype -notin 'include', 'exclude') { continue }
+        $fObj = if ($AssignmentFilters) { $AssignmentFilters[$fid.ToLowerInvariant()] } else { $null }
+        $out.Add([pscustomobject]@{
+                id   = $fid.ToLowerInvariant()
+                mode = $ftype
+                name = $(if ($fObj -and $fObj.name) { $fObj.name } else { $fid })
+                rule = $(if ($fObj) { $fObj.rule } else { $null })
+            })
+    }
+    @($out)
+}
+
+function Test-GapsioPoliciesMutuallyExclusiveByFilter {
+    # True when every inclusion assignment of Policy A uses "include filter X" and every inclusion assignment of Policy B
+    # uses "exclude filter X" (or vice versa) with the exact same filter ID – so no device can receive both policies.
+    param([object[]]$AssignA, [object[]]$AssignB)
+    $inc = { param($list) @($list | Where-Object { $t = Get-GapsioProp $_ 'target'; $t -and ([string](Get-GapsioProp $t '@odata.type')) -notlike '*exclusionGroupAssignmentTarget' }) }
+    $aInc = & $inc $AssignA; $bInc = & $inc $AssignB
+    if (-not $aInc.Count -or -not $bInc.Count) { return $false }
+    $sig = {
+        param($list)
+        $ids = [System.Collections.Generic.HashSet[string]]::new(); $modes = [System.Collections.Generic.HashSet[string]]::new()
+        foreach ($x in $list) {
+            $t = Get-GapsioProp $x 'target'
+            $fid = ([string](Get-GapsioProp $t 'deviceAndAppManagementAssignmentFilterId')).ToLowerInvariant()
+            $ft = ([string](Get-GapsioProp $t 'deviceAndAppManagementAssignmentFilterType')).ToLowerInvariant()
+            if (-not $fid -or $ft -notin 'include', 'exclude') { return $null }
+            [void]$ids.Add($fid); [void]$modes.Add($ft)
+        }
+        if ($ids.Count -eq 1 -and $modes.Count -eq 1) { return [pscustomobject]@{ id = @($ids)[0]; mode = @($modes)[0] } }
+        $null
+    }
+    $sa = & $sig $aInc; $sb = & $sig $bInc
+    [bool]($sa -and $sb -and $sa.id -eq $sb.id -and $sa.mode -ne $sb.mode)
+}
+
 function Get-GapsioPolicyConflicts {
     <#
     .SYNOPSIS
@@ -134,8 +231,10 @@ function Get-GapsioPolicyConflicts {
     (learn.microsoft.com/intune/intune-service/protect/endpoint-security-policy, …/endpoint-security-asr-policy).
     Only single-value settings are compared (choices, switches, numbers) – lists such as exclusions merge and are not
     conflicts. Without device data (feature Hunting off) the overlap is judged by the assignment texts.
+    Intune assignment filters are checked: opposite include/exclude filters on the same filter ID are excluded as
+    non-conflicting, and remaining conflicts that involve filters are flagged (filtered = $true).
     #>
-    param([object[]]$SettingValues, [hashtable]$Devices, [hashtable]$Targets)
+    param([object[]]$SettingValues, [hashtable]$Devices, [hashtable]$Targets, [hashtable]$AssignmentFilters = @{})
     $rows = @($SettingValues | Where-Object {
             $_ -and (Test-GapsioAssigned $_.assignments) -and ($_.kind -eq 'choice' -or ($_.kind -eq 'simple' -and ([string]$_.value) -match '^(true|false|-?\d+)$'))
         })
@@ -161,6 +260,18 @@ function Get-GapsioPolicyConflicts {
     $short = { param($r) $v = [string]$r.value; $p = "$($r.definitionId)_"; if ($r.display) { [string]$r.display } elseif ($v.StartsWith($p, [StringComparison]::OrdinalIgnoreCase)) { $v.Substring($p.Length) } else { $v } }
     $out = foreach ($k in $candidates) {
         $list = $byDef[$k]; $first = $list[0]
+        # Eliminate pairs that are cleanly separated by opposite include/exclude assignment filters on the same filter ID
+        $hasRealPair = $false
+        for ($i = 0; $i -lt $list.Count -and -not $hasRealPair; $i++) {
+            for ($j = $i + 1; $j -lt $list.Count -and -not $hasRealPair; $j++) {
+                if ([string]$list[$i].value -eq [string]$list[$j].value) { continue }
+                $ta = if ($Targets) { @($Targets[[string]$list[$i].policyId]) } else { @() }
+                $tb = if ($Targets) { @($Targets[[string]$list[$j].policyId]) } else { @() }
+                if (-not (Test-GapsioPoliciesMutuallyExclusiveByFilter -AssignA $ta -AssignB $tb)) { $hasRealPair = $true }
+            }
+        }
+        if (-not $hasRealPair) { continue }
+
         $affected = $null; $names = @(); $overlap = 'Assignment'
         if ($haveDevices) {
             $valuesByDevice = @{}
@@ -187,6 +298,15 @@ function Get-GapsioPolicyConflicts {
             }
             if (-not $shared) { continue }
         }
+        # Collect assignment filter metadata for any filtered policy in this conflict
+        $usedFilters = [System.Collections.Generic.List[object]]::new()
+        if ($Targets) {
+            foreach ($r in $list) {
+                foreach ($fi in (Get-GapsioPolicyFilterInfo -Assignments @($Targets[[string]$r.policyId]) -AssignmentFilters $AssignmentFilters)) {
+                    $usedFilters.Add([pscustomobject]@{ policyName = [string]$r.policyName; mode = $fi.mode; name = $fi.name; id = $fi.id })
+                }
+            }
+        }
         $values = @($list | Group-Object { [string]$_.value } | ForEach-Object {
                 [pscustomobject]@{
                     value    = (& $short $_.Group[0])
@@ -207,6 +327,8 @@ function Get-GapsioPolicyConflicts {
             overlap      = $overlap
             devices      = $affected
             deviceNames  = $names
+            filtered     = [bool]($usedFilters.Count -gt 0)
+            filters      = @($usedFilters)
         }
     }
     @($out | Sort-Object @{ Expression = { [int]$_.devices }; Descending = $true }, setting)
@@ -217,13 +339,14 @@ function Get-GapsioPolicyConflictFindings {
     $c = @($Conflicts | Where-Object { $_ })
     if (-not $c.Count) { return @() }
     $T = { param($en, $de) New-GapsioText -En $en -De $de }
-    $line = { param($x) "$($x.setting) [$($x.platform)]: $((@($x.values | ForEach-Object { "$($_.value) ($((@($_.policies | ForEach-Object name)) -join ', '))" })) -join ' vs. ')$(if ($null -ne $x.devices) { " – $($x.devices) device(s)" })" }
+    $line = { param($x) "$($x.setting) [$($x.platform)]: $((@($x.values | ForEach-Object { "$($_.value) ($((@($_.policies | ForEach-Object name)) -join ', '))" })) -join ' vs. ')$(if ($null -ne $x.devices) { " – $($x.devices) device(s)" })$(if ($x.filtered) { ' [assignment filter]' })" }
     $list = (@($c | Sort-Object setting, platform | Select-Object -First 6 | ForEach-Object { & $line $_ })) -join '; '
     $more = if ($c.Count -gt 6) { ' …' } else { '' }
     $asr = @($c | Where-Object { $_.isAsrRule }).Count
+    $flt = @($c | Where-Object { $_.filtered }).Count
     @(New-GapsioFinding -Severity 'Medium' -Category 'Conflict' -Title (& $T "$($c.Count) Defender setting(s) reach the same devices with different values" "$($c.Count) Defender-Einstellung(en) erreichen dieselben Geräte mit unterschiedlichen Werten") `
-            -Detail (& $T "Two or more assigned Intune policies configure the same setting differently for the same devices: $list$more. Intune treats all policy types as equal – a conflicting setting may not be applied at all$(if ($asr) { ", and a conflicting ASR rule is left out of the merged rule set ($asr rule(s) here)" })." `
-                "Zwei oder mehr zugewiesene Intune-Richtlinien konfigurieren dieselbe Einstellung für dieselben Geräte unterschiedlich: $list$more. Intune behandelt alle Richtlinientypen gleichrangig – eine Einstellung im Konflikt wird möglicherweise gar nicht angewendet$(if ($asr) { ", und eine ASR-Regel im Konflikt fehlt im zusammengeführten Regelsatz (hier $asr Regel(n))" }).") `
+            -Detail (& $T "Two or more assigned Intune policies configure the same setting differently for the same devices: $list$more. Intune treats all policy types as equal – a conflicting setting may not be applied at all$(if ($asr) { ", and a conflicting ASR rule is left out of the merged rule set ($asr rule(s) here)" }).$(if ($flt) { " $flt conflict(s) involve Intune assignment filters – verify whether the filter rules separate the devices." })" `
+                "Zwei oder mehr zugewiesene Intune-Richtlinien konfigurieren dieselbe Einstellung für dieselben Geräte unterschiedlich: $list$more. Intune behandelt alle Richtlinientypen gleichrangig – eine Einstellung im Konflikt wird möglicherweise gar nicht angewendet$(if ($asr) { ", und eine ASR-Regel im Konflikt fehlt im zusammengeführten Regelsatz (hier $asr Regel(n))" }).$(if ($flt) { " Bei $flt Konflikt(en) sind Intune-Zuweisungsfilter aktiv – prüfen, ob die Filterregeln die Geräte trennen." })") `
             -Recommendation (& $T 'Decide on one value per setting: remove it from one of the policies or separate the assignments (exclusion groups). Check the affected devices on the Baseline and ASR pages – they show what is actually in effect.' 'Pro Einstellung für einen Wert entscheiden: aus einer der Richtlinien entfernen oder die Zuweisungen trennen (Ausschlussgruppen). Die betroffenen Geräte auf den Seiten Baseline und ASR prüfen – dort steht, was tatsächlich wirkt.') `
             -Subject 'conflict|settings' -StableKey)
 }
@@ -582,5 +705,43 @@ function Get-GapsioDetectionRuleFindings {
                     -Recommendation (& $T 'Review who may change these rules (Detection tuning permission) and check their queries after schema changes – a query that matches too much acts on every match.' 'Prüfen, wer diese Regeln ändern darf (Berechtigung „Detection tuning“), und die Abfragen nach Schemaänderungen kontrollieren – eine zu breite Abfrage handelt bei jedem Treffer.') -Subject 'detection|actions' -StableKey))
     }
     @($f.ToArray())
+}
+#endregion
+
+#region Intune Multi Admin Approval (operationApprovalPolicies)
+function Get-GapsioMultiAdminApproval {
+    <#
+    .SYNOPSIS
+    Reads Intune Multi Admin Approval policies (Graph beta deviceManagement/operationApprovalPolicies,
+    DeviceManagementRBAC.Read.All). Degrades quietly when the permission is not yet granted on existing tenants.
+    #>
+    $raw = $null
+    try { $raw = @(Invoke-GapsioGraph -Beta -All -Path 'deviceManagement/operationApprovalPolicies') }
+    catch { return [pscustomobject]@{ status = 'no-permission'; policies = @() } }
+    $policies = @(foreach ($p in @($raw | Where-Object { $_ })) {
+            $pt = [string](Get-GapsioProp $p 'policyType')
+            $ps = Get-GapsioProp $p 'policySet'
+            $pst = [string](Get-GapsioProp $ps 'policyType')
+            [pscustomobject]@{
+                id          = [string](Get-GapsioProp $p 'id')
+                displayName = [string](Get-GapsioProp $p 'displayName')
+                policyType  = $(if ($pt) { $pt } else { $pst })
+                approvers   = @(@(Get-GapsioProp $p 'approverGroupIds') | Where-Object { $_ } | ForEach-Object { [string]$_ })
+            }
+        })
+    [pscustomobject]@{ status = 'ok'; policies = $policies }
+}
+
+function Get-GapsioMultiAdminApprovalFindings {
+    param($Maa, [bool]$HasDefenderPolicies = $true)
+    if (-not $Maa -or $Maa.status -ne 'ok' -or -not $HasDefenderPolicies) { return @() }
+    $T = { param($en, $de) New-GapsioText -En $en -De $de }
+    $covered = @($Maa.policies | Where-Object { [string]$_.policyType -match '(?i)role|script|app|config|security|endpoint|policy|all' })
+    if ($covered.Count) { return @() }
+    @(New-GapsioFinding -Severity 'Medium' -Category 'Hygiene' `
+            -Title (& $T 'No Intune Multi Admin Approval policy protects sensitive security changes' 'Keine Intune-Multi-Admin-Approval-Richtlinie schützt sensible Sicherheitsänderungen') `
+            -Detail (& $T 'No active Multi Admin Approval (operationApprovalPolicies) policy covers role, script, app or endpoint security configuration changes. A single compromised or careless Intune administrator can weaken Defender policies or add exclusions without a second administrator approving the change.' 'Keine aktive Multi-Admin-Approval-Richtlinie (operationApprovalPolicies) schützt Rollen-, Skript-, App- oder Sicherheitskonfigurationsänderungen. Ein einzelner kompromittierter oder unachtsamer Intune-Administrator kann Defender-Richtlinien abschwächen oder Exclusions hinzufügen, ohne dass ein zweiter Administrator zustimmt.') `
+            -Recommendation (& $T 'Configure Intune Multi Admin Approval (Tenant administration › Multi Admin Approval) for role assignments, scripts and endpoint security configurations with a dedicated approver group.' 'Intune Multi Admin Approval (Mandantenverwaltung › Genehmigung durch mehrere Administratoren) für Rollen, Skripte und Endpunktsicherheits-Konfigurationen mit eigener Genehmigergruppe aktivieren.') `
+            -Subject 'maa|no-policy' -StableKey)
 }
 #endregion

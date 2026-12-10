@@ -19,7 +19,7 @@ App Service Authentication (Entra ID).
 | Access | Roles, Who can do what?, My access |
 | Licences | Licence indication |
 | Microsoft changes | Change digest: message center posts about security products with deadlines ([module](modules/digest.md)) |
-| History | Changes between runs, exceptions and assignments, Audit evidence (findings by ISO 27001 / NIS2 control, printable) |
+| History | Changes between runs, exceptions and assignments, Audit evidence (findings by ISO 27001 / NIS2 / BSIG § 30 control, printable), Executive report (management summary, PDF/CSV) |
 
 Every table can be filtered and exported as CSV. Device names link to the device page.
 

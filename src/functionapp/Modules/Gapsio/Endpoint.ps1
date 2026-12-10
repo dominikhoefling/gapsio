@@ -1,4 +1,4 @@
-# Gapsio Endpoint: Defender exclusions (Windows, macOS, Linux), allow indicators, ASR rules,
+﻿# Gapsio Endpoint: Defender exclusions (Windows, macOS, Linux), allow indicators, ASR rules,
 # MDAV baseline (target / configured / effective), combined findings and drift.
 #
 # Data model: enumerations are English codes (the portal translates them); free text shown to users
@@ -32,6 +32,8 @@ function New-GapsioDevice {
         sensorHealth = $null; exposure = $null; joinType = $null; lastUser = $null; intuneDeviceId = $null; managedBy = $null
         inventoryAt = $null; localMergeDisabled = $null
         aiAgentProtection = $null   # runtime protection for local AI agents as configured by policy (Posture.ps1); $null = not evaluated
+        aiAgentNetworkInspection = $null   # network inspection for local AI agents (AiAgentNetworkInspection)
+        mxcContainment = $null   # Microsoft Execution Containers (MXC) containment policy (preview)
         avMode = $null; avModeText = 'Unknown'; signatureUpToDate = $null; platformUpToDate = $null; engineUpToDate = $null
         avSignatureVersion = $null; avEngineVersion = $null; avPlatformVersion = $null; avSignatureTime = $null; agentVersion = $null
         checks = [ordered]@{}; networkProtectionSource = $null; localExclusions = 0; localExclusionsHighRisk = 0; policyExclusions = $null; policyExclusionPolicyIds = @(); exclusionAlerts = 0; asr = $null; asrBelowMinimum = $null; asrBlocked = $null
@@ -152,22 +154,50 @@ function Get-GapsioResponseFindings {
 #endregion
 
 #region Policies (Intune / security settings management)
+function Get-GapsioAssignmentFilters {
+    # Intune assignment filters (id -> @{ id; name; platform; rule }). Uses DeviceManagementConfiguration.Read.All (already in Core).
+    $map = @{}
+    try {
+        $rows = @(Invoke-GapsioGraph -Beta -All -Path 'deviceManagement/assignmentFilters?$select=id,displayName,platform,rule')
+        foreach ($f in $rows) {
+            if (-not $f -or -not $f.id) { continue }
+            $map[([string]$f.id).ToLowerInvariant()] = [pscustomobject]@{
+                id       = [string]$f.id
+                name     = [string](Get-GapsioProp $f 'displayName')
+                platform = [string](Get-GapsioProp $f 'platform')
+                rule     = [string](Get-GapsioProp $f 'rule')
+            }
+        }
+    }
+    catch { }   # optional enrichment – missing/unavailable endpoint degrades quietly
+    $map
+}
+
 function Get-GapsioAssignmentText {
     # Assignment texts: "All devices", "All users", "Group: <name>", "Excluded: <name>" (translated in the portal)
-    param([object[]]$Assignments, [hashtable]$GroupNames)
+    # When an Intune assignment filter is attached, appends " [Filter include/exclude: <name>]" so admins see it.
+    param([object[]]$Assignments, [hashtable]$GroupNames, [hashtable]$FilterNames = @{})
     $out = foreach ($a in @($Assignments)) {
         if ($null -eq $a) { continue }
         $t = Get-GapsioProp $a 'target'
         $type = [string](Get-GapsioProp $t '@odata.type')
         $gid = [string](Get-GapsioProp $t 'groupId')
         $gname = if ($gid) { Resolve-GapsioGroupName -GroupId $gid -Cache $GroupNames } else { $null }
-        switch -Wildcard ($type) {
+        $base = switch -Wildcard ($type) {
             '*allDevicesAssignmentTarget' { 'All devices'; break }
             '*allLicensedUsersAssignmentTarget' { 'All users'; break }
             '*exclusionGroupAssignmentTarget' { "Excluded: $gname"; break }
             '*groupAssignmentTarget' { "Group: $gname"; break }
             default { $type }
         }
+        $fid = [string](Get-GapsioProp $t 'deviceAndAppManagementAssignmentFilterId')
+        $ftype = ([string](Get-GapsioProp $t 'deviceAndAppManagementAssignmentFilterType')).ToLowerInvariant()
+        if ($fid -and $ftype -in 'include', 'exclude') {
+            $fObj = if ($FilterNames) { $FilterNames[$fid.ToLowerInvariant()] } else { $null }
+            $fname = if ($fObj -and $fObj.name) { $fObj.name } else { $fid }
+            "$base [Filter $ftype`: $fname]"
+        }
+        else { $base }
     }
     @($out)
 }
@@ -328,12 +358,13 @@ function Get-GapsioEndpointPolicies {
     templates, legacy device configuration) and extracts exclusions and setting values.
     #>
     $groupNames = @{}
+    $assignmentFilters = Get-GapsioAssignmentFilters
     $targets = @{}   # policyId -> raw Intune assignments (for per-device exclusion counts)
     $exclusions = [System.Collections.Generic.List[object]]::new()
     $settingValues = [System.Collections.Generic.List[object]]::new()
     $policies = [System.Collections.Generic.List[object]]::new()
-    # Windows: Defender CSP; macOS: com.apple.managedclient.preferences_<key> (com.microsoft.wdav); Linux: linux_mdatp_*
-    $relevant = '^linux_|defender|mdatp|antivirus|exclu|attacksurfacereduction|controlledfolderaccess|tamperprotection|networkprotection|' + $script:GapsioDeviceControlSetting + '|' +
+    # Windows: Defender CSP (+ AI agent runtime/network/MXC); macOS: com.apple.managedclient.preferences_<key>; Linux: linux_mdatp_*
+    $relevant = '^linux_|defender|mdatp|antivirus|exclu|attacksurfacereduction|controlledfolderaccess|tamperprotection|networkprotection|aiagent|executioncontainer|' + $script:GapsioDeviceControlSetting + '|' +
     '^com\.apple\.managedclient\.preferences_(allowedthreats|disallowedthreatactions|enablerealtimeprotection|enforcementlevel.*|exclusions.*|passivemode|scanarchives|threattypesettings.*|automaticsamplesubmission.*|cloudblocklevel|enabled|diagnosticlevel|behaviormonitoring|ignoreexclusions)$'
 
     # 1) Settings Catalog (incl. endpoint security policies and security settings management from the Defender portal)
@@ -358,7 +389,7 @@ function Get-GapsioEndpointPolicies {
 
         $assign = Invoke-GapsioGraphSafe -Beta -All -Context "Assignments of policy '$($cp.name)'" -Path "deviceManagement/configurationPolicies('$($cp.id)')/assignments"
         $targets[[string]$cp.id] = @($assign)
-        $assignText = Get-GapsioAssignmentText -Assignments @($assign) -GroupNames $groupNames
+        $assignText = Get-GapsioAssignmentText -Assignments @($assign) -GroupNames $groupNames -FilterNames $assignmentFilters
         $tmpl = Get-GapsioProp $cp 'templateReference'
         $platform = Get-GapsioPlatformText ([string]$cp.platforms)
         $policies.Add([pscustomobject]@{
@@ -412,7 +443,7 @@ function Get-GapsioEndpointPolicies {
         if ($hits.Count -eq 0) { continue }
         $assign = Invoke-GapsioGraphSafe -Beta -All -Context "Assignments of template '$($it.displayName)'" -Path "deviceManagement/intents/$($it.id)/assignments"
         $targets[[string]$it.id] = @($assign)
-        $assignText = Get-GapsioAssignmentText -Assignments @($assign) -GroupNames $groupNames
+        $assignText = Get-GapsioAssignmentText -Assignments @($assign) -GroupNames $groupNames -FilterNames $assignmentFilters
         $policies.Add([pscustomobject]@{ id = $it.id; name = $it.displayName; kind = 'EndpointSecurityTemplate'; platforms = 'Windows'; template = $it.templateId; lastModified = [string]$it.lastModifiedDateTime; assignments = $assignText })
         foreach ($h in $hits) {
             $vals = @()
@@ -443,7 +474,7 @@ function Get-GapsioEndpointPolicies {
         if ($found.Count -eq 0) { continue }
         $assign = Invoke-GapsioGraphSafe -Beta -All -Context "Assignments of '$($dc.displayName)'" -Path "deviceManagement/deviceConfigurations/$($dc.id)/assignments"
         $targets[[string]$dc.id] = @($assign)
-        $assignText = Get-GapsioAssignmentText -Assignments @($assign) -GroupNames $groupNames
+        $assignText = Get-GapsioAssignmentText -Assignments @($assign) -GroupNames $groupNames -FilterNames $assignmentFilters
         $policies.Add([pscustomobject]@{ id = $dc.id; name = $dc.displayName; kind = 'LegacyConfiguration'; platforms = 'Windows'; template = [string]$dc.'@odata.type'; lastModified = [string]$dc.lastModifiedDateTime; assignments = $assignText })
         foreach ($f in $found) {
             $type = $legacyMap[$f[0]]
@@ -455,7 +486,7 @@ function Get-GapsioEndpointPolicies {
         }
     }
 
-    [pscustomobject]@{ Exclusions = $exclusions.ToArray(); SettingValues = $settingValues.ToArray(); Policies = $policies.ToArray(); Targets = $targets }
+    [pscustomobject]@{ Exclusions = $exclusions.ToArray(); SettingValues = $settingValues.ToArray(); Policies = $policies.ToArray(); Targets = $targets; AssignmentFilters = $assignmentFilters }
 }
 #endregion
 
@@ -804,7 +835,7 @@ function Get-GapsioFleetFindings {
     param([hashtable]$Devices, $Facts)
     $f = [System.Collections.Generic.List[object]]::new()
     $T = { param($en, $de) New-GapsioText -En $en -De $de }
-    $names = { param($rows) ((@($rows) | Sort-Object deviceName | Select-Object -First 10 | ForEach-Object { $_.deviceName }) -join ', ') + $(if (@($rows).Count -gt 10) { ', …' } else { '' }) }
+    $names = { param($rows) ((@($rows) | Sort-Object { [string]$_.deviceName } | Select-Object -First 10 | ForEach-Object { $_.deviceName }) -join ', ') + $(if (@($rows).Count -gt 10) { ', …' } else { '' }) }
     $all = @($Devices.Values)
 
     foreach ($d in $all) {
@@ -1038,11 +1069,12 @@ function Get-GapsioHygieneFindings {
       - PsExec/WMI ASR rule blocking on ConfigMgr-managed devices (breaks the ConfigMgr client)
       - threat default actions set to Allow / NoAction locally
       - browser extensions rated High/Critical by Vulnerability Management (one finding per extension)
+      - endpoint health: recently active devices failing two or more health signals at once (sensor, AV, updates)
     #>
     param([hashtable]$Devices, $Facts, $Asr)
     $f = [System.Collections.Generic.List[object]]::new()
     $T = { param($en, $de) New-GapsioText -En $en -De $de }
-    $names = { param($rows) ((@($rows) | Sort-Object deviceName | Select-Object -First 10 | ForEach-Object { $_.deviceName }) -join ', ') + $(if (@($rows).Count -gt 10) { ', …' } else { '' }) }
+    $names = { param($rows) ((@($rows) | Sort-Object { [string]$_.deviceName } | Select-Object -First 10 | ForEach-Object { $_.deviceName }) -join ', ') + $(if (@($rows).Count -gt 10) { ', …' } else { '' }) }
     $all = @($Devices.Values)
     $now = [DateTime]::UtcNow
 
@@ -1126,6 +1158,31 @@ function Get-GapsioHygieneFindings {
                     -Detail (& $T "Vulnerability Management rates the $browsers extension '$($x.name)'$vendorEn (ID $($x.id)) as $($x.risk) risk because of the permissions it requests; it is active on: $sample. Extensions run inside the browser with the user's sessions and cookies – outside the scope of ASR rules, SmartScreen and most AV scanning – and are a common path for data theft and session hijacking." "Vulnerability Management stuft die $browsers-Erweiterung '$($x.name)'$vendorDe (ID $($x.id)) wegen der angeforderten Berechtigungen als Risiko $($x.risk) ein; sie ist aktiv auf: $sample. Erweiterungen laufen im Browser mit den Sitzungen und Cookies des Benutzers – außerhalb von ASR-Regeln, SmartScreen und dem meisten AV-Scanning – und sind ein häufiger Weg für Datendiebstahl und Session-Hijacking.") `
                     -Recommendation (& $T 'Review the extension in Vulnerability Management › Browser extensions; block it with an Edge/Chrome extension blocklist policy (ExtensionInstallBlocklist) if it has no business need, or move to an allowlist of approved extensions.' 'Die Erweiterung unter Vulnerability Management › Browsererweiterungen prüfen; ohne geschäftlichen Bedarf per Edge/Chrome-Blockliste (ExtensionInstallBlocklist) sperren oder auf eine Allowlist genehmigter Erweiterungen umstellen.') -Subject "hyg|ext|$($x.id)" -StableKey |
             Add-Member -NotePropertyName deviceCount -NotePropertyValue $x.devices -PassThru | Add-Member -NotePropertyName deviceSample -NotePropertyValue @($x.names | Select-Object -First 10) -PassThru))
+    }
+
+    # 8) Endpoint health: devices that are unhealthy on several fronts at once (sensor, antivirus, updates). Each signal
+    #    alone has its own check; together they mean the device is effectively unprotected and nobody notices.
+    $falsy = { param($v) ([string]$v) -match '^(false|0)$' }
+    $unhealthy = @(foreach ($d in $all) {
+            $ls = $null; try { if ($d.lastSeen) { $ls = ConvertTo-GapsioUtc $d.lastSeen } } catch {}
+            if ($ls -and ($now - $ls).TotalDays -gt 14) { continue }
+            $en = [System.Collections.Generic.List[string]]::new(); $de = [System.Collections.Generic.List[string]]::new()
+            if ($d.sensorHealth -and $d.sensorHealth -ne 'Active') { $en.Add("sensor $($d.sensorHealth)"); $de.Add("Sensor $($d.sensorHealth)") }
+            $chk = Get-GapsioProp $d 'checks'
+            if ($chk -and ($chk['AntivirusEnabled'] -eq 'BAD' -or $chk['RealtimeProtection'] -eq 'BAD')) { $en.Add('real-time protection off'); $de.Add('Echtzeitschutz aus') }
+            $stale = @(foreach ($p in @(@('signatureUpToDate', 'signatures', 'Signaturen'), @('engineUpToDate', 'engine', 'Engine'), @('platformUpToDate', 'platform', 'Plattform'))) { if (& $falsy (Get-GapsioProp $d $p[0])) { , $p } })
+            if ($stale.Count) { $en.Add("outdated $(($stale | ForEach-Object { $_[1] }) -join '/')"); $de.Add("veraltet: $(($stale | ForEach-Object { $_[2] }) -join '/')") }
+            if ($en.Count -ge 2) { [pscustomobject]@{ deviceId = $d.deviceId; deviceName = $d.deviceName; en = ($en -join ', '); de = ($de -join ', '); rtp = [bool]($en -contains 'real-time protection off') } }
+        })
+    if ($unhealthy.Count) {
+        $sample = @($unhealthy | Sort-Object deviceName | Select-Object -First 10)
+        $more = if ($unhealthy.Count -gt 10) { '; …' } else { '' }
+        $sev = if (@($unhealthy | Where-Object { $_.rtp }).Count -or $unhealthy.Count -ge [math]::Max(5, [math]::Ceiling($all.Count * 0.05))) { 'High' } else { 'Medium' }
+        $f.Add((New-GapsioFinding -Severity $sev -Category 'Fleet' -Title (& $T "$($unhealthy.Count) recently active device(s) unhealthy on several fronts" "$($unhealthy.Count) kürzlich aktive(s) Gerät(e) an mehreren Stellen ungesund") `
+                    -Detail (& $T "These devices were seen in the last 14 days and fail at least two endpoint health signals at once (sensor, antivirus, updates): $((@($sample | ForEach-Object { "$($_.deviceName) ($($_.en))" })) -join '; ')$more. One broken signal is usually a glitch; several together mean the device is effectively unprotected or blind – and each single check looks like noise." `
+                        "Diese Geräte waren in den letzten 14 Tagen aktiv und verfehlen mindestens zwei Endpoint-Health-Signale gleichzeitig (Sensor, Antivirus, Updates): $((@($sample | ForEach-Object { "$($_.deviceName) ($($_.de))" })) -join '; ')$more. Ein einzelnes fehlerhaftes Signal ist meist ein Ausreißer; mehrere zusammen bedeuten, dass das Gerät faktisch ungeschützt oder blind ist – und jede Einzelprüfung wirkt wie Rauschen.") `
+                    -Recommendation (& $T 'Start with these devices: run the Defender client analyzer (MDEClientAnalyzer), check connectivity to the Defender endpoints, the update source and whether a third-party product or local policy switched protection off. The Defender portal shows the same signals per device under Endpoints › Device health.' 'Mit diesen Geräten beginnen: Defender Client Analyzer (MDEClientAnalyzer) ausführen, Verbindung zu den Defender-Endpunkten, Update-Quelle und mögliche Abschaltung durch Fremdprodukt oder lokale Richtlinie prüfen. Das Defender-Portal zeigt dieselben Signale je Gerät unter Endpunkte › Gerätegesundheit.') -Subject 'hyg|health' -StableKey |
+            Add-Member -NotePropertyName deviceCount -NotePropertyValue $unhealthy.Count -PassThru | Add-Member -NotePropertyName deviceSample -NotePropertyValue @($sample | ForEach-Object deviceName) -PassThru))
     }
     @($f.ToArray())
 }
@@ -1919,7 +1976,7 @@ function Get-GapsioCoverageFindings {
     param([object[]]$Coverage)
     $T = { param($en, $de) New-GapsioText $en $de }
     $f = [System.Collections.Generic.List[object]]::new()
-    $names = { param($rows) ((@($rows) | Sort-Object deviceName | Select-Object -First 10 | ForEach-Object { $_.deviceName }) -join ', ') + $(if (@($rows).Count -gt 10) { ', …' } else { '' }) }
+    $names = { param($rows) ((@($rows) | Sort-Object { [string]$_.deviceName } | Select-Object -First 10 | ForEach-Object { $_.deviceName }) -join ', ') + $(if (@($rows).Count -gt 10) { ', …' } else { '' }) }
     $notOnb = @($Coverage | Where-Object { $_.status -eq 'NotOnboarded' })
     if ($notOnb.Count) {
         $f.Add((New-GapsioFinding -Severity 'High' -Category 'Coverage' -Title (& $T "$($notOnb.Count) Intune-managed device(s) not onboarded to Defender for Endpoint" "$($notOnb.Count) Intune-verwaltete(s) Gerät(e) nicht in Defender for Endpoint onboarded") `
@@ -2290,8 +2347,9 @@ function Get-GapsioDependencyFindings {
 function Get-GapsioUpdateFindings {
     <#
     .SYNOPSIS
-    Update hygiene: platform/engine age relative to the fleet, signature age, and update-ring design
-    (platform/engine/security-intelligence channels, gradual release).
+    Update hygiene: platform/engine age relative to the fleet, signature age, update-ring design
+    (platform/engine/security-intelligence channels, gradual release) and the effective channel per device
+    (servers in Beta/Preview, pilot ring too large).
     Platform versions are 4.18.YYMMn.x (monthly); Microsoft supports the current and the two previous
     releases (N-2). Engine versions are 1.1.YYMM0.x. Signatures are published several times a day.
     #>
@@ -2372,13 +2430,67 @@ function Get-GapsioUpdateFindings {
             $f.Add((New-GapsioFinding -Severity 'Low' -Category 'Updates' -Title (& $T 'No Defender update rings defined' 'Keine Defender-Update-Ringe definiert') `
                         -Detail (& $T "$($win.Count) Windows devices are onboarded, but no assigned policy sets a platform or engine update channel. Every device then follows Microsoft's default gradual rollout, with no pilot group of your own to catch a problematic platform release before it reaches servers and critical clients." `
                             "$($win.Count) Windows-Geräte sind onboardet, aber keine zugewiesene Richtlinie setzt einen Plattform- oder Engine-Update-Kanal. Alle Geräte folgen dann Microsofts Standard-Rollout, ohne eigene Pilotgruppe, die ein problematisches Plattform-Release abfängt, bevor es Server und kritische Clients erreicht.") `
-                        -Recommendation (& $T 'Define rings: a pilot group on Beta or Current Channel (Preview), the broad population on Current Channel (Staged/Broad).' 'Ringe definieren: Pilotgruppe auf Beta oder Current Channel (Preview), breite Masse auf Current Channel (Staged/Broad).') -Subject 'upd|no-rings' -StableKey))
+                        -Recommendation (& $T 'Define rings: a pilot group on Beta or Current Channel (Preview), the broad population on Current Channel (Staged/Broad). The channels are also the scope for preview features in the Defender portal (Settings › Endpoints › Preview features), so a pilot ring lets you try single features without exposing the whole fleet.' 'Ringe definieren: Pilotgruppe auf Beta oder Current Channel (Preview), breite Masse auf Current Channel (Staged/Broad). Die Kanäle sind auch der Geltungsbereich für Preview-Funktionen im Defender-Portal (Einstellungen › Endpunkte › Preview-Funktionen); mit einem Pilotring lassen sich einzelne Funktionen testen, ohne die ganze Flotte zu exponieren.') -Subject 'upd|no-rings' -StableKey))
         }
         elseif (-not @($configured | Where-Object { $_.v -in 2, 3 }).Count) {
             $f.Add((New-GapsioFinding -Severity 'Low' -Category 'Updates' -Title (& $T 'Defender update rings without a pilot group' 'Defender-Update-Ringe ohne Pilotgruppe') `
                         -Detail (& $T 'Update channels are configured, but no assigned policy puts any device on Beta or Current Channel (Preview). Platform problems are then discovered on the production population instead of a pilot ring.' 'Update-Kanäle sind konfiguriert, aber keine zugewiesene Richtlinie legt Geräte auf Beta oder Current Channel (Preview). Plattformprobleme fallen dann in der Produktion statt im Pilotring auf.') `
                         -Recommendation (& $T 'Assign a small, representative group (IT, security team) to Beta or Preview.' 'Eine kleine, repräsentative Gruppe (IT, Security-Team) auf Beta oder Preview legen.') -Subject 'upd|no-pilot' -StableKey))
         }
+    }
+
+    # 4) Effective update channel per device (DeviceTvmInfoGathering AvPlatformRing / AvEngineRing). Safe deployment only
+    #    works when the early channels hold a small, deliberately chosen population – and Defender's per-feature preview
+    #    controls can be scoped to these channels, so servers there also receive preview features first.
+    $ringOf = {
+        param($v)
+        $s = ([string]$v).Trim().ToLowerInvariant()
+        if (-not $s -or $s -in 'null', 'unknown', '0', 'notconfigured') { return $null }
+        switch -Regex ($s) {
+            '^(1|2)$|beta|insider|prerelease' { 'Beta'; break }
+            '^3$|preview' { 'Preview'; break }
+            '^4$|staged' { 'Staged'; break }
+            '^5$|broad' { 'Broad'; break }
+            '^6$|critical|delay' { 'Critical'; break }
+            default { $null }
+        }
+    }
+    $ringed = @(foreach ($d in $win) {
+            $r = & $ringOf $d.avPlatformRing; if (-not $r) { $r = & $ringOf $d.avEngineRing }
+            if ($r) { [pscustomobject]@{ d = $d; ring = $r } }
+        })
+    $early = @($ringed | Where-Object { $_.ring -in 'Beta', 'Preview' })
+    $earlyServers = @($early | Where-Object { ([string]$_.d.os) -match 'Server' -or ([string]$_.d.deviceType) -eq 'Server' -or ([string]$_.d.assetValue) -eq 'High' })
+    if ($earlyServers.Count) {
+        $list = (@($earlyServers | Sort-Object { [string]$_.d.deviceName } | Select-Object -First 10 | ForEach-Object { "$($_.d.deviceName) ($($_.ring))" }) -join ', ') + $(if ($earlyServers.Count -gt 10) { ', …' } else { '' })
+        $f.Add((New-GapsioFinding -Severity 'Medium' -Category 'Updates' -Title (& $T "$($earlyServers.Count) server(s) or high-value device(s) in an early Defender update channel" "$($earlyServers.Count) Server bzw. hochwertige(s) Gerät(e) in einem frühen Defender-Update-Kanal") `
+                    -Detail (& $T "Defender reports the Beta or Preview channel for: $list. These devices receive platform and engine releases before the broad population – and preview features that are scoped by safe deployment channel reach them first. The early channels are meant for a pilot group that can absorb a faulty release, not for servers or devices tagged as high value." `
+                        "Defender meldet den Kanal Beta oder Preview für: $list. Diese Geräte erhalten Plattform- und Engine-Releases vor der breiten Masse – und nach Safe-Deployment-Kanal gesteuerte Preview-Funktionen erreichen sie zuerst. Die frühen Kanäle sind für eine Pilotgruppe gedacht, die ein fehlerhaftes Release verkraftet, nicht für Server oder als hochwertig markierte Geräte.") `
+                    -Recommendation (& $T 'Move servers and high-value devices to Current Channel (Staged or Broad), or Critical for change-sensitive systems; keep Beta/Preview for IT and security staff devices.' 'Server und hochwertige Geräte auf Current Channel (Staged oder Broad) legen, für änderungsempfindliche Systeme Critical; Beta/Preview für Geräte von IT und Security-Team behalten.') -Subject 'upd|early-servers' -StableKey |
+            Add-Member -NotePropertyName deviceCount -NotePropertyValue $earlyServers.Count -PassThru | Add-Member -NotePropertyName deviceSample -NotePropertyValue @($earlyServers | Select-Object -First 10 | ForEach-Object { $_.d.deviceName }) -PassThru))
+    }
+    if ($ringed.Count -ge 10) {
+        $share = [math]::Round(100 * $early.Count / $ringed.Count)
+        if ($share -gt 25) {
+            $f.Add((New-GapsioFinding -Severity 'Low' -Category 'Updates' -Title (& $T "Defender pilot channels cover $share % of the fleet" "Defender-Pilotkanäle umfassen $share % der Flotte") `
+                        -Detail (& $T "$($early.Count) of $($ringed.Count) Windows devices with a reported update channel are on Beta or Preview. Safe deployment relies on a small early population; when a quarter or more of the fleet is in it, a faulty platform release or preview feature hits a large part of the organisation before anyone can stop it." `
+                            "$($early.Count) von $($ringed.Count) Windows-Geräten mit gemeldetem Update-Kanal sind auf Beta oder Preview. Safe Deployment setzt auf eine kleine frühe Gruppe; liegt ein Viertel der Flotte oder mehr darin, trifft ein fehlerhaftes Plattform-Release oder eine Preview-Funktion einen großen Teil der Organisation, bevor jemand eingreifen kann.") `
+                        -Recommendation (& $T 'Shrink the pilot ring to a representative 5–10 % (IT, security team, one device per hardware/application profile) and put the rest on Staged or Broad.' 'Den Pilotring auf repräsentative 5–10 % verkleinern (IT, Security-Team, ein Gerät pro Hardware-/Anwendungsprofil) und den Rest auf Staged oder Broad legen.') -Subject 'upd|pilot-large' -StableKey |
+                Add-Member -NotePropertyName deviceCount -NotePropertyValue $early.Count -PassThru))
+        }
+    }
+
+    # 5) ClickFix / clipboard protection readiness (DefenderSessionHelper.exe requires Defender platform >= 4.18.2608)
+    $winClients = @($withPlat | Where-Object { ([string]$_.os) -notmatch 'Server' -and ([string]$_.deviceType) -ne 'Server' })
+    $noClickFix = @($winClients | Where-Object { (& $month $_.avPlatformVersion) -lt (26 * 12 + 8) })
+    if ($noClickFix.Count) {
+        $list = (@($noClickFix | Sort-Object { [string]$_.deviceName } | Select-Object -First 10 | ForEach-Object { "$($_.deviceName) ($($_.avPlatformVersion))" }) -join ', ') + $(if ($noClickFix.Count -gt 10) { ', …' } else { '' })
+        $sev = if ($winClients.Count -gt 0 -and ($noClickFix.Count / $winClients.Count) -ge 0.25) { 'Medium' } else { 'Low' }
+        $f.Add((New-GapsioFinding -Severity $sev -Category 'Updates' -Title (& $T "$($noClickFix.Count) Windows client(s) lack Defender ClickFix clipboard protection (platform < 4.18.2608)" "$($noClickFix.Count) Windows-Client(s) ohne Defender-ClickFix-Zwischenablageschutz (Plattform < 4.18.2608)") `
+                    -Detail (& $T "Defender's built-in clipboard monitoring against ClickFix social-engineering attacks (DefenderSessionHelper.exe) starts with Antivirus platform 4.18.2608. These active Windows clients run older platforms: $list." `
+                        "Defenders integrierter Zwischenablageschutz gegen ClickFix-Angriffe (DefenderSessionHelper.exe) startet ab Antivirus-Plattform 4.18.2608. Diese aktiven Windows-Clients laufen noch auf älteren Plattformen: $list.") `
+                    -Recommendation (& $T 'Bring affected Windows clients up to platform 4.18.2608+ via Staged/Broad update rings and ensure real-time and cloud-delivered protection stay active.' 'Betroffene Windows-Clients über Staged-/Broad-Update-Ringe auf Plattform 4.18.2608+ aktualisieren und sicherstellen, dass Echtzeit- und Cloudschutz aktiv bleiben.') -Subject 'upd|clickfix-platform' -StableKey |
+            Add-Member -NotePropertyName deviceCount -NotePropertyValue $noClickFix.Count -PassThru | Add-Member -NotePropertyName deviceSample -NotePropertyValue @($noClickFix | Sort-Object { [string]$_.deviceName } | Select-Object -First 10 | ForEach-Object { $_.deviceName }) -PassThru))
     }
     @($f)
 }
@@ -2394,12 +2506,12 @@ function Get-GapsioInventoryFindings {
       - onboarded Windows devices with no management channel (ManagedBy unknown): no Intune, ConfigMgr or
         security settings management – no Defender policy reaches them
       - ASR rules left in audit mode although the policy has not been touched for 90+ days ("eternal audit")
-            - Linux AV / Tamper Protection (preview) left in audit mode on assigned policies
+      - Linux AV / tamper protection left in audit mode on assigned policies
     #>
     param([hashtable]$Devices, [object[]]$SettingValues, $Asr)
     $f = [System.Collections.Generic.List[object]]::new()
     $T = { param($en, $de) New-GapsioText -En $en -De $de }
-    $names = { param($rows) ((@($rows) | Sort-Object deviceName | Select-Object -First 10 | ForEach-Object { $_.deviceName }) -join ', ') + $(if (@($rows).Count -gt 10) { ', …' } else { '' }) }
+    $names = { param($rows) ((@($rows) | Sort-Object { [string]$_.deviceName } | Select-Object -First 10 | ForEach-Object { $_.deviceName }) -join ', ') + $(if (@($rows).Count -gt 10) { ', …' } else { '' }) }
     $all = @($Devices.Values)
 
     # 1) Ungrouped devices (only when the tenant uses device groups at all)
@@ -2435,6 +2547,16 @@ function Get-GapsioInventoryFindings {
                     -Recommendation (& $T 'Enable security settings management (Defender settings › Endpoints › Enforcement scope) for these devices, or enrol them in Intune. Verify with the "Managed by" field on the device page.' 'Security Settings Management (Defender-Einstellungen › Endpunkte › Erzwingungsbereich) für diese Geräte aktivieren oder sie in Intune aufnehmen. Mit dem Feld „Verwaltet von“ auf der Geräteseite prüfen.') -Subject 'inv|unmanaged' -StableKey))
     }
 
+    # 3b) Windows Server central management coverage (Intune Windows Server Management preview / MDE Security Settings Management)
+    $extServers = @($all | Where-Object { (([string]$_.os) -match 'Server' -or ([string]$_.deviceType) -eq 'Server') -and ([string]$_.os) -match '^Windows' -and $_.managedBy -and $_.managedBy -notmatch '(?i)intune|mde|sense|security\s*settings|^(Unknown|None)$' })
+    if ($extServers.Count -gt 0 -and @($SettingValues).Count -gt 0) {
+        $f.Add((New-GapsioFinding -Severity 'Medium' -Category 'Inventory' -Title (& $T "$($extServers.Count) Windows Server(s) not centrally managed via Intune or Defender Security Settings Management" "$($extServers.Count) Windows Server ohne zentrale Verwaltung über Intune oder Defender Security Settings Management") `
+                    -Detail (& $T "Defender reports legacy/external management ($(@($extServers | ForEach-Object { $_.managedBy } | Sort-Object -Unique) -join ', ')) instead of Intune or Defender Security Settings Management for: $(& $names $extServers). Intune endpoint security baselines, ASR rules and centralised exclusions cannot be enforced or verified against Intune policies for these servers." `
+                        "Defender meldet für diese Server eine externe/klassische Verwaltung ($(@($extServers | ForEach-Object { $_.managedBy } | Sort-Object -Unique) -join ', ')) statt Intune oder Defender Security Settings Management: $(& $names $extServers). Intune-Sicherheitsbaselines, ASR-Regeln und zentrale Exclusions greifen dort nicht und lassen sich in Gapsio nicht gegen Intune-Richtlinien prüfen.") `
+                    -Recommendation (& $T 'Onboard Windows Servers to Intune Server Management (preview) or enable Defender Security Settings Management so Defender policies apply centrally.' 'Windows Server in Intune Server Management (Preview) aufnehmen oder Defender Security Settings Management aktivieren, damit Sicherheitsrichtlinien zentral greifen.') -Subject 'inv|servers-central-mgmt' -StableKey |
+            Add-Member -NotePropertyName deviceCount -NotePropertyValue $extServers.Count -PassThru | Add-Member -NotePropertyName deviceSample -NotePropertyValue @($extServers | Sort-Object { [string]$_.deviceName } | Select-Object -First 10 | ForEach-Object { $_.deviceName }) -PassThru))
+    }
+
     # 4) Eternal audit: ASR rule in audit mode, policy untouched for 90+ days
     $now = [DateTime]::UtcNow
     foreach ($r in @(Get-GapsioProp $Asr 'rules')) {
@@ -2455,7 +2577,7 @@ function Get-GapsioInventoryFindings {
     }
 
     # 5) Linux audit modes: useful for rollout pilots, but not a target state. Antivirus audit mode is generally
-    #    available since October 2026; tamper protection in audit mode is still a preview.
+    #    available since October 2026, tamper protection in audit mode since December 2026.
     $linuxAuditAv = @($SettingValues | Where-Object {
             $_ -and $_.platform -eq 'Linux' -and $_.definitionId -match '^linux_.*antivirusengine_enforcementlevel$' -and
             (Test-GapsioAssigned $_.assignments) -and (([string]$_.display -match 'audit') -or ([string]$_.value -match 'audit'))
@@ -2475,7 +2597,7 @@ function Get-GapsioInventoryFindings {
     if ($linuxAuditTamper.Count) {
         $pol = @($linuxAuditTamper | ForEach-Object { [string]$_.policyName } | Sort-Object -Unique)
         $grp = @($linuxAuditTamper | ForEach-Object { @($_.assignments) } | ForEach-Object { [string]$_ } | Sort-Object -Unique)
-        $f.Add((New-GapsioFinding -Severity 'Medium' -Category 'Inventory' -Title (& $T 'Linux tamper protection in audit mode (preview)' 'Linux-Tamper-Protection im Audit-Modus (Preview)') `
+        $f.Add((New-GapsioFinding -Severity 'Medium' -Category 'Inventory' -Title (& $T 'Linux tamper protection in audit mode' 'Linux-Tamper-Protection im Audit-Modus') `
                     -Detail (& $T "Assigned policy/policies keep Linux tamper protection in audit mode: $($pol -join ', '). Assigned to: $($grp -join ', '). In audit mode, tampering attempts are recorded but not prevented; move to block once the pilot confirms compatibility." "Zugewiesene Richtlinie(n) halten Linux-Tamper-Protection im Audit-Modus: $($pol -join ', '). Zugewiesen an: $($grp -join ', '). Im Audit-Modus werden Manipulationsversuche protokolliert, aber nicht verhindert; nach dem Pilot auf Block wechseln.") `
                     -Recommendation (& $T 'Review pilot events, then enforce block mode tenant-wide (Defender portal or managed config) so local stop/uninstall/reconfigure attempts are blocked.' 'Pilot-Ereignisse prüfen und anschließend mandantenweit den Block-Modus erzwingen (Defender-Portal oder verwaltete Konfiguration), damit lokale Stop-/Deinstallations-/Umkonfigurationsversuche blockiert werden.') -Subject 'inv|linux-tamper-audit' -StableKey))
     }
@@ -3022,16 +3144,17 @@ function Invoke-GapsioEndpointCollection {
 
     $baselineResults = Test-GapsioBaseline -Baseline $baseline -SettingValues $pol.SettingValues -Devices $devices
     # Posture checks on top of the endpoint data (Posture.ps1); a failure in one of them must not fail the run
-    $conflicts = @(); $deviceControl = $null; $disruption = $null; $detections = $null
-    try { $conflicts = @(Get-GapsioPolicyConflicts -SettingValues $pol.SettingValues -Devices $devices -Targets $pol.Targets) } catch { Add-GapsioWarning "Policy conflicts: $($_.Exception.Message)" }
+    $conflicts = @(); $deviceControl = $null; $disruption = $null; $detections = $null; $maa = $null
+    try { $conflicts = @(Get-GapsioPolicyConflicts -SettingValues $pol.SettingValues -Devices $devices -Targets $pol.Targets -AssignmentFilters $pol.AssignmentFilters) } catch { Add-GapsioWarning "Policy conflicts: $($_.Exception.Message)" }
     try { $deviceControl = Get-GapsioDeviceControl -SettingValues $pol.SettingValues -Devices $devices -Targets $pol.Targets } catch { Add-GapsioWarning "Device control: $($_.Exception.Message)" }
     try { $disruption = Get-GapsioDisruptionReadiness -Devices $devices -Coverage $coverage } catch { Add-GapsioWarning "Attack disruption readiness: $($_.Exception.Message)" }
     try { $detections = Get-GapsioDetectionRules } catch { Add-GapsioWarning "Custom detection rules: $($_.Exception.Message)" }
+    try { $maa = Get-GapsioMultiAdminApproval } catch { Add-GapsioWarning "Multi admin approval: $($_.Exception.Message)" }
     $findings = @(Get-GapsioEndpointFindings -Devices $devices -PolicyExclusions $pol.Exclusions -LocalExclusions $local -Indicators $indicators -Baseline $baselineResults -SettingValues $pol.SettingValues -Asr $asr -LinuxEvents $linuxEvents -Policies $pol.Policies) +
         @(Get-GapsioCoverageFindings -Coverage $coverage) + @(Get-GapsioUsageFindings -Exclusions (@($pol.Exclusions) + @($local | Where-Object { $_.present }))) +
         @(Get-GapsioResponseFindings -Facts $response -WindowsDevices @($devices.Values | Where-Object { $_.os -eq 'Windows' }).Count) +
         @(Get-GapsioFleetFindings -Devices $devices -Facts $fleet) + @(Get-GapsioHygieneFindings -Devices $devices -Facts $hygiene -Asr $asr) + @(Get-GapsioMtdFindings -Facts $mtd -Devices $devices) +
-        @(Get-GapsioPolicyConflictFindings -Conflicts $conflicts) + @(Get-GapsioDeviceControlFindings -DeviceControl $deviceControl) + @(Get-GapsioDisruptionFindings -Readiness $disruption) + @(Get-GapsioDetectionRuleFindings -Detections $detections)
+        @(Get-GapsioPolicyConflictFindings -Conflicts $conflicts) + @(Get-GapsioDeviceControlFindings -DeviceControl $deviceControl) + @(Get-GapsioDisruptionFindings -Readiness $disruption) + @(Get-GapsioDetectionRuleFindings -Detections $detections) + @(Get-GapsioMultiAdminApprovalFindings -Maa $maa -HasDefenderPolicies ([bool](@($pol.SettingValues).Count -gt 0)))
     Set-GapsioStaleFindings -Findings $findings -Devices $devices
     $findings = @(Merge-GapsioDeviceFindings -Findings $findings)
 
@@ -3117,6 +3240,7 @@ function Invoke-GapsioEndpointCollection {
         disruption           = $disruption
         detectionRules       = @($(if ($detections) { $detections.rules } else { @() }))
         detectionRulesStatus = $(if ($detections) { $detections.status } else { 'off' })
+        multiAdminApproval   = $maa
         findings             = @($findings)
         seenDefenderSettings = $seen
         warnings             = @(Get-GapsioWarnings)

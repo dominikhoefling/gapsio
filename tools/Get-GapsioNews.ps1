@@ -1,4 +1,4 @@
-#Requires -Version 7.2
+﻿#Requires -Version 7.2
 <#
 .SYNOPSIS
     News agent: collects new items about the Microsoft security products Gapsio audits – Defender for Endpoint and
@@ -77,9 +77,9 @@ function Get-GapsioHint {
     # Which Gapsio module an item may concern – a reading aid for the maintainer, not a decision
     param([string]$Text)
     $h = [System.Collections.Generic.List[string]]::new()
-    if ($Text -match '(?i)exclusion|attack surface reduction|\bASR\b|tamper protection|antivirus|passive mode|device control|network protection|security settings management|onboarding|offboarding|sensor|attack disruption|custom detection|endpoint security polic') { $h.Add('Endpoint') }
-    if ($Text -match '(?i)\bagents?\b|agent id|agent 365|\bMCP\b|copilot studio') { $h.Add('Agents') }
-    if ($Text -match '(?i)unified RBAC|\bPIM\b|privileged identity|access review|access package|role assignment|built-in role|custom role') { $h.Add('Access') }
+    if ($Text -match '(?i)exclusion|attack surface reduction|\bASR\b|tamper protection|antivirus|passive mode|device control|network protection|security settings management|onboarding|offboarding|sensor|attack disruption|custom detection|endpoint security polic|clickfix|sessionhelper|vulnerability shielding|exposure management|windows server|multi admin approval') { $h.Add('Endpoint') }
+    if ($Text -match '(?i)\bagents?\b|agent id|agent 365|\bMCP\b|copilot studio|execution container|\bMXC\b') { $h.Add('Agents') }
+    if ($Text -match '(?i)unified RBAC|\bPIM\b|privileged identity|access review|access package|role assignment|built-in role|custom role|hard deletion') { $h.Add('Access') }
     if ($Text -match '(?i)conditional access') { $h.Add('Agents / Access (Conditional Access)') }
     if ($Text -match '(?i)anti-?phish|quarantine|safe links|safe attachments|tenant allow/block|zero-hour|\bZAP\b|defender for office|teams (message|protection)') { $h.Add('Office') }
     if ($Text -match '(?i)data loss prevention|\bDLP\b|sensitivity label|data security posture') { $h.Add('Purview') }
@@ -94,6 +94,7 @@ $learn = @(
     @{ topic = 'Defender'; name = 'Learn: What''s new on macOS'; url = 'https://learn.microsoft.com/en-us/defender-endpoint/mac-whatsnew' },
     @{ topic = 'Defender'; name = 'Learn: What''s new on Linux'; url = 'https://learn.microsoft.com/en-us/defender-endpoint/linux-whatsnew' },
     @{ topic = 'Defender'; name = 'Learn: What''s new in Defender XDR'; url = 'https://learn.microsoft.com/en-us/defender-xdr/whats-new' },
+    @{ topic = 'Defender'; name = 'Learn: What''s new in Security Exposure Management'; url = 'https://learn.microsoft.com/en-us/security-exposure-management/whats-new'; optional = $true },
     @{ topic = 'Office'; name = 'Learn: What''s new in Defender for Office 365'; url = 'https://learn.microsoft.com/en-us/defender-office-365/defender-for-office-365-whats-new' },
     # Intune: week -> area (h3) -> feature (h4); only the areas that concern device security and policy
     @{ topic = 'Intune'; name = 'Learn: What''s new in Intune'; url = 'https://learn.microsoft.com/en-us/intune/intune-service/fundamentals/whats-new'; mode = 'areas'; areas = 'security|compliance|device configuration|tenant administration|role-based' },
@@ -200,12 +201,17 @@ foreach ($fd in $feeds) {
         if (-not $list.Count) { $empty.Add("$($fd.name) (feed has no entries – retired or moved?)") }
         foreach ($it in $list) {
             if ($null -eq $it -or -not ($it.PSObject.Properties.Name -contains 'title')) { continue }
-            if ($fd.filter -and ([string]$it.title) -notmatch "(?i)$($fd.filter)") { continue }
-            if (([string]$it.title) -match $promo) { continue }
-            $d = $null; try { $d = [DateTime]::Parse([string]$it.pubDate, [Globalization.CultureInfo]::InvariantCulture).ToUniversalTime() } catch { }
+            # InnerText, not [string]$it.description: a CDATA field (WordPress feeds such as the Microsoft Security
+            # blog) comes back as an XmlElement and would be printed as "System.Xml.XmlElement"
+            $field = { param($n) $node = $it.SelectSingleNode($n); if ($node) { $node.InnerText } else { '' } }
+            $title = Strip (& $field 'title')
+            if ($fd.filter -and $title -notmatch "(?i)$($fd.filter)") { continue }
+            if ($title -match $promo) { continue }
+            $d = $null; try { $d = [DateTime]::Parse((& $field 'pubDate'), [Globalization.CultureInfo]::InvariantCulture).ToUniversalTime() } catch { }
             if ($d -and $d -lt $since) { continue }
-            $desc = Strip ([string]$it.description); if ($desc.Length -gt 320) { $desc = $desc.Substring(0, 317) + '…' }
-            $items.Add((New-Item2 -Source $fd.name -Topic $fd.topic -Title ([string]$it.title) -Url ([string]$it.link) -Date $(if ($d) { $d.ToString('yyyy-MM-dd') } else { '' }) -Summary $desc))
+            $desc = Strip ((& $field 'description') -replace '(?s)<p>The post .*? appeared first on .*$', '')
+            if ($desc.Length -gt 320) { $desc = $desc.Substring(0, 317) + '…' }
+            $items.Add((New-Item2 -Source $fd.name -Topic $fd.topic -Title $title -Url (& $field 'link').Trim() -Date $(if ($d) { $d.ToString('yyyy-MM-dd') } else { '' }) -Summary $desc))
         }
     } catch { Write-Warning "RSS parse failed ($($fd.name)): $($_.Exception.Message)" }
 }
