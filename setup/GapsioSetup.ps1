@@ -59,7 +59,7 @@ function Resolve-GapsioFeatures {
     param([string[]]$Features)
     $model = Get-GapsioPermissionModel
     $known = @($model.features | ForEach-Object { $_.id })
-    $aliases = @{ office = 'OfficePreview' }
+    $aliases = @{ office = 'OfficePreview'; purview = 'PurviewPreview' }
     $out = @('Core')
     foreach ($f in @($Features)) {
         if (-not $f) { continue }

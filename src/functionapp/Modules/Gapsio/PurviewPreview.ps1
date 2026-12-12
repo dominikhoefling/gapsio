@@ -315,7 +315,12 @@ CloudAppEvents
     }
 
     # Findings
-    $F = { param($id, $sev, $en, $de, $den, $dde, $ren, $rde) $findings.Add([ordered]@{ id = "purview.$id"; severity = $sev; category = 'purview'; title = @{ en = $en; de = $de }; detail = @{ en = $den; de = $dde }; recommendation = @{ en = $ren; de = $rde } }) }
+    $F = {
+        param($id, $sev, $en, $de, $den, $dde, $ren, $rde)
+        $item = New-GapsioFinding -Severity $sev -Category 'purview' -Title (New-GapsioText -En $en -De $de) -Detail (New-GapsioText -En $den -De $dde) -Recommendation (New-GapsioText -En $ren -De $rde) -Subject "purview.$id" -StableKey
+        $item | Add-Member -NotePropertyName 'id' -NotePropertyValue "purview.$id" -Force
+        $findings.Add($item)
+    }
     $capEdlp = $lic ? @($lic.capabilities | Where-Object { $_.id -eq 'endpointdlp' })[0] : $null
     if ($capable.Count -and $silent -gt 0 -and $cloudAppEventsSeen) {
         & $F 'devices_silent' $(if ($silent / [Math]::Max(1, $capable.Count) -gt 0.5) { 'High' } else { 'Medium' }) 'Capable devices without Endpoint DLP activity' 'DLP-fähige Geräte ohne Endpoint-DLP-Aktivität' "$silent of $($capable.Count) onboarded Windows/macOS devices reported no DLPEndpoint audit event in 30 days." "$silent von $($capable.Count) onboarded Windows-/macOS-Geräten haben in 30 Tagen kein DLPEndpoint-Audit-Ereignis gemeldet." 'Check Purview > Settings > Device onboarding, policy scope (devices/users) and that Endpoint DLP policies include the Devices location.' 'Purview > Einstellungen > Geräte-Onboarding, Policy-Scope (Geräte/Benutzer) und Speicherort „Geräte“ in den Endpoint-DLP-Richtlinien prüfen.'
