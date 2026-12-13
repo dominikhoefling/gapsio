@@ -30,6 +30,7 @@ docs/                this documentation (MkDocs Material) · overrides/ SEO & JS
 
 ```powershell
 pwsh ./tests/Test-Gapsio.ps1              # tests
+node --test ./tests/Test-GapsioOverview.cjs # portal Overview regression tests (Node.js, no dependencies)
 pwsh ./build/New-GapsioDemo.ps1           # portal offline with sample data: open dist/demo/index.html
 pwsh ./build/New-GapsioRelease.ps1        # release assets in dist/release
 az bicep build -f deploy/main.bicep --outfile deploy/azuredeploy.json
@@ -46,6 +47,9 @@ mkdocs serve        # http://127.0.0.1:8000
 
 Every push and pull request runs the tests, parses every PowerShell file, checks that `azuredeploy.json` matches
 `main.bicep`, builds the release assets and builds the documentation with `--strict`.
+The dependency-free Node.js tests exercise Overview snapshot failures, partial counts and localization.
+The documentation sitemap is advertised by the root site's `https://gapsio.cloud/robots.txt`, not a
+`/docs/robots.txt` file.
 
 ## News agent
 

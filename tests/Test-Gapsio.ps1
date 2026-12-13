@@ -2942,12 +2942,13 @@ Write-Host '== Purview deterministic keys, setup aliases, assistant frontmatter 
         $env:GAPSIO_FEATURES = $origFeat
     }
 
-    # 2) Assistant strips YAML frontmatter from synced knowledge docs and registers agentmcp + purview subviews
+    # 2) Assistant strips YAML frontmatter and links to the existing MCP tab and Purview subviews
     $kChunks = @(Get-GapsioKnowledgeSources)
     $leakedFm = @($kChunks | Where-Object { $_.text -match '(?m)^---\s*$' -and $_.text -match '(?m)^description:\s*' })
     & $A ($leakedFm.Count -eq 0) 'Knowledge chunks strip YAML frontmatter cleanly'
     $knownViews = @($script:GapsioAssistantViews | ForEach-Object { $_.view })
-    & $A (($knownViews -contains 'agentmcp') -and ($knownViews -contains 'purviewdevices') -and ($knownViews -contains 'purviewhunting')) 'Assistant knows agentmcp and Purview sub-views'
+    & $A (($knownViews -contains 'agents?tab=mcp') -and ($knownViews -contains 'purviewdevices') -and ($knownViews -contains 'purviewhunting')) 'Assistant knows the Agents MCP tab and Purview sub-views'
+    & $A ((Resolve-GapsioAssistantLink -View '#/agents?tab=mcp' -Allowed $knownViews) -eq 'agents?tab=mcp' -and $null -eq (Resolve-GapsioAssistantLink -View '#/agentmcp' -Allowed $knownViews)) 'Assistant preserves the MCP tab query and rejects the nonexistent agentmcp route'
 } ${function:Assert} $root
 
 # 3) Setup aliases (Purview + Office), Demo Purview data & Docs SEO frontmatter invariants
@@ -2961,6 +2962,7 @@ Write-Host '== Purview deterministic keys, setup aliases, assistant frontmatter 
     $demoPreview = Get-GapsioPreviewDemoData -Now ([DateTime]::UtcNow)
     $demoPvFindings = @($demoPreview.purviewpreview.findings)
     Assert ($demoPvFindings.Count -ge 4 -and @($demoPvFindings | Where-Object { -not $_.key -or $_.key -notmatch '^[0-9a-f]{24}$' -or -not $_.fp -or $_.fp -notmatch '^[0-9a-f]{24}$' -or $_.state -ne $_.severity }).Count -eq 0 -and $demoPreview.purviewpreview.summary.dlpBehaviors -gt 0) 'Demo Purview preview data carries deterministic keys and BehaviorInfo telemetry'
+    Assert (@($demoPvFindings | Where-Object { $_.id -in 'purview.dlp_behaviors_unmonitored', 'purview.dlp_alert_tuning_behaviors' }).Count -eq 0 -and @($demoPreview.purviewpreview.results | Where-Object { $_.key -eq 'dlp_alerts' }).result.Count -gt 0) 'Demo keeps DLP alerts and behavior telemetry without an impossible alert-tuning finding'
 }
 & {
     $docFiles = @(Get-ChildItem -Path (Join-Path $root 'docs') -Recurse -Filter '*.md')
@@ -2978,7 +2980,7 @@ Write-Host '== Purview deterministic keys, setup aliases, assistant frontmatter 
     $dupTitles = @($titles.GetEnumerator() | Where-Object { $_.Value -gt 1 })
     $dupDescs = @($descs.GetEnumerator() | Where-Object { $_.Value -gt 1 })
     Assert ($docFiles.Count -ge 26 -and $missingFm.Count -eq 0 -and $dupTitles.Count -eq 0 -and $dupDescs.Count -eq 0) "All $($docFiles.Count) docs Markdown pages have unique SEO title and description frontmatter"
-    foreach ($p in @('overrides/main.html', 'docs/robots.txt', 'docs/llms.txt', 'docs/assets/social-preview.png', 'docs/assets/favicon.svg')) {
+    foreach ($p in @('overrides/main.html', 'docs/llms.txt', 'docs/assets/social-preview.png', 'docs/assets/favicon.svg')) {
         Assert (Test-Path -LiteralPath (Join-Path $root $p)) "SEO/docs asset exists: $p"
     }
 }

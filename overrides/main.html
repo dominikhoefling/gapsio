@@ -87,7 +87,7 @@
             "name": "Does any tenant data leave our Azure subscription?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "No. Gapsio runs as a self-hosted Azure Function App inside your own Azure subscription using managed identities, workload identity federation, and read-only Microsoft Graph and Defender permissions. There are no client secrets, storage keys, third-party dependencies, or vendor telemetry."
+              "text": "Gapsio stores snapshots in the Storage Account deployed into your own Azure subscription. There is no vendor telemetry, no phone-home licence check, and no third-party code. If enabled, webhooks send finding data to your configured destination, and the assistant sends context to your configured Azure OpenAI deployment. Microsoft Graph, Advanced Hunting, and Defender API processing regions are governed by Microsoft services; Gapsio does not guarantee regional confinement for those calls."
             }
           },
           {
