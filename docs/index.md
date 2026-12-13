@@ -7,7 +7,7 @@ description: Open-source (MIT), self-hosted security posture platform for Micros
 
 **Configured isn't protected.** Gapsio shows where protection in Microsoft Defender, Intune, Office 365, Purview DLP, and AI agents **actually** has gaps – not just what is configured in tenant policies.
 
-It runs entirely in your own Azure subscription: no tenant data ever leaves your environment, there are no client secrets, storage keys, or third-party dependencies, and every check uses granular, read-only permissions granted per feature.
+It runs entirely in your own Azure subscription: snapshots stay in your own Storage Account with no vendor telemetry (optional webhooks and the optional assistant send data only to destinations you configure), there are no client secrets, storage keys, or third-party dependencies, and every check uses granular, read-only permissions granted per feature.
 
 [Explore the interactive live demo](https://gapsio.cloud/docs/demo/){ .md-button .md-button--primary }
 [10-minute quick start](getting-started.md){ .md-button }
