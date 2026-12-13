@@ -15,7 +15,7 @@ storage keys, read-only permissions only – granted per feature. Open source (M
 [Enterprise key](https://gapsio.cloud/#pricing) lifts the 10-row display limit and adds governance – every check
 stays free, see the [open-core promise](docs/manifesto.md).
 
-**Documentation:** see [`docs/`](docs/index.md) (published with MkDocs). **Website and demo:** [gapsio.cloud](https://gapsio.cloud).
+**Documentation:** [gapsio.cloud/docs](https://gapsio.cloud/docs/) · **Interactive live demo:** [gapsio.cloud/docs/demo](https://gapsio.cloud/docs/demo/) · **Website & pricing:** [gapsio.cloud](https://gapsio.cloud)
 
 ## What it shows
 
@@ -33,7 +33,8 @@ stays free, see the [open-core promise](docs/manifesto.md).
   privileged Entra roles, Entra Hard Deletion Protection, device code flow and Intune software compliance for local agents
 - **Access** (optional) – Defender XDR unified RBAC: who holds which Defender role, how (direct, group, PIM eligible, access package), for which data sources – and whether it was ever used
 - **Licensing** (optional) – Defender for Endpoint licence indication: plans owned vs. users entitled vs. client devices actually onboarded and who uses them; servers listed separately
-- **Office (all workloads)** (optional, `OfficePreview`) – Defender for Office 365 across Exchange, Teams, SharePoint & OneDrive: threats in inboxes, allow bypasses, Safe Links workload gaps, risky attachments, outbound compromise signals, SharePoint/OneDrive malware exposure, click-to-alert chains, Email+Teams campaign domains and 400-day policy/anti-phish drift (still only `ThreatHunting.Read.All`)
+- **Office (all workloads)** (optional, `Office` / `OfficePreview`) – Defender for Office 365 across Exchange, Teams, SharePoint & OneDrive: threats in inboxes, allow bypasses, Safe Links workload gaps, risky attachments, outbound compromise signals, SharePoint/OneDrive malware exposure, click-to-alert chains, Email+Teams campaign domains and 400-day policy/anti-phish drift (still only `ThreatHunting.Read.All`)
+- **Purview DLP readiness** (optional, `Purview` / `PurviewPreview`, private preview) – Endpoint DLP capable vs. silent devices, DLP rule overrides, sensitivity label downgrades, compliance role hygiene, and Defender XDR `BehaviorInfo` alert-tuning visibility
 - **Change digest** (optional) – the tenant's message center posts about Defender, Intune, Entra and Purview, sorted by what needs action first; deadlines and major changes become findings you can assign
 - **Third-party AV/EDR** – devices running CrowdStrike, SentinelOne & co. alongside an active Defender Antivirus
 - **History** – dated snapshots and drift between runs, accepted risks with audit log, notifications to Teams, CSV export; portal in English and German

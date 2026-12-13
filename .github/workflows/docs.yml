@@ -8,7 +8,7 @@ name: Docs
 on:
   push:
     branches: [main]
-    paths: ['docs/**', 'mkdocs.yml', 'CHANGELOG.md', 'src/functionapp/www/**', 'build/New-GapsioDemo.ps1', '.github/workflows/docs.yml']
+    paths: ['docs/**', 'overrides/**', 'mkdocs.yml', 'CHANGELOG.md', 'src/functionapp/www/**', 'src/functionapp/config/**', 'build/**', '.github/workflows/docs.yml']
   workflow_dispatch:
 
 permissions:
@@ -30,11 +30,29 @@ jobs:
           python-version: '3.12'
       - run: pip install -r docs/requirements.txt
       - run: mkdocs build --strict
-      - name: Build pseudonymised live demo
+      - name: Build pseudonymised live demo and update sitemap
         shell: pwsh
         run: |
           ./build/New-GapsioDemo.ps1
           Copy-Item -Recurse -Force dist/demo site/demo
+          $sitemapPath = 'site/sitemap.xml'
+          if (Test-Path $sitemapPath) {
+              $today = [DateTime]::UtcNow.ToString('yyyy-MM-dd')
+              $xml = Get-Content -Raw $sitemapPath
+              if ($xml -notmatch 'https://gapsio\.cloud/docs/demo/') {
+                  $entry = "    <url>`n         <loc>https://gapsio.cloud/docs/demo/</loc>`n         <lastmod>$today</lastmod>`n    </url>`n</urlset>"
+                  $xml = $xml -replace '</urlset>', $entry
+                  Set-Content -Path $sitemapPath -Value $xml -Encoding utf8
+                  $gzPath = 'site/sitemap.xml.gz'
+                  if (Test-Path $gzPath) {
+                      $bytes = [System.Text.Encoding]::UTF8.GetBytes($xml)
+                      $fs = [System.IO.File]::Create($gzPath)
+                      $gz = [System.IO.Compression.GZipStream]::new($fs, [System.IO.Compression.CompressionLevel]::Optimal)
+                      $gz.Write($bytes, 0, $bytes.Length)
+                      $gz.Dispose(); $fs.Dispose()
+                  }
+              }
+          }
       - uses: actions/upload-pages-artifact@v5
         with:
           path: site

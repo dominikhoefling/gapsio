@@ -16,15 +16,19 @@
       5. Deploy the function code and start the first run
 
     Features (-Features) – each feature only adds the permissions it needs (see setup/permissions.json):
-      Core        always     Intune policies: exclusions, ASR configuration, MDAV baseline
+      Core        always     Intune policies: exclusions, ASR configuration, MDAV baseline, Multi Admin Approval
       Hunting     default    Advanced Hunting: device state, local exclusions, effective ASR mode, local AI agents
       Indicators  default    Allow indicators from Defender for Endpoint
+      Response    default    Response readiness: pending investigations, forgotten isolations, untriaged alerts
       Coverage    default    Defender coverage gaps: Intune-managed devices not onboarded to Defender
       Detections  optional   Custom detection rules: switched off automatically, disabled, acting automatically
-      Agents      default    AI agents: Entra Agent ID, Agent 365 registry, Conditional Access coverage
-      Access      optional   Admin roles: active, eligible via PIM, requestable via access packages
+      Agents      default    AI agents: Entra Agent ID, Agent 365 catalog, Conditional Access, MCP & Tools
+      AgentsDeep  optional   Deep agent posture: riskyAgents, permission blast radius, custom security attributes, inactivity
+      Access      optional   Defender XDR unified RBAC: active, eligible via PIM, access packages, unused permissions
+      Audit       optional   Unified audit log for Defender portal actions (offboarding, live response, settings)
       Licensing   optional   Defender for Endpoint licence indication: SKUs, licensed users, onboarded devices without a licensed user
-    Office        optional   Defender for Office 365 all workloads (alias OfficePreview): Exchange, Teams, SharePoint & OneDrive, click-to-alert chains, anti-phish drift
+      Office      optional   Defender for Office 365 all workloads (alias OfficePreview): Exchange, Teams, SharePoint & OneDrive, click-to-alert chains, anti-phish drift
+      Purview     optional   Purview DLP private preview (alias PurviewPreview): licences, roles, sensitivity labels, Endpoint & AI DLP hunting
       Digest      optional   Change digest: message center posts about Defender, Intune, Entra and Purview – deadlines and what to do
       Inventory   optional   Device inventory via Intune Remediations (use -DeviceInventory, deploys a detection script)
     Show the exact permissions without installing:  ./setup/Install-Gapsio.ps1 -ShowPermissions -Features Hunting,Agents

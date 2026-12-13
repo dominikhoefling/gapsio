@@ -1,3 +1,8 @@
+---
+title: Microsoft Purview Endpoint DLP Readiness – Silent Devices, Overrides & BehaviorInfo
+description: "Audit Microsoft Purview Data Loss Prevention readiness: capable vs silent Endpoint DLP devices, DLP overrides, sensitivity label downgrades, compliance roles, and Defender XDR BehaviorInfo alert tuning."
+---
+
 # Purview DLP preview (optional, private preview)
 
 The `purviewpreview` module shows how ready a tenant is for Microsoft Purview Data Loss Prevention. It reads data only and changes nothing.
@@ -5,10 +10,10 @@ The `purviewpreview` module shows how ready a tenant is for Microsoft Purview Da
 ## Enable
 
 ```powershell
-./setup/Install-Gapsio.ps1 -ResourceGroup rg-gapsio -Features Hunting,Indicators,Coverage,Response,Agents,PurviewPreview
+./setup/Install-Gapsio.ps1 -ResourceGroup rg-gapsio -Features Hunting,Indicators,Coverage,Response,Agents,Purview
 ```
 
-On an existing installation, run `./setup/Update-Gapsio.ps1` with the same `-Features` value.
+(`Purview` is an alias for `PurviewPreview`.) On an existing installation, run `./setup/Update-Gapsio.ps1` with the same `-Features` value.
 
 ## What it collects
 

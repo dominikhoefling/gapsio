@@ -1,3 +1,8 @@
+---
+title: Known Microsoft Graph, Defender API & Platform Limitations
+description: Transparent documentation of Microsoft Graph beta endpoints, Linux and macOS Settings Catalog caveats, ClickFix clipboard state, Attack Disruption APIs, and third-party MDM limits.
+---
+
 # Known limitations
 
 - **Beta APIs**: Intune policies (`configurationPolicies`, `intents`, `deviceConfigurations`), Defender unified RBAC (`roleManagement/defender`) and the agent
@@ -25,9 +30,9 @@
 - **GPO-only settings** (e.g. *Turn off Microsoft Defender Antivirus*, `ThreatIdDefaultAction`) are only visible when
   they are delivered through Intune ADMX or show up as registry changes in the last 30 days.
 - **Effective settings in the Defender portal** (per device): no public API; Gapsio uses Advanced Hunting instead.
-- **Defender capabilities from late 2026 without an API** – not rated because nothing reports their state yet:
+- **Defender capabilities from late 2026 without a policy-state API** – not rated as an on/off toggle because nothing reports their toggle state yet:
   the *Preview features* page in the Defender portal (Gapsio rates the update channels it is scoped to instead),
-  clipboard protection against ClickFix-style paste-and-run lures, and vulnerability shielding (network protection
+  whether clipboard monitoring against ClickFix-style paste-and-run lures is locally overridden on a device (Gapsio *does* check the prerequisite Defender platform version `4.18.2608+` for `DefenderSessionHelper.exe`), and vulnerability shielding (network protection
   blocking exploits of known vulnerabilities before a patch is installed). Network protection itself is rated.
   Intune's CIS benchmark auditing (preview) reports compliance in Intune; Gapsio keeps its own MDAV baseline.
 - **Intune software compliance policies** (preview) have no documented Graph schema; the related agents check

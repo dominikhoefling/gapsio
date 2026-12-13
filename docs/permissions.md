@@ -1,3 +1,8 @@
+---
+title: Least-Privilege Microsoft Graph & Defender Read-Only Permissions Reference
+description: Complete feature-by-feature breakdown of every read-only Microsoft Graph and WindowsDefenderATP permission used by Gapsio, sourced directly from setup/permissions.json.
+---
+
 # Features and permissions
 
 Gapsio follows least privilege: every feature adds only the read-only application permissions it needs – nothing

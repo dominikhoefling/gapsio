@@ -10,7 +10,7 @@
       "name": "ISO/IEC 27001:2022 Annex A",
       "short": "ISO 27001",
       "controls": [
-        { "id": "A.5.9", "title": { "en": "Inventory of information and other associated assets", "de": "Inventar der Informationen und anderen damit verbundenen Werte" }, "match": ["endpoint:Inventory", "endpoint:Coverage", "agents:Agent", "agents:Accountability"] },
+        { "id": "A.5.9", "title": { "en": "Inventory of information and other associated assets", "de": "Inventar der Informationen und anderen damit verbundenen Werte" }, "match": ["endpoint:Inventory", "endpoint:Coverage", "agents:Agent", "agents:Accountability", "licensing:Licensing"] },
         { "id": "A.5.15", "title": { "en": "Access control", "de": "Zugangssteuerung" }, "match": ["access:LeastPrivilege", "agents:ConditionalAccess", "agents:AgentPermissions"] },
         { "id": "A.5.18", "title": { "en": "Access rights", "de": "Zugangsrechte" }, "match": ["access:LeastPrivilege", "agents:AgentPermissions"] },
         { "id": "A.5.23", "title": { "en": "Information security for use of cloud services", "de": "Informationssicherheit für die Nutzung von Cloud-Diensten" }, "match": ["agents:Agent", "agents:ConditionalAccess", "agents:AgentRisk", "agents:McpServer", "officepreview:Office"] },
@@ -38,7 +38,7 @@
         { "id": "(e)", "title": { "en": "Security in acquisition, development and maintenance, including vulnerability handling", "de": "Sicherheit bei Erwerb, Entwicklung und Wartung, einschließlich Management von Schwachstellen" }, "match": ["endpoint:Updates", "digest:ServiceChange", "agents:McpServer"] },
         { "id": "(f)", "title": { "en": "Assessing the effectiveness of cybersecurity risk-management measures", "de": "Bewertung der Wirksamkeit von Risikomanagementmaßnahmen" }, "match": ["endpoint:Baseline", "endpoint:Conflict", "endpoint:Dependency", "endpoint:Combined", "endpoint:Coverage", "agents:AgentRisk", "agents:Combined", "digest:ServiceChange"] },
         { "id": "(g)", "title": { "en": "Basic cyber hygiene practices", "de": "Grundlegende Verfahren der Cyberhygiene" }, "match": ["endpoint:Exclusion", "endpoint:Indicator", "endpoint:ASR", "endpoint:Device", "endpoint:Hygiene", "endpoint:DeviceControl", "endpoint:Fleet", "officepreview:Office", "purviewpreview:purview"] },
-        { "id": "(i)", "title": { "en": "Access control policies and asset management", "de": "Konzepte für die Zugriffskontrolle und Management von Anlagen" }, "match": ["access:LeastPrivilege", "access:Platform", "endpoint:Inventory", "agents:Agent", "agents:Accountability", "agents:AgentPermissions"] },
+        { "id": "(i)", "title": { "en": "Access control policies and asset management", "de": "Konzepte für die Zugriffskontrolle und Management von Anlagen" }, "match": ["access:LeastPrivilege", "access:Platform", "endpoint:Inventory", "agents:Agent", "agents:Accountability", "agents:AgentPermissions", "licensing:Licensing"] },
         { "id": "(j)", "title": { "en": "Multi-factor or continuous authentication", "de": "Multi-Faktor-Authentifizierung oder kontinuierliche Authentifizierung" }, "match": ["agents:ConditionalAccess"] }
       ]
     }

@@ -1,3 +1,8 @@
+---
+title: Gapsio Web Portal – Views, Drift History, Risk Acceptance & AI Assistant
+description: Dependency-free bilingual (EN/DE) posture portal with Entra ID sign-in, strict CSP, SVG charts, risk acceptances, assignments, ISO 27001 / NIS2 Executive Reports, and optional Azure OpenAI assistant.
+---
+
 # Portal
 
 The portal is served by the Function App itself under `https://<function app>.azurewebsites.net/` and protected by
@@ -15,9 +20,11 @@ App Service Authentication (Entra ID).
 | Area | Views |
 |---|---|
 | Endpoint | Overview, Findings, Exclusions (policy, local, indicators, EDR), ASR rules (rules, device groups, devices, exclusions), Devices, Baseline, Policy conflicts, Device control, Attack disruption, Detection rules |
-| AI agents | Agents (cloud / local), Conditional Access |
-| Access | Roles, Who can do what?, My access |
-| Licences | Licence indication |
+| Office 365 (MDO) | Office overview, Anti-phish & drift, Policy map, Policy changes (400d), Quarantine releases, Teams protection, SharePoint & cross-workload ([module](modules/office-preview.md)) |
+| Purview DLP (preview) | Purview overview (`AlertInfo` + `BehaviorInfo`), Capable & silent devices, Purview licensing, Compliance roles, Hunting probes ([module](modules/purview-preview.md)) |
+| AI agents | Agents (cloud / local), MCP servers, Conditional Access ([module](modules/agents.md)) |
+| Access | Roles, Who can do what?, My access ([module](modules/access.md)) |
+| Licences | Defender for Endpoint licence indication ([module](modules/licensing.md)) |
 | Microsoft changes | Change digest: message center posts about security products with deadlines ([module](modules/digest.md)) |
 | History | Changes between runs, exceptions and assignments, Audit evidence (findings by ISO 27001 / NIS2 / BSIG § 30 control, printable), Executive report (management summary, PDF/CSV) |
 

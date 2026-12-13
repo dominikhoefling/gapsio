@@ -1,3 +1,8 @@
+---
+title: The Gapsio Open-Core Promise – Every Security Check Stays MIT Open Source
+description: Why every Microsoft Defender, Intune, Office 365, Purview, and AI agent security check in Gapsio stays permanently MIT open source, and what the Enterprise key unlocks.
+---
+
 # Gapsio – the open-core promise
 
 Gapsio is open source (MIT) and has a paid Enterprise edition. This page says exactly what that means, so that

@@ -1,3 +1,8 @@
+---
+title: Microsoft Defender for Endpoint Licensing Audit – P1/P2 vs Onboarded Devices
+description: Reconcile Microsoft Defender for Endpoint P1, P2, and Business licences against entitled users and onboarded client devices to spot unlicensed endpoints, unused seats, and over-consumption.
+---
+
 # Licensing (optional) – Defender for Endpoint
 
 Off by default. Enable with the feature `Licensing` (it needs `Hunting` for the device mapping):

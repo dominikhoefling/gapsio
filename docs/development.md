@@ -1,3 +1,8 @@
+---
+title: Development, Local Testing & Release Verification
+description: Repository structure, offline PowerShell test suite (Test-Gapsio.ps1), pseudonymised demo builder, Bicep compilation, and reproducible signed releases.
+---
+
 # Development and releases
 
 ## Repository layout
@@ -7,14 +12,17 @@ deploy/              main.bicep (source), azuredeploy.json (compiled – keep in
 setup/               Install-, Update-, Uninstall-Gapsio, Grant-GapsioPermissions, New-GapsioAppRegistrations,
                      permissions.json (permission model), GapsioSetup.ps1 (shared helpers)
 src/functionapp/
-  Modules/Gapsio/  Core.ps1, Endpoint.ps1, Agents.ps1, Access.ps1, Gapsio.psd1 (version)
-  CollectEndpoint, CollectAgents, CollectAccess, RunOnDemand, Api, Portal   (functions)
+  Modules/Gapsio/    Core.ps1, Endpoint.ps1, Posture.ps1, Agents.ps1, Access.ps1, Licensing.ps1,
+                     OfficePreview.ps1, OfficeAntiPhish.ps1, PurviewPreview.ps1, Digest.ps1,
+                     Assistant.ps1, License.ps1, Gapsio.psd1 (version)
+  CollectEndpoint, CollectAgents, CollectAccess, CollectLicensing,
+  CollectOfficePreview, CollectPurviewPreview, CollectDigest, RunOnDemand, Api, Portal (functions)
   www/               portal (HTML/CSS/JS, no dependencies, English/German)
-  config/            mdav-baseline.json
-build/               New-GapsioPackage.ps1, New-GapsioRelease.ps1, New-GapsioDemo.ps1
+  config/            mdav-baseline.json, control-mapping.json, knowledge/*.md (assistant corpus)
+build/               New-GapsioPackage.ps1, New-GapsioRelease.ps1, New-GapsioDemo.ps1, Sync-GapsioKnowledge.ps1
 tests/               Test-Gapsio.ps1 (logic and end-to-end tests with sample data, no Azure needed)
                      tenant/ test data in a test tenant · vm/ test VM and local exclusions
-docs/                this documentation (MkDocs Material)
+docs/                this documentation (MkDocs Material) · overrides/ SEO & JSON-LD templates
 .github/workflows/   ci.yml, release.yml, docs.yml
 ```
 

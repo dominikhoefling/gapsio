@@ -1,3 +1,8 @@
+---
+title: Microsoft 365 Security Message Center Digest – Defender, Intune, Entra & Purview Deadlines
+description: Track Microsoft 365 Message Center service changes and action deadlines affecting Microsoft Defender, Intune, Entra ID, and Purview as prioritized, assignable security posture findings.
+---
+
 # Change digest
 
 Feature `Digest` (off by default). What Microsoft announces for the security products Gapsio audits – and what it asks

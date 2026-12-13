@@ -1,3 +1,8 @@
+---
+title: Defender XDR Unified RBAC Audit – Effective Permissions, PIM & Unused Roles
+description: Audit Microsoft Defender XDR Unified RBAC role assignments across direct users, groups, PIM eligibility, and Entra Access Packages, detect unused active permissions, and give users a self-service My Access view.
+---
+
 # Access (optional)
 
 Off by default. Enable with the feature `Access`:

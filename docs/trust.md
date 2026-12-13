@@ -1,3 +1,8 @@
+---
+title: Security Review, Threat Model, Data Flows & Empty SBOM
+description: "Security architecture questionnaire for CISO and InfoSec reviews of Gapsio: read-only permissions, Entra-only storage, strict CSP, zero secrets, and an empty third-party SBOM."
+---
+
 # Trust and security review
 
 This page is written for the security team that has to approve Gapsio before it is installed. It collects what such

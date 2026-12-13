@@ -1,3 +1,8 @@
+---
+title: Support, Security Reporting & Troubleshooting
+description: How to reach Gapsio support, report security issues privately, and share tenant-free diagnostic logs safely.
+---
+
 # Support
 
 | | |

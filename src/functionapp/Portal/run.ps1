@@ -25,7 +25,7 @@ function Send-File {
 $principal = Get-GapsioPrincipal -Request $Request
 if (-not $principal.ok) {
     $msg = [System.Net.WebUtility]::HtmlEncode($principal.message)
-    Send-File -Status $principal.status -ContentType 'text/html; charset=utf-8' -Body "<!doctype html><html lang=`"de`"><meta charset=`"utf-8`"><title>Gapsio</title><body><h1>Gapsio</h1><p>$msg</p></body></html>"
+    Send-File -Status $principal.status -ContentType 'text/html; charset=utf-8' -Body "<!doctype html><html lang=`"en`"><meta charset=`"utf-8`"><title>Gapsio</title><body><h1>Gapsio</h1><p>$msg</p></body></html>"
     return
 }
 
