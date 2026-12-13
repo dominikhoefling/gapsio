@@ -2875,13 +2875,113 @@ Write-Host '== Agent 365 Ignite 2026 & Intune filter checks (unit)' -ForegroundC
     $cOne = @(Get-GapsioPolicyConflicts -SettingValues $svFlt -Devices $devs2 -Targets $tOne -AssignmentFilters $fMap)
     & $A ($cOne.Count -eq 1 -and $cOne[0].filtered -eq $true -and $cOne[0].filters[0].name -eq 'Laptops') 'Intune filters: partially filtered conflict is flagged with filter name'
 
-    # 5) ISO 27001 / NIS2 control mapping includes purviewpreview, digest and new agent categories
+    # 5) ISO 27001 / NIS2 control mapping includes purviewpreview, digest, licensing and new agent categories
     $cm = Get-Content -Raw (Join-Path $Root 'src/functionapp/config/control-mapping.json') | ConvertFrom-Json
     $allMatches = @($cm.frameworks | ForEach-Object { $_.controls } | ForEach-Object { $_.match })
-    & $A (($allMatches -contains 'purviewpreview:purview') -and ($allMatches -contains 'digest:ServiceChange') -and ($allMatches -contains 'agents:AgentRisk') -and ($allMatches -contains 'agents:AgentPermissions') -and ($allMatches -contains 'agents:McpServer')) 'Control mapping covers purviewpreview, digest and new agent categories'
+    & $A (($allMatches -contains 'purviewpreview:purview') -and ($allMatches -contains 'licensing:Licensing') -and ($allMatches -contains 'digest:ServiceChange') -and ($allMatches -contains 'agents:AgentRisk') -and ($allMatches -contains 'agents:AgentPermissions') -and ($allMatches -contains 'agents:McpServer')) 'Control mapping covers purviewpreview, licensing, digest and new agent categories'
     $nis2Ids = @(@($cm.frameworks | Where-Object { $_.id -eq 'nis2' }).controls | ForEach-Object id)
-    & $A (($nis2Ids -contains '(a)') -and ($nis2Ids -contains '(d)')) 'Control mapping covers NIS2 Art. 21(2)(a) and (d)'
+    & $A (($nis2Ids -contains '(a)') -and ($nis2Ids -contains '(d)') -and ($nis2Ids -contains '(i)')) 'Control mapping covers NIS2 Art. 21(2)(a), (d) and (i)'
 } ${function:Assert} $root
+
+Write-Host '== Purview deterministic keys, setup aliases, assistant frontmatter & SEO invariants (unit)' -ForegroundColor Cyan
+& $mod {
+    param($A, $Root)
+    # 1) Invoke-GapsioPurviewPreviewCollection deterministic finding keys + BehaviorInfo alert tuning
+    $origGraph = ${function:Invoke-GapsioGraph}
+    $origHunt = ${function:Invoke-GapsioHunting}
+    $origFeat = $env:GAPSIO_FEATURES
+    try {
+        $env:GAPSIO_FEATURES = 'core,hunting,purviewpreview'
+        function script:Invoke-GapsioGraph {
+            param([string]$Path, [switch]$Beta, [switch]$All, [hashtable]$Headers)
+            if ($Path -eq 'subscribedSkus') {
+                return @([pscustomobject]@{ skuPartNumber = 'SPE_E5'; capabilityStatus = 'Enabled'; consumedUnits = 10; prepaidUnits = [pscustomobject]@{ enabled = 12 }; servicePlans = @([pscustomobject]@{ servicePlanName = 'MICROSOFTENDPOINTDLP'; provisioningStatus = 'Success' }) })
+            }
+            if ($Path -like 'users?*') { return [pscustomobject]@{ '@odata.count' = 10 } }
+            if ($Path -like 'roleManagement/directory/roleAssignments*17315797*') {
+                return @([pscustomobject]@{ id = 'ra-1'; principal = [pscustomobject]@{ '@odata.type' = '#microsoft.graph.user'; displayName = 'Clara Compliance'; userPrincipalName = 'clara@fabrikam.de'; accountEnabled = $true } })
+            }
+            if ($Path -like 'roleManagement/*') { return @() }
+            if ($Path -like '*sensitivityLabels*') {
+                return @([pscustomobject]@{ id = 'lbl-1'; name = 'Confidential'; description = 'Internal'; sensitivity = 10; isActive = $true; contentFormats = @('file', 'email') })
+            }
+            return @()
+        }
+        function script:Invoke-GapsioHunting {
+            param([string]$Query, [string]$Timespan)
+            if ($Query -match 'project DeviceId, DeviceName = tolower') {
+                return @(
+                    [pscustomobject]@{ DeviceId = 'd1'; DeviceName = 'pc-01.fabrikam.de'; OSPlatform = 'Windows11'; OSVersion = '10.0.26100'; LastSeen = [DateTime]::UtcNow.ToString('o') },
+                    [pscustomobject]@{ DeviceId = 'd2'; DeviceName = 'pc-02.fabrikam.de'; OSPlatform = 'Windows11'; OSVersion = '10.0.26100'; LastSeen = [DateTime]::UtcNow.ToString('o') }
+                )
+            }
+            if ($Query -match 'RecordType\) == 63' -and $Query -match 'by Device') {
+                return @([pscustomobject]@{ Device = 'pc-01.fabrikam.de'; events = 14; LastEvent = [DateTime]::UtcNow.ToString('o'); operations = @('FileCopiedToRemovableMedia') })
+            }
+            if ($Query -match 'summarize overrides = count') {
+                return @([pscustomobject]@{ User = 'user1@fabrikam.de'; overrides = 3; operations = @('FileCopiedToRemovableMedia'); justifications = @('Customer export'); LastEvent = [DateTime]::UtcNow.ToString('o') })
+            }
+            if ($Query -match 'BehaviorEntities') {
+                return @([pscustomobject]@{ ActionType = 'DlpPolicyMatch'; Categories = 'DataLossPrevention'; behaviors = 5; devices = 1; users = 1; LastEvent = [DateTime]::UtcNow.ToString('o') })
+            }
+            return @()
+        }
+        $pv1 = Invoke-GapsioPurviewPreviewCollection
+        $pv2 = Invoke-GapsioPurviewPreviewCollection
+        & $A ($pv1.findings.Count -ge 4 -and $pv1.summary.dlpBehaviors -eq 5 -and $pv1.summary.silentDevices -eq 1) 'Purview collector computes silent devices and DLP behaviors'
+        $badKeys = @($pv1.findings | Where-Object { -not $_.key -or $_.key -notmatch '^[0-9a-f]{24}$' -or -not $_.fp -or $_.fp -notmatch '^[0-9a-f]{24}$' -or -not $_.label -or $_.state -ne $_.severity })
+        & $A ($badKeys.Count -eq 0) 'Purview findings carry deterministic key, fp, label and severity state'
+        $k1 = ($pv1.findings | ForEach-Object { "$($_.key)|$($_.fp)" }) -join ';'
+        $k2 = ($pv2.findings | ForEach-Object { "$($_.key)|$($_.fp)" }) -join ';'
+        & $A ($k1 -eq $k2) 'Purview finding keys and fingerprints are deterministic across runs'
+        & $A (@($pv1.findings | Where-Object { $_.id -eq 'purview.dlp_alert_tuning_behaviors' }).Count -eq 1) 'Purview emits dlp_alert_tuning_behaviors when BehaviorInfo > 0 and AlertInfo == 0'
+    }
+    finally {
+        Set-Item function:script:Invoke-GapsioGraph $origGraph
+        Set-Item function:script:Invoke-GapsioHunting $origHunt
+        $env:GAPSIO_FEATURES = $origFeat
+    }
+
+    # 2) Assistant strips YAML frontmatter from synced knowledge docs and registers agentmcp + purview subviews
+    $kChunks = @(Get-GapsioKnowledgeSources)
+    $leakedFm = @($kChunks | Where-Object { $_.text -match '(?m)^---\s*$' -and $_.text -match '(?m)^description:\s*' })
+    & $A ($leakedFm.Count -eq 0) 'Knowledge chunks strip YAML frontmatter cleanly'
+    $knownViews = @($script:GapsioAssistantViews | ForEach-Object { $_.view })
+    & $A (($knownViews -contains 'agentmcp') -and ($knownViews -contains 'purviewdevices') -and ($knownViews -contains 'purviewhunting')) 'Assistant knows agentmcp and Purview sub-views'
+} ${function:Assert} $root
+
+# 3) Setup aliases (Purview + Office), Demo Purview data & Docs SEO frontmatter invariants
+& {
+    . (Join-Path $root 'setup/GapsioSetup.ps1')
+    $resolved = @(Resolve-GapsioFeatures -Features @('Hunting', 'Office', 'Purview'))
+    Assert (($resolved -contains 'OfficePreview') -and ($resolved -contains 'PurviewPreview')) 'Setup Resolve-GapsioFeatures resolves both Office and Purview aliases'
+}
+& {
+    . (Join-Path $root 'build/Get-GapsioPreviewDemoData.ps1')
+    $demoPreview = Get-GapsioPreviewDemoData -Now ([DateTime]::UtcNow)
+    $demoPvFindings = @($demoPreview.purviewpreview.findings)
+    Assert ($demoPvFindings.Count -ge 4 -and @($demoPvFindings | Where-Object { -not $_.key -or $_.key -notmatch '^[0-9a-f]{24}$' -or -not $_.fp -or $_.fp -notmatch '^[0-9a-f]{24}$' -or $_.state -ne $_.severity }).Count -eq 0 -and $demoPreview.purviewpreview.summary.dlpBehaviors -gt 0) 'Demo Purview preview data carries deterministic keys and BehaviorInfo telemetry'
+}
+& {
+    $docFiles = @(Get-ChildItem -Path (Join-Path $root 'docs') -Recurse -Filter '*.md')
+    $titles = @{}; $descs = @{}; $missingFm = @()
+    foreach ($df in $docFiles) {
+        $raw = Get-Content -LiteralPath $df.FullName -Raw
+        if ($raw -notmatch '(?s)\A---\r?\n(.*?)\r?\n---\r?\n') { $missingFm += $df.Name; continue }
+        $fm = $Matches[1]
+        $t = if ($fm -match '(?m)^title:\s*(.+)$') { $Matches[1].Trim().Trim('"', "'") } else { '' }
+        $d = if ($fm -match '(?m)^description:\s*(.+)$') { $Matches[1].Trim().Trim('"', "'") } else { '' }
+        if (-not $t -or -not $d) { $missingFm += $df.Name; continue }
+        $titles[$t] = ($titles[$t] -as [int]) + 1
+        $descs[$d] = ($descs[$d] -as [int]) + 1
+    }
+    $dupTitles = @($titles.GetEnumerator() | Where-Object { $_.Value -gt 1 })
+    $dupDescs = @($descs.GetEnumerator() | Where-Object { $_.Value -gt 1 })
+    Assert ($docFiles.Count -ge 26 -and $missingFm.Count -eq 0 -and $dupTitles.Count -eq 0 -and $dupDescs.Count -eq 0) "All $($docFiles.Count) docs Markdown pages have unique SEO title and description frontmatter"
+    foreach ($p in @('overrides/main.html', 'docs/robots.txt', 'docs/llms.txt', 'docs/assets/social-preview.png', 'docs/assets/favicon.svg')) {
+        Assert (Test-Path -LiteralPath (Join-Path $root $p)) "SEO/docs asset exists: $p"
+    }
+}
 
 if ($OutDir) {
     New-Item -ItemType Directory -Force -Path $OutDir | Out-Null

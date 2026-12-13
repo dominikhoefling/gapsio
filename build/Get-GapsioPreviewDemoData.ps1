@@ -34,20 +34,24 @@ function Get-GapsioPreviewDemoData {
         }
     }
     $cap = { param($id, $label, $lic, $en, $co, $sku, $plan) [ordered]@{ id = $id; label = $label; licensed = $lic; enabled = $en; consumed = $co; sources = @($(if ($lic) { [ordered]@{ skuPartNumber = $sku; enabled = $en; consumed = $co; status = 'Enabled'; plans = @("$plan (Success)") } })) } }
+    $hash = {
+        param([string]$Text)
+        $bytes = [System.Security.Cryptography.SHA256]::HashData([System.Text.Encoding]::UTF8.GetBytes($Text.ToLowerInvariant()))
+        ([Convert]::ToHexString($bytes)).Substring(0, 24).ToLowerInvariant()
+    }
     $mkFind = {
         param($id, $sev, $tEn, $tDe, $dEn, $dDe, $rEn, $rDe)
-        $bytes = [System.Security.Cryptography.SHA256]::HashData([System.Text.Encoding]::UTF8.GetBytes("find|purview|$id|"))
-        $key = -join ($bytes | ForEach-Object { $_.ToString('x2') })
+        $titleObj = (& $T $tEn $tDe)
         [ordered]@{
-            key            = $key.Substring(0, 24)
+            key            = (& $hash "find|purview|purview.$id|")
             id             = "purview.$id"
-            fp             = "purview|$id|"
-            label          = "purview · $tEn"
+            fp             = (& $hash "$sev|$dEn")
+            label          = $titleObj
+            state          = $sev
             severity       = $sev
             category       = 'purview'
-            state          = 'Open'
             subject        = "purview.$id"
-            title          = (& $T $tEn $tDe)
+            title          = $titleObj
             detail         = (& $T $dEn $dDe)
             recommendation = (& $T $rEn $rDe)
         }
