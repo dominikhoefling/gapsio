@@ -19,6 +19,9 @@ jobs:
         shell: pwsh
         run: ./tests/Test-Gapsio.ps1
 
+      - name: Portal Overview regression tests (no dependencies)
+        run: node --test tests/Test-GapsioOverview.cjs
+
       - name: Parse all PowerShell files
         shell: pwsh
         run: |

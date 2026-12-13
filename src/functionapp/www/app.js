@@ -80,6 +80,7 @@
     // overview
     'ov.title': ['Overview', 'Übersicht'], 'ov.aria': ['Findings by severity: {0}', 'Befunde nach Schweregrad: {0}'],
     'ov.clean': ['No open findings. The ward line is closed.', 'Keine offenen Befunde. Die Verteidigungslinie ist geschlossen.'],
+    'ov.partial': ['Incomplete assessment: data unavailable for {0}. Counts cover only loaded modules.', 'Unvollständige Bewertung: Daten für {0} nicht verfügbar. Die Zähler berücksichtigen nur geladene Module.'],
     'ov.open': ['{0} open finding(s)', '{0} offene(r) Befund(e)'], 'ov.crit': [', {0} of them critical', ', davon {0} kritisch'],
     'ov.combined': [' {0} finding(s) only arise from a combination of several weaknesses.', ' {0} Befund(e) entstehen erst aus der Kombination mehrerer Schwächen.'],
     'ov.devices': ['devices in Defender', 'Geräte in Defender'], 'ov.policyExcl': ['exclusions in policies', 'Exclusions in Richtlinien'], 'ov.localExcl': ['local exclusions on devices', 'lokale Exclusions auf Geräten'],
@@ -1667,17 +1668,20 @@
     },
 
     async overview(main) {
-      let ep = null, ac = null, ag = null, li = null, of = null, pv = null, dg = null, epErr = null, acErr = null, agErr = null;
+      let ep = null, ac = null, ag = null, li = null, of = null, pv = null, dg = null, epErr = null, acErr = null, agErr = null, liErr = null, ofErr = null, pvErr = null, dgErr = null;
       await Promise.all([
-        hasMod('digest') ? loadDigest().then(x => dg = x).catch(() => null) : null,
+        hasMod('digest') ? loadDigest().then(x => dg = x).catch(e => dgErr = e) : null,
         loadEndpoint().then(x => ep = x).catch(e => epErr = e),
         hasMod('agents') ? loadAgents().then(x => ag = x).catch(e => agErr = e) : null,
         hasMod('access') ? loadAccess().then(x => ac = x).catch(e => acErr = e) : null,
-        hasMod('licensing') ? loadLicensing().then(x => li = x).catch(() => null) : null,
-        hasMod('officepreview') ? loadOfficePreview().then(x => of = x).catch(() => null) : null,
-        hasMod('purviewpreview') ? loadPurview().then(x => pv = x).catch(() => null) : null]);
+        hasMod('licensing') ? loadLicensing().then(x => li = x).catch(e => liErr = e) : null,
+        hasMod('officepreview') ? loadOfficePreview().then(x => of = x).catch(e => ofErr = e) : null,
+        hasMod('purviewpreview') ? loadPurview().then(x => pv = x).catch(e => pvErr = e) : null]);
       main.append(h('h1', null, t('ov.title')));
-      if (!ep && !ac && !ag && !li && !of && !pv && !dg) { main.append(noData(epErr || agErr || acErr, 'all')); return; }
+      const unavailable = [['endpoint', epErr], ['agents', agErr], ['access', acErr], ['licensing', liErr], ['officepreview', ofErr], ['purviewpreview', pvErr], ['digest', dgErr]].filter(([, err]) => err);
+      const partial = unavailable.length ? t('ov.partial', unavailable.map(([module]) => code('mod', module)).join(', ')) : '';
+      for (const [module, err] of unavailable) main.append(h('h2', null, code('mod', module)), noData(err, module));
+      if (!ep && !ac && !ag && !li && !of && !pv && !dg) return;
 
       if (ep || ag || ac || li || of || pv || dg) {
         await loadAcceptances();
@@ -1689,12 +1693,12 @@
         const counts = {};
         for (const f of allFindings) if (!acc[f.key]) counts[f.severity] = (counts[f.severity] || 0) + 1;
         const total = SEV.reduce((a, s) => a + (counts[s] || 0), 0);
-        const line = h('div', { class: 'ward-line', role: 'img', 'aria-label': t('ov.aria', SEV.map(s => `${code('sev', s)} ${counts[s] || 0}`).join(', ')) },
-          total ? SEV.filter(s => counts[s]).map(s => h('span', { style: `width:${(counts[s] / total) * 100}%;background:var(${SEV_VAR[s]})`, title: `${code('sev', s)}: ${counts[s]}` })) : h('span', { style: 'width:100%;background:var(--sev-ok)' }));
+        const line = h('div', { class: 'ward-line', role: 'img', 'aria-label': [t('ov.aria', SEV.map(s => `${code('sev', s)} ${counts[s] || 0}`).join(', ')), partial].filter(Boolean).join(' ') },
+          total ? SEV.filter(s => counts[s]).map(s => h('span', { style: `width:${(counts[s] / total) * 100}%;background:var(${SEV_VAR[s]})`, title: `${code('sev', s)}: ${counts[s]}` })) : h('span', { style: `width:100%;background:var(${partial ? '--muted' : '--sev-ok'})` }));
         const legend = h('div', { class: 'ward-legend' }, SEV.map(s => h('a', { href: `#/findings?sev=${encodeURIComponent(s)}`, style: `--c:var(${SEV_VAR[s]})` }, h('b', null, num(counts[s])), h('i', null, code('sev', s)))));
         const crit = counts.Critical || 0;
         const comb = allFindings.filter(f => !acc[f.key] && f.category === 'Combined').length;
-        const statement = total === 0 ? t('ov.clean') : `${t('ov.open', num(total))}${crit ? t('ov.crit', crit) : ''}.${comb ? t('ov.combined', comb) : ''}`;
+        const statement = total === 0 && !partial ? t('ov.clean') : `${t('ov.open', num(total))}${crit ? t('ov.crit', crit) : ''}.${comb ? t('ov.combined', comb) : ''}${partial ? ` ${partial}` : ''}`;
         main.append(h('section', { class: 'ward', 'aria-label': t('v.findings') }, line, legend, h('p', { class: 'ward-statement' }, statement)));
       }
       const fact = (b, s) => h('div', { class: 'fact' }, h('b', null, b), h('span', null, s));
@@ -1711,8 +1715,6 @@
           s.usbWithoutPolicy ? fact(num(s.usbWithoutPolicy), t('ov.usb')) : null,
           s.disruptionGaps ? fact(num(s.disruptionGaps), t('ov.disruption')) : null,
           s.detectionRulesOff ? fact(t('ov.of', s.detectionRulesOff, s.detectionRules || 0), t('ov.detections')) : null));
-      } else {
-        main.append(noData(epErr, 'endpoint'));
       }
       if (hasMod('agents')) {
         if (ag) {
@@ -1721,7 +1723,7 @@
             fact(num(s.cloudAgents), t('ov.cloud', s.withEntraId || 0)), fact(t('ov.of', s.identitiesCovered || 0, s.withEntraId || 0), t('ov.caId')),
             fact(t('ov.of', s.usersCovered || 0, s.agentUsers || 0), t('ov.caUser')), fact(num(s.localAgents), t('ov.local', s.localDevices || 0)),
             fact(num(s.localAutoApprove), t('ov.autoApprove'))));
-        } else main.append(h('h2', null, t('nav.agents')), noData(agErr, 'agents'));
+        }
       }
       if (of && arr(of.results).length) {
         const byKey = Object.fromEntries(arr(of.results).map(r => [r.key, r]));

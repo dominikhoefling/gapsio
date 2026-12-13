@@ -12,9 +12,10 @@ a **patch** version only fixes bugs. Update with `./setup/Update-Gapsio.ps1 -Res
 - **Docs & SEO (`mkdocs.yml`, `overrides/main.html`, `docs/**`, `New-GapsioDemo.ps1`, `docs.yml`)**: added unique search-intent `<title>` and `<meta name="description">` metadata across all 26 documentation pages and the public demo, Open Graph / Twitter Cards with `assets/social-preview.png`, Schema.org JSON-LD (`SoftwareApplication`, `FAQPage`, `TechArticle`), `robots.txt`, `llms.txt`, and live-demo inclusion in `sitemap.xml`.
 
 ### Fixed
+- **PR #34 review follow-up**: assistant MCP links now open `#/agents?tab=mcp`; Overview retains enabled-module load errors, shows per-module notices and qualifies partial totals without a green all-clear. Removed the impossible Purview demo behavior finding and ineffective `/docs/robots.txt` (the origin-root file already lists the docs sitemap). Corrected Purview latest-only evidence/WORM claims and qualified optional webhook, Azure OpenAI and Microsoft API data flows in docs, structured FAQ and assistant knowledge.
 - **Purview DLP – deterministic finding keys (`PurviewPreview.ps1`)**: Purview findings now emit stable `key`, `fp`, `label`, `state`, and `subject` properties via `New-GapsioFinding -StableKey` so they participate in `#/findings`, risk acceptances, assignments, ISO 27001 / NIS2 Audit Evidence, and Executive Reports.
 - **Compliance mapping (`control-mapping.json`)**: mapped `licensing:Licensing` to ISO/IEC 27001:2022 `A.5.9` and NIS2 Art. 21(2)**(i)** alongside `A.5.32`.
-- **Assistant (`Assistant.ps1`)**: stripped YAML frontmatter from synced Markdown knowledge documents before RAG chunking and registered `agentmcp` and Purview sub-views in `$script:GapsioAssistantViews`.
+- **Assistant (`Assistant.ps1`)**: stripped YAML frontmatter from synced Markdown knowledge documents before RAG chunking and registered the Agents MCP tab and Purview sub-views in `$script:GapsioAssistantViews`.
 - **Portal & docs polish**: fixed broken licence pricing anchor (`https://gapsio.cloud/#pricing`), unauthenticated fallback HTML `lang="en"`, broken Markdown table in `docs/installation.md`, and outdated module/view tables in `docs/portal.md`, `docs/security.md`, `docs/compliance.md`, `docs/limitations.md`, and `docs/development.md`.
 
 ## [0.14.0] – 2026-12-10

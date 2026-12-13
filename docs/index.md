@@ -54,7 +54,7 @@ Your subscription / resource group
 
 ## Principles
 
-- **Self-hosted & empty SBOM** – everything runs and stays in your Azure subscription and region with zero PowerShell Gallery or npm dependencies ([security review](trust.md)).
+- **Self-hosted & empty SBOM** – the Function App and snapshot storage run in your Azure subscription with zero PowerShell Gallery or npm dependencies; optional outbound flows are described below ([security review](trust.md)).
 - **Least privilege** – each feature adds only the read-only permissions it needs ([features and permissions](permissions.md)).
 - **No secrets** – managed identity, workload identity federation, App Service Authentication without a client secret.
 - **Fits large organisations** – the identity team can create the app registrations up front, the Azure team only attaches them ([separation of duties](separation-of-duties.md)).
@@ -63,7 +63,7 @@ Your subscription / resource group
 ## Frequently asked questions
 
 ### Does any tenant data leave our Azure subscription?
-No. Gapsio deploys an Azure Function App and Storage Account into your own resource group. All Graph, Advanced Hunting, and Defender API calls stay inside your tenant and Azure region. There is no telemetry, no phone-home licence check, and no third-party code.
+Gapsio stores snapshots in the Storage Account deployed into your own Azure subscription. There is no vendor telemetry, no phone-home licence check, and no third-party code. If enabled, webhooks send finding data to your configured destination, and the assistant sends context to your configured Azure OpenAI deployment. Microsoft Graph, Advanced Hunting, and Defender API processing regions are governed by Microsoft services; Gapsio does not guarantee regional confinement for those calls.
 
 ### Can we run Gapsio alongside Maester or Microsoft Secure Score?
 Yes – they complement each other well. Keep Maester in CI/CD for Entra and tenant configuration regression tests, and run Gapsio daily to verify what actually reaches endpoints, which exclusions or allows weaken protection in practice, and how posture drifts over 365+ days.
