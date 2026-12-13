@@ -359,6 +359,8 @@ tr.chg-row-Changed td:first-child { box-shadow: inset 3px 0 0 var(--sev-mittel);
 .notice-bar { padding: 9px 36px; font-size: 13.5px; border-bottom: 1px solid var(--rule); background: color-mix(in srgb, var(--sev-mittel) 12%, var(--surface)); color: var(--ink); }
 .notice-bar[hidden] { display: none; }
 .notice-bar.lic-Expired, .notice-bar.lic-Invalid, .notice-bar.lic-WrongTenant { background: color-mix(in srgb, var(--sev-krit) 10%, var(--surface)); }
+.notice-bar.demo-bar { background: color-mix(in srgb, var(--accent) 8%, var(--surface)); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 16px; }
+.notice-bar.demo-bar .demo-links { display: inline-flex; flex-wrap: wrap; gap: 14px; }
 .notice-bar a { font-weight: 600; }
 .side-foot .license-link { display: block; margin-top: 4px; color: var(--ink-3); text-decoration: none; font-size: 12px; }
 .side-foot .license-link:hover { text-decoration: underline; }

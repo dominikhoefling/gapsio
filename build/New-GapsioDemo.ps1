@@ -116,6 +116,26 @@ if ($leaks.Count) { Remove-Item $tmp -Recurse -Force; throw "Demo data not clean
 Write-Host "Demo data pseudonymised: $(@($mapper.Map.Values).Count) values replaced, leak check passed."
 "window.GAPSIO_DEMO = $json;" | Set-Content -Path (Join-Path $demo 'demo-data.js') -Encoding utf8
 $html = Get-Content -Raw (Join-Path $demo 'index.html')
-if ($html -notmatch 'demo-data\.js') { $html = $html -replace '<script src="app.js"', '<script src="demo-data.js"></script><script src="app.js"'; Set-Content -Path (Join-Path $demo 'index.html') -Value $html -Encoding utf8 }
+$demoHead = @'
+  <title>Gapsio Live Demo – Microsoft Defender, Entra Agent ID, MDO &amp; Purview Posture</title>
+  <meta name="description" content="Explore the interactive Gapsio security posture portal with sample data: effective Microsoft Defender exclusions, Intune ASR rules, Entra Agent ID &amp; Copilot protection, Defender for Office 365, Purview DLP, Unified RBAC, and ISO 27001 / NIS2 audit evidence.">
+  <meta name="robots" content="index, follow">
+  <link rel="canonical" href="https://gapsio.cloud/docs/demo/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Gapsio">
+  <meta property="og:title" content="Gapsio Live Demo – Effective Microsoft Defender &amp; AI Agent Posture">
+  <meta property="og:description" content="Interactive demo of the self-hosted posture portal for Microsoft Defender for Endpoint, Intune, Entra Agent ID, Defender for Office 365, Purview DLP, and ISO 27001 / NIS2 evidence.">
+  <meta property="og:url" content="https://gapsio.cloud/docs/demo/">
+  <meta property="og:image" content="https://gapsio.cloud/docs/assets/social-preview.png">
+  <meta property="og:image:width" content="1280">
+  <meta property="og:image:height" content="640">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Gapsio Live Demo – Effective Microsoft Defender &amp; AI Agent Posture">
+  <meta name="twitter:description" content="Interactive demo of the self-hosted posture portal for Microsoft Defender for Endpoint, Intune, Entra Agent ID, Defender for Office 365, Purview DLP, and ISO 27001 / NIS2 evidence.">
+  <meta name="twitter:image" content="https://gapsio.cloud/docs/assets/social-preview.png">
+'@
+$html = $html -replace '<title>Gapsio</title>', $demoHead.Trim()
+if ($html -notmatch 'demo-data\.js') { $html = $html -replace '<script src="app.js"', '<script src="demo-data.js"></script><script src="app.js"' }
+Set-Content -Path (Join-Path $demo 'index.html') -Value $html -Encoding utf8
 Remove-Item $tmp -Recurse -Force
 Write-Host "Demo created: $demo"

@@ -283,6 +283,9 @@
     'rep.cov': ['Module coverage', 'Modul-Abdeckung'], 'rep.col.asof': ['Last run', 'Letzter Lauf'], 'rep.col.open': ['Open', 'Offen'], 'rep.col.accepted': ['Accepted', 'Akzeptiert'], 'rep.col.total': ['Total', 'Gesamt'],
     'rep.foot': ['Generated from read-only snapshot data inside the customer Azure subscription. Evidence mapping aid, not a formal certification or legal advice.', 'Erstellt aus rein lesenden Snapshot-Daten innerhalb der eigenen Azure-Subscription. Zuordnungshilfe für Nachweise, keine formale Zertifizierung oder Rechtsberatung.'],
     'ov.conflicts': ['settings in a policy conflict', 'Einstellungen im Policy-Konflikt'], 'ov.usb': ['devices using USB storage without device control', 'Geräte mit USB-Speicher ohne Device Control'], 'ov.disruption': ['gaps in attack disruption readiness', 'Lücken bei der Attack-Disruption-Readiness'], 'ov.detections': ['custom detection rules not running', 'Custom-Detection-Regeln laufen nicht'],
+    'ov.pv.behaviors': ['DLP behaviors in BehaviorInfo (30d)', 'DLP-Behaviors in BehaviorInfo (30T)'], 'ov.pv.labels': ['sensitivity labels', 'Vertraulichkeitsbezeichnungen'],
+    'demo.notice': ['Interactive demo with pseudonymised sample data · Self-hosted in your Azure subscription', 'Interaktive Demo mit pseudonymisierten Beispieldaten · Self-Hosted in Ihrer Azure-Subscription'],
+    'demo.docs': ['Documentation', 'Dokumentation'], 'demo.github': ['GitHub (MIT)', 'GitHub (MIT)'], 'demo.site': ['Website & pricing', 'Website & Preise'],
     // office module: all-workloads probes on documented hunting columns (back end: OfficePreview.ps1)
     'mod.officepreview': ['Office 365 (MDO)', 'Office 365 (MDO)'], 'mod.purviewpreview': ['Purview DLP (preview)', 'Purview DLP (Preview)'], 'cat.Office': ['Office 365', 'Office 365'], 'cat.purview': ['Purview DLP', 'Purview DLP'],
     'om.oldData': ['This data is from an older Gapsio version – run the Office module once to see the current checks.', 'Diese Daten stammen aus einer älteren Gapsio-Version – das Office-Modul einmal ausführen, um die aktuellen Prüfungen zu sehen.'],
@@ -1664,27 +1667,33 @@
     },
 
     async overview(main) {
-      let ep = null, ac = null, ag = null, li = null, dg = null, epErr = null, acErr = null, agErr = null;
+      let ep = null, ac = null, ag = null, li = null, of = null, pv = null, dg = null, epErr = null, acErr = null, agErr = null;
       await Promise.all([
         hasMod('digest') ? loadDigest().then(x => dg = x).catch(() => null) : null,
         loadEndpoint().then(x => ep = x).catch(e => epErr = e),
         hasMod('agents') ? loadAgents().then(x => ag = x).catch(e => agErr = e) : null,
         hasMod('access') ? loadAccess().then(x => ac = x).catch(e => acErr = e) : null,
-        hasMod('licensing') ? loadLicensing().then(x => li = x).catch(() => null) : null]);
+        hasMod('licensing') ? loadLicensing().then(x => li = x).catch(() => null) : null,
+        hasMod('officepreview') ? loadOfficePreview().then(x => of = x).catch(() => null) : null,
+        hasMod('purviewpreview') ? loadPurview().then(x => pv = x).catch(() => null) : null]);
       main.append(h('h1', null, t('ov.title')));
-      if (!ep && !ac && !ag) { main.append(noData(epErr || agErr || acErr, 'all')); return; }
+      if (!ep && !ac && !ag && !li && !of && !pv && !dg) { main.append(noData(epErr || agErr || acErr, 'all')); return; }
 
-      if (ep || ag) {
+      if (ep || ag || ac || li || of || pv || dg) {
         await loadAcceptances();
         const acc = acceptedMap();
+        const allFindings = [
+          ...arr(ep && ep.findings), ...arr(ag && ag.findings), ...arr(ac && ac.findings), ...arr(li && li.findings),
+          ...arr(of && of.findings).filter(f => f && f.key), ...arr(pv && pv.findings).filter(f => f && f.key), ...arr(dg && dg.findings).filter(f => f && f.key)
+        ].filter(f => f && f.key);
         const counts = {};
-        for (const f of [...arr(ep && ep.findings), ...arr(ag && ag.findings)]) if (!acc[f.key]) counts[f.severity] = (counts[f.severity] || 0) + 1;
+        for (const f of allFindings) if (!acc[f.key]) counts[f.severity] = (counts[f.severity] || 0) + 1;
         const total = SEV.reduce((a, s) => a + (counts[s] || 0), 0);
         const line = h('div', { class: 'ward-line', role: 'img', 'aria-label': t('ov.aria', SEV.map(s => `${code('sev', s)} ${counts[s] || 0}`).join(', ')) },
           total ? SEV.filter(s => counts[s]).map(s => h('span', { style: `width:${(counts[s] / total) * 100}%;background:var(${SEV_VAR[s]})`, title: `${code('sev', s)}: ${counts[s]}` })) : h('span', { style: 'width:100%;background:var(--sev-ok)' }));
         const legend = h('div', { class: 'ward-legend' }, SEV.map(s => h('a', { href: `#/findings?sev=${encodeURIComponent(s)}`, style: `--c:var(${SEV_VAR[s]})` }, h('b', null, num(counts[s])), h('i', null, code('sev', s)))));
         const crit = counts.Critical || 0;
-        const comb = [...arr(ep && ep.findings), ...arr(ag && ag.findings)].filter(f => f.category === 'Combined').length;
+        const comb = allFindings.filter(f => !acc[f.key] && f.category === 'Combined').length;
         const statement = total === 0 ? t('ov.clean') : `${t('ov.open', num(total))}${crit ? t('ov.crit', crit) : ''}.${comb ? t('ov.combined', comb) : ''}`;
         main.append(h('section', { class: 'ward', 'aria-label': t('v.findings') }, line, legend, h('p', { class: 'ward-statement' }, statement)));
       }
@@ -1713,6 +1722,26 @@
             fact(t('ov.of', s.usersCovered || 0, s.agentUsers || 0), t('ov.caUser')), fact(num(s.localAgents), t('ov.local', s.localDevices || 0)),
             fact(num(s.localAutoApprove), t('ov.autoApprove'))));
         } else main.append(h('h2', null, t('nav.agents')), noData(agErr, 'agents'));
+      }
+      if (of && arr(of.results).length) {
+        const byKey = Object.fromEntries(arr(of.results).map(r => [r.key, r]));
+        const val = (k, f) => byKey[k] && byKey[k].status === 'ok' ? num((arr(byKey[k].result)[0] || {})[f] || 0) : '–';
+        main.append(h('h2', null, h('a', { href: '#/officepreview' }, t('nav.office'))), h('div', { class: 'facts' },
+          fact(val('threat_in_inbox', 'inInbox'), t('om.kpi.inbox')),
+          fact(val('threat_allowed', 'messages'), t('om.kpi.allowed')),
+          fact(val('safelinks_clicks', 'clickedThrough'), t('om.kpi.clicks')),
+          fact(val('teams_threats', 'stillThere'), t('om.kpi.teams')),
+          fact(val('spo_malware', 'files'), t('om.kpi.spo')),
+          fact(val('click_then_endpoint', 'chains'), t('om.kpi.chains'))));
+      }
+      if (pv && pv.summary) {
+        const s = pv.summary;
+        main.append(h('h2', null, h('a', { href: '#/purview' }, t('nav.purview'))), h('div', { class: 'facts' },
+          fact(num(s.capableDevices || 0), t('pv.capable')),
+          fact(num(s.dlpActiveDevices || 0), t('pv.active')),
+          fact(num(s.silentDevices || 0), t('pv.silent')),
+          s.dlpBehaviors !== null && s.dlpBehaviors !== undefined ? fact(num(s.dlpBehaviors), t('ov.pv.behaviors')) : null,
+          s.labels !== null && s.labels !== undefined ? fact(num(s.labels), t('ov.pv.labels')) : null));
       }
       if (ac) {
         const s = ac.summary;
@@ -1749,19 +1778,21 @@
             { title: t('col.duration'), text: r => r.durationSec ? `${r.durationSec} s` : '–' }]
         }));
       }
-      main.append(warningsBlock([...arr(ep && ep.warnings), ...arr(ag && ag.warnings), ...arr(ac && ac.warnings), ...arr(li && li.warnings)]) || '');
+      const wb = warningsBlock([...arr(ep && ep.warnings), ...arr(ag && ag.warnings), ...arr(ac && ac.warnings), ...arr(li && li.warnings), ...arr(of && of.warnings), ...arr(pv && pv.warnings), ...arr(dg && dg.warnings)]);
+      if (wb) main.append(wb);
     },
 
     async findings(main, params) {
       main.append(h('h1', null, t('v.findings')), h('p', { class: 'lede' }, t('f.lede')));
-      let ep = null, ag = null, ac = null, li = null, of = null, dg = null, err = null;
+      let ep = null, ag = null, ac = null, li = null, of = null, pv = null, dg = null, err = null;
       await Promise.all([loadEndpoint().then(x => ep = x).catch(e => err = e), hasMod('agents') ? loadAgents().then(x => ag = x).catch(() => null) : null,
         hasMod('access') ? loadAccess().then(x => ac = x).catch(() => null) : null, hasMod('licensing') ? loadLicensing().then(x => li = x).catch(() => null) : null,
-        hasMod('officepreview') ? loadOfficePreview().then(x => of = x).catch(() => null) : null, hasMod('digest') ? loadDigest().then(x => dg = x).catch(() => null) : null]);
-      if (!ep && !ag && !ac && !li && !of && !dg) { main.append(noData(err, 'endpoint')); return; }
+        hasMod('officepreview') ? loadOfficePreview().then(x => of = x).catch(() => null) : null, hasMod('purviewpreview') ? loadPurview().then(x => pv = x).catch(() => null) : null,
+        hasMod('digest') ? loadDigest().then(x => dg = x).catch(() => null) : null]);
+      if (!ep && !ag && !ac && !li && !of && !pv && !dg) { main.append(noData(err, 'endpoint')); return; }
       await loadAcceptances();
       const acc = acceptedMap(), asg = assignedMap();
-      const rows = [...arr(ep && ep.findings).map(f => ({ ...f, module: 'endpoint' })), ...arr(ag && ag.findings).map(f => ({ ...f, module: 'agents' })), ...arr(ac && ac.findings).map(f => ({ ...f, module: 'access' })), ...arr(li && li.findings).map(f => ({ ...f, module: 'licensing' })), ...arr(of && of.findings).filter(f => f && f.key).map(f => ({ ...f, module: 'officepreview' })), ...arr(dg && dg.findings).filter(f => f && f.key).map(f => ({ ...f, module: 'digest' }))].map(f => ({ ...f, accepted: acc[f.key] || null, assigned: asg[f.key] ? asg[f.key].assignee : null }));
+      const rows = [...arr(ep && ep.findings).map(f => ({ ...f, module: 'endpoint' })), ...arr(ag && ag.findings).map(f => ({ ...f, module: 'agents' })), ...arr(ac && ac.findings).map(f => ({ ...f, module: 'access' })), ...arr(li && li.findings).map(f => ({ ...f, module: 'licensing' })), ...arr(of && of.findings).filter(f => f && f.key).map(f => ({ ...f, module: 'officepreview' })), ...arr(pv && pv.findings).filter(f => f && f.key).map(f => ({ ...f, module: 'purviewpreview' })), ...arr(dg && dg.findings).filter(f => f && f.key).map(f => ({ ...f, module: 'digest' }))].map(f => ({ ...f, accepted: acc[f.key] || null, assigned: asg[f.key] ? asg[f.key].assignee : null }));
       const cats = [...new Set(rows.map(r => r.category))].sort();
       const assignees = [...new Set(rows.filter(r => r.assigned).map(r => r.assigned.displayName))].sort();
       const table = dataTable({
@@ -3706,7 +3737,7 @@
         [t('lic.source'), l.source === 'Portal' ? t('lic.src.Portal', l.setBy || '–', fmtDate(l.setAt)) : l.source ? t('lic.src.AppSetting') : null]])));
       const ta = h('textarea', { rows: '4', spellcheck: 'false', autocomplete: 'off', class: 'mono', placeholder: 'GP1.…', 'aria-label': t('lic.key') });
       const form = h('form', { class: 'license-form' }, h('label', null, t('lic.key'), ta),
-        h('div', { class: 'accept-actions' }, h('button', { type: 'submit', class: 'primary' }, t('lic.save')), h('a', { class: 'btn', href: 'https://gapsio.cloud/pricing', target: '_blank', rel: 'noopener noreferrer' }, t('lic.buy'))));
+        h('div', { class: 'accept-actions' }, h('button', { type: 'submit', class: 'primary' }, t('lic.save')), h('a', { class: 'btn', href: 'https://gapsio.cloud/#pricing', target: '_blank', rel: 'noopener noreferrer' }, t('lic.buy'))));
       form.addEventListener('submit', async (e) => {
         e.preventDefault();
         try {
@@ -3902,6 +3933,17 @@
   }
   function renderNotice() {
     const bar = $('#notice'); if (!bar) return;
+    if (window.GAPSIO_DEMO) {
+      bar.className = 'notice-bar demo-bar';
+      bar.replaceChildren(
+        h('span', null, t('demo.notice')),
+        h('span', { class: 'demo-links' },
+          h('a', { href: 'https://gapsio.cloud/docs/', target: '_blank', rel: 'noopener noreferrer' }, t('demo.docs')),
+          h('a', { href: 'https://github.com/dominikhoefling/gapsio', target: '_blank', rel: 'noopener noreferrer' }, t('demo.github')),
+          h('a', { href: 'https://gapsio.cloud/#pricing', target: '_blank', rel: 'noopener noreferrer' }, t('demo.site'))));
+      bar.hidden = false;
+      return;
+    }
     const l = state.me && state.me.isAdmin && state.me.license;
     if (!l || l.status === 'Valid') { bar.hidden = true; bar.replaceChildren(); return; }
     const text = l.status === 'ExpiringSoon' ? t('lic.n.ExpiringSoon', l.daysLeft) : l.status === 'Expired' ? t('lic.n.Expired', fmtDay(l.expires)) : t(`lic.n.${l.status}`, num(communityRows() || 10));

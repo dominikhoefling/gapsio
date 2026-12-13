@@ -34,9 +34,31 @@ function Get-GapsioPreviewDemoData {
         }
     }
     $cap = { param($id, $label, $lic, $en, $co, $sku, $plan) [ordered]@{ id = $id; label = $label; licensed = $lic; enabled = $en; consumed = $co; sources = @($(if ($lic) { [ordered]@{ skuPartNumber = $sku; enabled = $en; consumed = $co; status = 'Enabled'; plans = @("$plan (Success)") } })) } }
+    $mkFind = {
+        param($id, $sev, $tEn, $tDe, $dEn, $dDe, $rEn, $rDe)
+        $bytes = [System.Security.Cryptography.SHA256]::HashData([System.Text.Encoding]::UTF8.GetBytes("find|purview|$id|"))
+        $key = -join ($bytes | ForEach-Object { $_.ToString('x2') })
+        [ordered]@{
+            key            = $key.Substring(0, 24)
+            id             = "purview.$id"
+            fp             = "purview|$id|"
+            label          = "purview · $tEn"
+            severity       = $sev
+            category       = 'purview'
+            state          = 'Open'
+            subject        = "purview.$id"
+            title          = (& $T $tEn $tDe)
+            detail         = (& $T $dEn $dDe)
+            recommendation = (& $T $rEn $rDe)
+        }
+    }
+    $behaviorDaily = foreach ($d in $days) {
+        $v = [Math]::Max(0, 3 + $rand.Next(-2, 4))
+        if ($v) { [ordered]@{ day = (& $iso $d); bucket = 'DlpBehavior'; events = $v } }
+    }
     $purview = [ordered]@{
-        version = 1; generatedAt = (& $iso $Now.AddMinutes(-22)); windowDays = 30; ok = 12; errors = 0
-        summary = [ordered]@{ capableDevices = $devices.Count; dlpActiveDevices = $devices.Count - $silent; silentDevices = $silent; auditFeed = $true; roleHolders = 9; labels = 7 }
+        version = 1; generatedAt = (& $iso $Now.AddMinutes(-22)); windowDays = 30; ok = 14; errors = 0
+        summary = [ordered]@{ capableDevices = $devices.Count; dlpActiveDevices = $devices.Count - $silent; silentDevices = $silent; auditFeed = $true; roleHolders = 9; labels = 7; dlpBehaviors = 46 }
         licensing = [ordered]@{
             capabilities = @(
                 (& $cap 'endpointdlp' 'Endpoint DLP' $true 250 212 'SPE_E5' 'MICROSOFTENDPOINTDLP')
@@ -81,25 +103,18 @@ function Get-GapsioPreviewDemoData {
                     [ordered]@{ Severity = 'High'; Title = 'DLP policy match: credit card numbers copied to USB'; alerts = 9; LastEvent = (& $iso $Now.AddHours(-3)) },
                     [ordered]@{ Severity = 'Medium'; Title = 'DLP policy match: finance document shared anonymously'; alerts = 17; LastEvent = (& $iso $Now.AddDays(-1)) },
                     [ordered]@{ Severity = 'Low'; Title = 'DLP policy match: external e-mail with customer data'; alerts = 64; LastEvent = (& $iso $Now.AddHours(-6)) }) }
+            [ordered]@{ key = 'dlp_behaviors'; title = 'DLP behaviors in BehaviorInfo (alert tuning)'; workload = 'Alerts'; status = 'ok'; result = @(
+                    [ordered]@{ ActionType = 'DlpPolicyMatchBehavior'; Categories = 'Exfiltration, DataLossPrevention'; behaviors = 34; users = 7; devices = 5; LastEvent = (& $iso $Now.AddHours(-5)) },
+                    [ordered]@{ ActionType = 'DlpSensitiveFileEgressBehavior'; Categories = 'Exfiltration'; behaviors = 12; users = 3; devices = 3; LastEvent = (& $iso $Now.AddDays(-1)) }) }
+            [ordered]@{ key = 'dlp_behaviors_daily'; title = 'DLP behaviors (daily)'; workload = 'Alerts'; status = 'ok'; result = @($behaviorDaily) }
             [ordered]@{ key = 'label_changes'; title = 'Sensitivity labels removed or downgraded'; workload = 'Labels'; status = 'ok'; result = @([ordered]@{ User = 'project.lead@contoso.example'; removed = 3; downgraded = 8 }) }
         )
         findings = @(
-            [ordered]@{ id = 'purview.devices_silent'; severity = 'Medium'; category = 'purview'
-                title = (& $T 'Capable devices without Endpoint DLP activity' 'DLP-fähige Geräte ohne Endpoint-DLP-Aktivität')
-                detail = (& $T "$silent of $($devices.Count) onboarded Windows/macOS devices reported no DLPEndpoint audit event in 30 days." "$silent von $($devices.Count) onboarded Windows-/macOS-Geräten haben in 30 Tagen kein DLPEndpoint-Audit-Ereignis gemeldet.")
-                recommendation = (& $T 'Check Purview > Settings > Device onboarding, policy scope (devices/users) and that Endpoint DLP policies include the Devices location.' 'Purview > Einstellungen > Geräte-Onboarding, Policy-Scope (Geräte/Benutzer) und Speicherort „Geräte“ in den Endpoint-DLP-Richtlinien prüfen.') }
-            [ordered]@{ id = 'purview.overrides'; severity = 'Medium'; category = 'purview'
-                title = (& $T 'Users override DLP policies' 'Benutzer übersteuern DLP-Richtlinien')
-                detail = (& $T '20 override(s)/justification(s) by 2 user(s) in 30 days.' '20 Override(s)/Begründung(en) von 2 Benutzer(n) in 30 Tagen.')
-                recommendation = (& $T 'Review justifications; switch frequently overridden rules from "warn" to "block" or refine them.' 'Begründungen prüfen; häufig übersteuerte Regeln von „Warnen“ auf „Blockieren“ umstellen oder schärfen.') }
-            [ordered]@{ id = 'purview.label_downgrades'; severity = 'Medium'; category = 'purview'
-                title = (& $T 'Sensitivity labels removed or downgraded' 'Vertraulichkeitsbezeichnungen entfernt oder herabgestuft')
-                detail = (& $T '3 removal(s), 8 downgrade(s) by 1 user(s).' '3 Entfernung(en), 8 Herabstufung(en) durch 1 Benutzer.')
-                recommendation = (& $T 'Require justification for downgrades (label policy) and correlate with exfil activity.' 'Begründungspflicht für Herabstufungen (Label-Policy) aktivieren und mit Exfil-Aktivität korrelieren.') }
-            [ordered]@{ id = 'purview.compliance_permanent'; severity = 'Low'; category = 'purview'
-                title = (& $T 'Compliance roles assigned permanently' 'Compliance-Rollen dauerhaft zugewiesen')
-                detail = (& $T '1 permanent Compliance (Data) Administrator assignment(s).' '1 dauerhafte Compliance-(Data-)Administrator-Zuweisung(en).')
-                recommendation = (& $T 'Prefer PIM eligible assignments with approval.' 'PIM-berechtigte Zuweisungen mit Genehmigung bevorzugen.') }
+            (& $mkFind 'devices_silent' 'Medium' 'Capable devices without Endpoint DLP activity' 'DLP-fähige Geräte ohne Endpoint-DLP-Aktivität' "$silent of $($devices.Count) onboarded Windows/macOS devices reported no DLPEndpoint audit event in 30 days." "$silent von $($devices.Count) onboarded Windows-/macOS-Geräten haben in 30 Tagen kein DLPEndpoint-Audit-Ereignis gemeldet." 'Check Purview > Settings > Device onboarding, policy scope (devices/users) and that Endpoint DLP policies include the Devices location.' 'Purview > Einstellungen > Geräte-Onboarding, Policy-Scope (Geräte/Benutzer) und Speicherort „Geräte“ in den Endpoint-DLP-Richtlinien prüfen.')
+            (& $mkFind 'overrides' 'Medium' 'Users override DLP policies' 'Benutzer übersteuern DLP-Richtlinien' '20 override(s)/justification(s) by 2 user(s) in 30 days.' '20 Override(s)/Begründung(en) von 2 Benutzer(n) in 30 Tagen.' 'Review justifications; switch frequently overridden rules from "warn" to "block" or refine them.' 'Begründungen prüfen; häufig übersteuerte Regeln von „Warnen“ auf „Blockieren“ umstellen oder schärfen.')
+            (& $mkFind 'dlp_behaviors_unmonitored' 'Low' 'DLP behaviors recorded in BehaviorInfo (alert tuning)' 'DLP-Behaviors in BehaviorInfo erfasst (Alert-Tuning)' '46 DLP behavior(s) across 8 user(s) and 5 device(s) in 30 days alongside 90 DLP alert(s). Incident-only SIEM/SOAR workflows do not trigger on behaviors.' '46 DLP-Behavior(s) über 8 Benutzer und 5 Gerät(e) in 30 Tagen neben 90 DLP-Alert(s). Incident-basierte SIEM-/SOAR-Workflows lösen bei Behaviors nicht aus.' 'Include BehaviorInfo and BehaviorEntities in hunting, custom detections and Sentinel connectors; review Defender XDR alert-tuning rules for DLP.' 'BehaviorInfo und BehaviorEntities in Hunting, Custom Detections und Sentinel-Connectoren einbeziehen; Defender-XDR-Alert-Tuning-Regeln für DLP prüfen.')
+            (& $mkFind 'label_downgrades' 'Medium' 'Sensitivity labels removed or downgraded' 'Vertraulichkeitsbezeichnungen entfernt oder herabgestuft' '3 removal(s), 8 downgrade(s) by 1 user(s).' '3 Entfernung(en), 8 Herabstufung(en) durch 1 Benutzer.' 'Require justification for downgrades (label policy) and correlate with exfil activity.' 'Begründungspflicht für Herabstufungen (Label-Policy) aktivieren und mit Exfil-Aktivität korrelieren.')
+            (& $mkFind 'compliance_permanent' 'Low' 'Compliance roles assigned permanently' 'Compliance-Rollen dauerhaft zugewiesen' '1 permanent Compliance (Data) Administrator assignment(s).' '1 dauerhafte Compliance-(Data-)Administrator-Zuweisung(en).' 'Prefer PIM eligible assignments with approval.' 'PIM-berechtigte Zuweisungen mit Genehmigung bevorzugen.')
         )
         warnings = @()
         notes = @(
