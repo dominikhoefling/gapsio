@@ -1,6 +1,6 @@
 site_name: Gapsio
 site_url: https://gapsio.cloud/docs/
-site_description: Self-hosted visibility into where Microsoft Defender and AI agent protection actually has gaps.
+site_description: Self-hosted security posture audit for Microsoft Defender for Endpoint, Intune, Office 365, Purview DLP, Entra Agent ID & Unified RBAC – mapped to ISO 27001 and NIS2.
 repo_url: https://github.com/dominikhoefling/gapsio
 repo_name: gapsio
 edit_uri: edit/main/docs/
@@ -8,8 +8,11 @@ copyright: Gapsio
 
 theme:
   name: material
+  custom_dir: overrides
   language: en
   font: false
+  logo: assets/favicon.svg
+  favicon: assets/favicon.svg
   palette:
     - media: "(prefers-color-scheme: light)"
       scheme: default
@@ -80,3 +83,16 @@ nav:
       - Testing in a test tenant: testing.md
       - Development and releases: development.md
       - Changelog: changelog.md
+
+extra:
+  social:
+    - icon: material/web
+      link: https://gapsio.cloud/
+      name: Gapsio Website & Pricing
+    - icon: material/monitor-dashboard
+      link: https://gapsio.cloud/docs/demo/
+      name: Interactive Live Demo
+    - icon: fontawesome/brands/github
+      link: https://github.com/dominikhoefling/gapsio
+      name: Gapsio on GitHub (MIT)
+

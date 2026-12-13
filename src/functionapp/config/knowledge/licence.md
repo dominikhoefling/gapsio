@@ -1,3 +1,8 @@
+---
+title: Gapsio Community (MIT) & Enterprise Licensing – Offline Key Verification
+description: Compare the free MIT Community Edition and the per-tenant Enterprise Edition of Gapsio. Offline Ed25519 licence verification with zero vendor telemetry.
+---
+
 # Licence
 
 Gapsio is licensed **per Entra tenant**. A licence key is bound to the tenant ID and checked **offline** with a

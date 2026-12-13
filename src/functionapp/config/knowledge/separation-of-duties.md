@@ -1,3 +1,8 @@
+---
+title: Separation of Duties – Entra Identity Team & Azure Platform Deployment
+description: Deploy Gapsio in enterprise tenants without sharing Global Admin rights or client secrets using pre-created Entra app registrations and workload identity federation.
+---
+
 # Separation of duties
 
 In large organisations app registrations and admin consent are usually owned by the identity team, Azure resources by

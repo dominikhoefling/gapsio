@@ -1,3 +1,8 @@
+---
+title: Entra Agent ID, Copilot Studio, Agent 365 & Local MCP Security Posture
+description: Audit Microsoft Entra Agent ID, Copilot Studio, and Agent 365 cloud agents (Conditional Access, standing Entra roles, Hard Deletion Protection) plus local AI agents, auto-approve, MCP servers, and prompt-injection readiness on endpoints.
+---
+
 # AI agents
 
 Feature `Agents` (on by default). Local agents additionally need the `Hunting` feature.

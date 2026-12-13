@@ -1,3 +1,8 @@
+---
+title: Customise the Microsoft Defender Antivirus (MDAV) Baseline
+description: Override or extend Gapsio's Windows, macOS, and Linux Microsoft Defender Antivirus baseline in your Azure Storage config container without modifying code.
+---
+
 # Customising the baseline
 
 The shipped baseline is `src/functionapp/config/mdav-baseline.json` (titles and texts in English and German).

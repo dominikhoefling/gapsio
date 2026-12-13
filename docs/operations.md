@@ -1,3 +1,8 @@
+---
+title: Operations, Schedules, Teams Webhooks & Configuration Settings
+description: Configure collection schedules, Microsoft Teams and Power Automate notifications, snapshot retention, custom control mapping, and Function App environment variables in Gapsio.
+---
+
 # Operations and settings
 
 ## Runs

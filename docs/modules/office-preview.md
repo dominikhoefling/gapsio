@@ -1,3 +1,8 @@
+---
+title: Microsoft Defender for Office 365 Posture – Exchange, Teams, SharePoint & Anti-Phish Drift
+description: "Audit Defender for Office 365 across Exchange Online, Teams, SharePoint, and OneDrive using ThreatHunting.Read.All: inbox phish/malware, allow bypasses, Safe Links click-throughs, malicious SPO files, click-to-alert chains, and 400-day policy drift."
+---
+
 # Office (all workloads) – Defender for Office 365
 
 > Optional module (GA, `-Features ...,Office` or `-Features ...,OfficePreview`): telemetry and cross-workload correlation across Exchange Online, Microsoft Teams, SharePoint Online, OneDrive for Business and Defender XDR alerts.

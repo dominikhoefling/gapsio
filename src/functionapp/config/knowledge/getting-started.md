@@ -1,3 +1,8 @@
+---
+title: Quick Start – Deploy Gapsio in Azure Cloud Shell in 10 Minutes
+description: Step-by-step quick start to deploy Gapsio into your Azure subscription from Azure Cloud Shell with read-only Microsoft Graph and Defender permissions and zero client secrets.
+---
+
 # Quick start
 
 This installs Gapsio with the default features (Endpoint with Advanced Hunting, allow indicators and coverage gaps, AI agents) into a

@@ -1,15 +1,22 @@
+---
+title: Self-Hosted Azure Architecture, Managed Identity & Data Protection
+description: How Gapsio runs inside your Azure subscription on Flex Consumption Functions with Entra-only storage, workload identity federation, zero secrets, and optional WORM snapshot immutability.
+---
+
 # Architecture and data protection
 
 ```
 Customer subscription / resource group
 ┌──────────────────────────────────────────────────────────────────────────┐
 │  Function App (Flex Consumption, PowerShell 7.4)                         │
-│   ├─ CollectEndpoint (daily)  ─┐                                         │
-│   ├─ CollectAgents   (daily)  ─┼─► Microsoft Graph (read-only)           │
-│   ├─ CollectAccess   (optional)┤   Advanced Hunting, Defender API        │
-│   ├─ CollectLicensing(optional)│                                         │
-│   ├─ CollectOfficePreview      │                                         │
-│   ├─ RunOnDemand (queue)      ─┘                                         │
+│   ├─ CollectEndpoint       (daily)    ─┐                                 │
+│   ├─ CollectAgents         (daily)    ─┼─► Microsoft Graph (read-only)   │
+│   ├─ CollectAccess         (optional) ─┤   Advanced Hunting, Defender API│
+│   ├─ CollectLicensing      (optional) ─┤                                 │
+│   ├─ CollectOfficePreview  (optional) ─┤                                 │
+│   ├─ CollectPurviewPreview (optional) ─┤                                 │
+│   ├─ CollectDigest         (optional) ─┤                                 │
+│   ├─ RunOnDemand           (queue)    ─┘                                 │
 │   ├─ Api    (/api/…)                                                     │
 │   └─ Portal (/)  ◄── App Service Authentication (Entra ID, no secret)    │
 │                                                                          │

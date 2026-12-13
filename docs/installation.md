@@ -1,3 +1,8 @@
+---
+title: Install Gapsio in Azure – Parameters, Modules & WORM Storage
+description: Idempotent PowerShell installation of Gapsio in your Azure subscription with Bicep, managed identities, custom resource naming, WORM immutability, device inventory, and optional Azure OpenAI assistant.
+---
+
 # Installation
 
 `setup/Install-Gapsio.ps1` deploys and configures everything. It is **idempotent**: run it again at any time to change
@@ -39,8 +44,6 @@ What the script does:
 | `-NamePrefix gapsio` | Prefix for resource names (3–10 lower-case letters/digits) |
 | `-NamingMode Default` / `-NamingMode Customized` | Default = generated names from `NamePrefix`; Customized = use explicit resource names below |
 | `-FunctionAppName`, `-StorageAccountName`, `-RunnerIdentityName`, `-DeployIdentityName`, `-PlanName`, `-LogWorkspaceName`, `-AppInsightsName` | Optional custom Azure resource names (used when `-NamingMode Customized`) |
-
-Re-runs and updates find an existing installation by the tag `gapsio-component` on its resources and keep its names automatically – you do not have to repeat the naming parameters. Renaming an existing installation is not supported.
 | `-PortalAppId`, `-DataAppId` | Attach app registrations created by the identity team ([separation of duties](separation-of-duties.md)) |
 | `-NotifyWebhookUrl`, `-NotifyMinSeverity High` | Notifications about new findings to Teams or Power Automate ([operations](operations.md#notifications)) |
 | `-SkipPermissionGrant` | Deploy everything but print the grant command for the identity team |
@@ -48,6 +51,8 @@ Re-runs and updates find an existing installation by the tag `gapsio-component` 
 | `-DeviceInventory`, `-DeviceInventoryGroupId`, `-RemoveDeviceInventory` | Optional device inventory, see below |
 | `-Assistant`, `-AssistantEndpoint`, `-AssistantDeployment`, `-AssistantEmbeddingDeployment`, `-AssistantLocation` | Optional portal assistant (Azure OpenAI in your subscription), see below |
 | `-SubscriptionId` | Subscription, if not the current one of `az` |
+
+Re-runs and updates find an existing installation by the tag `gapsio-component` on its resources and keep its names automatically – you do not have to repeat the naming parameters. Renaming an existing installation is not supported.
 
 ### Which modules exist (and how they are enabled)
 
@@ -60,7 +65,7 @@ Re-runs and updates find an existing installation by the tag `gapsio-component` 
 | `access` | `Access` |
 | `licensing` | `Licensing` |
 | `officepreview` | `Office` (alias `OfficePreview`) |
-| `purviewpreview` | `PurviewPreview` (private preview) |
+| `purviewpreview` | `Purview` (alias `PurviewPreview`, private preview) |
 | `digest` | `Digest` |
 
 Example: enable the Office (Defender for Office 365) module in addition to the defaults:

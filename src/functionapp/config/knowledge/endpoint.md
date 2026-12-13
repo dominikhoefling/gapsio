@@ -1,3 +1,8 @@
+---
+title: Microsoft Defender Exclusions, Effective ASR Rules & Baseline Audit
+description: Audit effective Microsoft Defender for Endpoint exclusions (Intune, local, indicators, EDR-blinding), unused exclusions, ASR rules per device, MDAV baseline drift, policy conflicts, USB Device Control, and Attack Disruption readiness.
+---
+
 # Endpoint
 
 Always on (feature `Core`); `Hunting`, `Indicators` and `Inventory` add data sources.

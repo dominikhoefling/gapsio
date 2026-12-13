@@ -4,6 +4,19 @@ All notable changes to Gapsio are documented here. The format follows [Keep a Ch
 and Gapsio uses [Semantic Versioning](https://semver.org/): a new **minor** version can add features and permissions,
 a **patch** version only fixes bugs. Update with `./setup/Update-Gapsio.ps1 -ResourceGroup <resource group>`.
 
+## [Unreleased]
+
+### Added
+- **Setup – `Purview` feature alias (`setup/GapsioSetup.ps1`)**: `-Features …,Purview` maps cleanly to `PurviewPreview` alongside `-Features …,Office` (`OfficePreview`).
+- **Portal – Overview & Findings coverage (`www/app.js`)**: unified the top Ward-line open finding counts across all enabled modules (`endpoint`, `agents`, `access`, `licensing`, `officepreview`, `purviewpreview`, `digest`), added Office 365 (MDO) and Purview DLP summary cards on `#/overview`, included Purview findings in `#/findings`, and added a bilingual navigation banner in the public demo (`dist/demo`).
+- **Docs & SEO (`mkdocs.yml`, `overrides/main.html`, `docs/**`, `New-GapsioDemo.ps1`, `docs.yml`)**: added unique search-intent `<title>` and `<meta name="description">` metadata across all 26 documentation pages and the public demo, Open Graph / Twitter Cards with `assets/social-preview.png`, Schema.org JSON-LD (`SoftwareApplication`, `FAQPage`, `TechArticle`), `robots.txt`, `llms.txt`, and live-demo inclusion in `sitemap.xml`.
+
+### Fixed
+- **Purview DLP – deterministic finding keys (`PurviewPreview.ps1`)**: Purview findings now emit stable `key`, `fp`, `label`, `state`, and `subject` properties via `New-GapsioFinding -StableKey` so they participate in `#/findings`, risk acceptances, assignments, ISO 27001 / NIS2 Audit Evidence, and Executive Reports.
+- **Compliance mapping (`control-mapping.json`)**: mapped `licensing:Licensing` to ISO/IEC 27001:2022 `A.5.9` and NIS2 Art. 21(2)**(i)** alongside `A.5.32`.
+- **Assistant (`Assistant.ps1`)**: stripped YAML frontmatter from synced Markdown knowledge documents before RAG chunking and registered `agentmcp` and Purview sub-views in `$script:GapsioAssistantViews`.
+- **Portal & docs polish**: fixed broken licence pricing anchor (`https://gapsio.cloud/#pricing`), unauthenticated fallback HTML `lang="en"`, broken Markdown table in `docs/installation.md`, and outdated module/view tables in `docs/portal.md`, `docs/security.md`, `docs/compliance.md`, `docs/limitations.md`, and `docs/development.md`.
+
 ## [0.14.0] – 2026-12-10
 
 Promotes the all-workloads Defender for Office 365 module to **GA** and adds Defender XDR `BehaviorInfo` support for Purview Endpoint DLP. No new permissions required.

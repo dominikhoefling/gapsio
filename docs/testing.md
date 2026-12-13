@@ -1,3 +1,8 @@
+---
+title: Testing Gapsio in a Microsoft 365 Test Tenant & Lab VM
+description: Seed reproducible Intune policies, Defender exclusions, ASR rules, and test VM artefacts in a non-production Microsoft 365 tenant to evaluate Gapsio end-to-end.
+---
+
 # Testing in a test tenant
 
 !!! warning

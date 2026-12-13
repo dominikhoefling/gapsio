@@ -1,0 +1,133 @@
+{% extends "base.html" %}
+
+{% block htmltitle %}
+  {% if page.meta and page.meta.title %}
+    {% if "Gapsio" in page.meta.title %}
+      <title>{{ page.meta.title }}</title>
+    {% else %}
+      <title>{{ page.meta.title }} - {{ config.site_name }}</title>
+    {% endif %}
+  {% elif page.title and not page.is_homepage %}
+    <title>{{ page.title | striptags }} - {{ config.site_name }}</title>
+  {% else %}
+    <title>{{ config.site_name }} – {{ config.site_description }}</title>
+  {% endif %}
+{% endblock %}
+
+{% block extrahead %}
+  {% set seo_title = page.meta.title if (page.meta and page.meta.title) else ((page.title | striptags ~ " - " ~ config.site_name) if (page.title and not page.is_homepage) else config.site_name) %}
+  {% set seo_desc = page.meta.description if (page.meta and page.meta.description) else config.site_description %}
+  {% set seo_url = page.canonical_url if page.canonical_url else config.site_url %}
+  {% set seo_image = config.site_url ~ "assets/social-preview.png" %}
+  <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1">
+  <meta property="og:type" content="{{ 'website' if page.is_homepage else 'article' }}">
+  <meta property="og:site_name" content="{{ config.site_name }}">
+  <meta property="og:locale" content="en_US">
+  <meta property="og:title" content="{{ seo_title }}">
+  <meta property="og:description" content="{{ seo_desc }}">
+  <meta property="og:url" content="{{ seo_url }}">
+  <meta property="og:image" content="{{ seo_image }}">
+  <meta property="og:image:width" content="1280">
+  <meta property="og:image:height" content="640">
+  <meta property="og:image:alt" content="Gapsio – Self-hosted Microsoft Defender, Entra Agent ID, MDO and Purview posture">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="{{ seo_title }}">
+  <meta name="twitter:description" content="{{ seo_desc }}">
+  <meta name="twitter:image" content="{{ seo_image }}">
+  {% if page.is_homepage %}
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "SoftwareApplication",
+        "name": "Gapsio",
+        "applicationCategory": "SecurityApplication",
+        "operatingSystem": "Azure Functions (PowerShell 7.4)",
+        "license": "https://opensource.org/licenses/MIT",
+        "url": "https://gapsio.cloud/",
+        "installUrl": "https://github.com/dominikhoefling/gapsio/releases/latest",
+        "softwareHelp": {{ config.site_url | tojson }},
+        "screenshot": {{ seo_image | tojson }},
+        "description": {{ seo_desc | tojson }},
+        "author": {
+          "@type": "Person",
+          "name": "Dominik Hoefling",
+          "url": "https://github.com/dominikhoefling"
+        },
+        "offers": [
+          {
+            "@type": "Offer",
+            "name": "Gapsio Community Edition (MIT)",
+            "price": "0",
+            "priceCurrency": "EUR"
+          },
+          {
+            "@type": "Offer",
+            "name": "Gapsio Enterprise Edition",
+            "price": "59",
+            "priceCurrency": "EUR",
+            "url": "https://gapsio.cloud/#pricing"
+          }
+        ]
+      },
+      {
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "How is Gapsio different from Microsoft Secure Score or Maester?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Microsoft Secure Score and tenant-configuration test suites like Maester verify what is configured in policies. Gapsio measures what is effectively active on endpoints, workloads, and AI agents by combining Intune policies, Advanced Hunting telemetry, Defender APIs, local device exclusions, policy conflicts, unused exclusions, and effective RBAC usage."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Does any tenant data leave our Azure subscription?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "No. Gapsio runs as a self-hosted Azure Function App inside your own Azure subscription using managed identities, workload identity federation, and read-only Microsoft Graph and Defender permissions. There are no client secrets, storage keys, third-party dependencies, or vendor telemetry."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Does Gapsio support ISO 27001 and NIS2 / BSIG § 30 audit evidence?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Yes. Gapsio maps open findings and documented risk acceptances across Endpoint, AI Agents, Defender for Office 365, Purview DLP, Unified RBAC, Licensing, and Microsoft Change Digest to ISO/IEC 27001:2022 Annex A and NIS2 Article 21(2) / German BSIG § 30 controls, with printable PDF Executive Reports and CSV exports."
+            }
+          }
+        ]
+      }
+    ]
+  }
+  </script>
+  {% else %}
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "TechArticle",
+    "headline": {{ seo_title | tojson }},
+    "description": {{ seo_desc | tojson }},
+    "url": {{ seo_url | tojson }},
+    "image": {{ seo_image | tojson }},
+    "inLanguage": "en",
+    "author": {
+      "@type": "Person",
+      "name": "Dominik Hoefling"
+    },
+    "publisher": {
+      "@type": "Organization",
+      "name": "Gapsio",
+      "url": "https://gapsio.cloud/"
+    },
+    "isPartOf": {
+      "@type": "WebSite",
+      "name": "Gapsio Documentation",
+      "url": {{ config.site_url | tojson }}
+    }
+  }
+  </script>
+  {% endif %}
+{% endblock %}

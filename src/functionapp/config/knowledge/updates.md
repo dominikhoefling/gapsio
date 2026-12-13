@@ -1,3 +1,8 @@
+---
+title: Updating Gapsio Safely – Checksum Verification & Permission Diff
+description: "Controlled, manual updates with Update-Gapsio.ps1: SHA-256 release verification, upfront permission and Bicep diff reporting, and full snapshot history preservation."
+---
+
 # Updates
 
 Gapsio **never updates itself**. You decide when a new version goes into your tenant.

@@ -1,0 +1,38 @@
+# Gapsio
+
+> Gapsio is an open-source (MIT), self-hosted security posture auditing platform for Microsoft Defender for Endpoint, Microsoft Intune, Microsoft Defender for Office 365, Microsoft Purview DLP, Microsoft Entra Agent ID / Copilot AI agents, and Defender XDR Unified RBAC. It runs entirely inside the customer's own Azure subscription (Azure Functions on PowerShell 7.4) with read-only permissions, zero secrets, zero third-party packages, and bilingual English/German findings mapped to ISO/IEC 27001:2022 and NIS2 Art. 21(2) / BSIG § 30.
+
+- Website: https://gapsio.cloud/
+- Live interactive demo: https://gapsio.cloud/docs/demo/
+- Documentation: https://gapsio.cloud/docs/
+- Source code (MIT): https://github.com/dominikhoefling/gapsio
+
+## Why teams use Gapsio ("Configured isn't protected")
+
+- **Complements Microsoft Secure Score & Maester**: Secure Score and tenant test frameworks check what policies say in Entra/Intune. Gapsio correlates Intune Settings Catalog/templates, Defender APIs, and Advanced Hunting telemetry to verify what is **effectively active** on Windows, macOS, and Linux devices, collaboration workloads, and AI agents.
+- **Self-hosted & zero trust footprint**: Deployed via Bicep into the customer's Azure resource group using user-assigned managed identities, workload identity federation, Entra-only Azure Storage (optional WORM immutability), strict CSP, and an empty SBOM (zero PowerShell Gallery or npm dependencies).
+- **Open-core model**: Every security check is included in the free MIT Community Edition; the offline-verified Enterprise key lifts the 10-row table display cap and adds risk-acceptance and finding-assignment workflows.
+
+## Core & Optional Modules
+
+- [Overview](https://gapsio.cloud/docs/): Architecture, modules, live demo, and comparison with Secure Score / Maester.
+- [Endpoint Posture (Microsoft Defender for Endpoint & Intune)](https://gapsio.cloud/docs/modules/endpoint/): Policy, local, indicator, and EDR-blinding exclusions; unused exclusions (30d); effective ASR rules per device and MachineGroup; MDAV baseline & drift; Intune policy conflicts (including assignment filter awareness); USB storage vs Device Control; Attack Disruption readiness; ClickFix clipboard readiness; custom detection rules; third-party AV/EDR coexistence.
+- [AI Agents Posture (Entra Agent ID, Agent 365 & Endpoint Agents)](https://gapsio.cloud/docs/modules/agents/): Cloud AI agents (blueprints, agent identities, agent users), Conditional Access coverage, standing privileged Entra roles, Hard Deletion Protection, Device Code flow checks, and local AI coding/desktop agents on endpoints (auto-approve, unpinned MCP servers, prompt-injection protection).
+- [Defender for Office 365 – All Workloads](https://gapsio.cloud/docs/modules/office-preview/): Exchange Online, Microsoft Teams, SharePoint Online, and OneDrive telemetry via `ThreatHunting.Read.All` — phish/malware left in inboxes, allow-list bypasses, Safe Links click-throughs and workload gaps, malicious SPO/OneDrive files, click-to-alert XDR chains, outbound compromise signals, and 400-day anti-phish/policy drift.
+- [Defender XDR Unified RBAC & Access](https://gapsio.cloud/docs/modules/access/): Direct, group, PIM-eligible, and Access Package paths into Defender XDR roles, unused active permissions, and self-service "My access" view.
+- [Defender for Endpoint Licensing](https://gapsio.cloud/docs/modules/licensing/): P1/P2/Business SKU entitlements vs onboarded client devices and primary users, highlighting unlicensed endpoints and unused seats.
+- [Purview DLP Readiness (Preview)](https://gapsio.cloud/docs/modules/purview-preview/): Endpoint DLP silent vs active capable devices, DLP rule overrides, sensitivity label downgrades, compliance role hygiene, and Defender XDR `BehaviorInfo` alert-tuning visibility.
+- [Microsoft Security Change Digest](https://gapsio.cloud/docs/modules/digest/): Tenant Message Center announcements for Defender, Intune, Entra, and Purview turned into actionable deadlines and assignable findings.
+
+## Deployment, Governance & Compliance
+
+- [Quick Start (10 minutes in Azure Cloud Shell)](https://gapsio.cloud/docs/getting-started/)
+- [Installation & Feature Flags](https://gapsio.cloud/docs/installation/)
+- [Least-Privilege Permissions Reference](https://gapsio.cloud/docs/permissions/)
+- [Separation of Duties (Identity Team vs Azure Platform Team)](https://gapsio.cloud/docs/separation-of-duties/)
+- [Portal, Charts, Executive Report & Optional Azure OpenAI Assistant](https://gapsio.cloud/docs/portal/)
+- [ISO/IEC 27001:2022, NIS2 Art. 21(2) / BSIG § 30, NIST CSF 2.0 & SOC 2 Mapping](https://gapsio.cloud/docs/compliance/)
+- [Security Review, Threat Model & Empty SBOM](https://gapsio.cloud/docs/trust/)
+- [Architecture & GDPR Data Protection](https://gapsio.cloud/docs/security/)
+- [Customising the MDAV Baseline](https://gapsio.cloud/docs/baseline/)
+- [Known API & Platform Limitations](https://gapsio.cloud/docs/limitations/)

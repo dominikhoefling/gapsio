@@ -1,6 +1,11 @@
+---
+title: ISO 27001, NIS2 (BSIG § 30), NIST CSF 2.0 & SOC 2 Compliance Mapping
+description: Map Microsoft Defender, Intune, Office 365, Purview DLP, Entra Agent ID, and Unified RBAC posture findings to ISO/IEC 27001:2022 Annex A, NIS2 Art. 21(2) / BSIG § 30, NIST CSF 2.0, SOC 2, and GDPR.
+---
+
 # Compliance mapping
 
-Gapsio is **not** a compliance tool and does not certify anything. It produces evidence – dated snapshots, findings and a change history – that auditors regularly ask for when they assess how an organisation protects its endpoints, its AI agents and its privileged access. This page maps that evidence to the controls it typically supports, so that you can point an auditor to the right export instead of building the evidence by hand.
+Gapsio is **not** a compliance tool and does not certify anything. It produces evidence – dated snapshots, findings and a change history – that auditors regularly ask for when they assess how an organisation protects its endpoints, collaboration workloads, AI agents and privileged access. This page maps that evidence to the controls it typically supports, so that you can point an auditor to the right export instead of building the evidence by hand.
 
 !!! warning "Evidence, not certification"
     Every control below still needs a policy, an owner and a process around it. Gapsio shows *what the tenant looks like*; it cannot show that someone reviewed it. Treat the portal, the exports and the change history as inputs to your own review, not as the review itself.
@@ -9,13 +14,14 @@ Gapsio is **not** a compliance tool and does not certify anything. It produces e
 
 | Evidence | Where | Typical use |
 |---|---|---|
-| Daily snapshot per module (`endpoint`, `agents`, `access`, `licensing`) | `state/*-latest.json`, dated copies in `snapshots/` | Point-in-time proof of coverage and configuration |
+| Daily snapshot per module (`endpoint`, `agents`, `access`, `licensing`, `officepreview`, `purviewpreview`, `digest`) | `state/*-latest.json`, dated copies in `snapshots/` | Point-in-time proof of coverage and configuration |
 | Findings with severity, category and affected devices/identities | Portal → Findings, API `/api/findings`, CSV export | Open risk register, remediation tracking |
 | Change history (new/resolved findings, new devices, setting changes) | Portal → Changes, `state/changes.json` | Proof that drift is detected and acted on |
 | Baseline comparison against the Defender Antivirus baseline | Portal → Baseline, [Customising the baseline](baseline.md) | Configuration standard and deviations |
 | Device inventory with onboarding, sensor health, AV mode, third-party AV/EDR | Portal → Devices | Asset inventory of protected endpoints |
 | MDE licence indication (plans owned vs. users vs. devices) | Portal → Licensing (MDE), [Licensing module](modules/licensing.md) | Licence compliance, cost control |
 | Privileged role and PIM observations | Portal → Access, [Access module](modules/access.md) | Access reviews |
+| Audit evidence & Executive report | Portal → Audit evidence / Executive report | Printable PDF/CSV control mapping for ISO 27001 & NIS2 / BSIG § 30 |
 | Portal access log (who viewed what, admin actions) | Function App logs / Application Insights | Accountability for the evidence itself |
 
 All exports are UTC-stamped and contain the Gapsio version that produced them.
@@ -24,17 +30,17 @@ All exports are UTC-stamped and contain the Gapsio version that produced them.
 
 | Control | Title | How Gapsio helps | Module |
 |---|---|---|---|
-| A.5.9 | Inventory of information and other associated assets | Device list with onboarding state, OS, last seen; devices seen by Intune/Entra but not onboarded to Defender | Endpoint |
+| A.5.9 | Inventory of information and other associated assets | Device list with onboarding state, OS, last seen; devices seen by Intune/Entra but not onboarded to Defender; MDE entitlement vs onboarded endpoint reconciliation | Endpoint, Licensing |
 | A.5.15 / A.5.18 | Access control / Access rights | Privileged role assignments, permanent vs. eligible (PIM), stale or orphaned assignments | Access |
 | A.5.32 | Intellectual property rights | Indication whether MDE plans owned cover the users and devices actually protected; over-consumption finding | Licensing |
 | A.8.1 | User endpoint devices | Defender AV mode (active/passive/disabled), real-time protection, tamper protection, EDR sensor health per device | Endpoint |
 | A.8.7 | Protection against malware | Baseline comparison of Defender Antivirus settings, signature age, cloud protection, ASR rules; third-party AV/EDR running alongside Defender; Defender for Office 365 all-workloads telemetry (Exchange, Teams, SharePoint/OneDrive) | Endpoint, Office |
 | A.8.8 | Management of technical vulnerabilities | Onboarding gaps (devices without EDR sensor are blind to vulnerability management) | Endpoint |
 | A.8.9 | Configuration management | Baseline and drift history; setting changes appear in the change history with date | Endpoint |
-| A.8.15 / A.8.16 | Logging / Monitoring activities | Sensor health, devices not reporting, inactive devices; Gapsio's own portal access log | Endpoint, Core |
+| A.8.15 / A.8.16 | Logging / Monitoring activities | Sensor health, devices not reporting, inactive devices, Purview `BehaviorInfo` alert-tuning signals; Gapsio's own portal access log | Endpoint, Purview, Core |
 | A.8.2 | Privileged access rights | PIM usage, break-glass accounts, role assignments outside PIM | Access |
 | A.5.23 | Information security for use of cloud services | Visibility of AI agents (Copilot Studio, Azure AI) and whether they are covered by Defender; MDO SharePoint/OneDrive/Teams malware exposure | Agents, Office |
-| A.7.10 / A.8.12 | Storage media / Data leakage prevention | USB storage in use versus device control policies | Endpoint |
+| A.7.10 / A.8.12 | Storage media / Data leakage prevention | USB storage in use versus device control policies; Purview Endpoint DLP active vs silent devices, DLP overrides, and label downgrades | Endpoint, Purview |
 | A.8.16 | Monitoring activities | Custom detection rules that were switched off, fail or are disabled | Endpoint (`Detections`) |
 | A.5.24 / A.5.26 | Incident management planning / Response to incidents | Response readiness and the prerequisites of automatic attack disruption | Endpoint |
 
@@ -48,7 +54,7 @@ All exports are UTC-stamped and contain the Gapsio version that produced them.
 | (e) | Security in acquisition, development and maintenance, including vulnerability handling | Update findings (Defender platform, engine and signature age, update rings), Microsoft change digest, MCP servers |
 | (f) | Assessing the effectiveness of risk-management measures | Baseline versus effective state, policy conflicts, dependency and combined findings, coverage gaps, Purview & change digest |
 | (g) | Basic cyber hygiene practices | Exclusions, allow indicators, ASR rules, device state, device control, MDO all-workloads protection (attachments, Safe Links, anti-phish) & Purview DLP |
-| (i) | Access control policies and asset management | Defender roles and their use, API apps, device and agent inventory |
+| (i) | Access control policies and asset management | Defender roles and their use, API apps, device, licence, and agent inventory |
 | (j) | Multi-factor or continuous authentication | Conditional Access coverage of AI agents |
 
 ## Audit evidence and Executive report in the portal
