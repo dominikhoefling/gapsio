@@ -9,7 +9,9 @@
   // ---------- Language ----------
   const LANGS = { en: 'English', de: 'Deutsch' };
   function storedLang() { try { return localStorage.getItem('gapsio-lang'); } catch { return null; } }
-  let lang = storedLang() || ((navigator.language || '').toLowerCase().startsWith('de') ? 'de' : 'en');
+  function urlLang() { try { return (new URLSearchParams(location.search).get('lang') || '').toLowerCase(); } catch { return null; } }
+  const qLang = urlLang();
+  let lang = LANGS[qLang] ? qLang : (storedLang() || ((navigator.language || '').toLowerCase().startsWith('de') ? 'de' : 'en'));
   if (!LANGS[lang]) lang = 'en';
   const locale = () => (lang === 'de' ? 'de-DE' : 'en-GB');
 
