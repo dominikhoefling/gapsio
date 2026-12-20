@@ -8,6 +8,7 @@ a **patch** version only fixes bugs. Update with `./setup/Update-Gapsio.ps1 -Res
 
 ### Added
 - **Setup – `Purview` feature alias (`setup/GapsioSetup.ps1`)**: `-Features …,Purview` maps cleanly to `PurviewPreview` alongside `-Features …,Office` (`OfficePreview`).
+- **Portal – `?lang=en|de` URL override (`www/app.js`)**: accepts `?lang=en` or `?lang=de` on initial load (taking precedence over `localStorage` and browser language) so language-specific links open the portal and public demo in the matching language.
 - **Portal – Overview & Findings coverage (`www/app.js`)**: unified the top Ward-line open finding counts across all enabled modules (`endpoint`, `agents`, `access`, `licensing`, `officepreview`, `purviewpreview`, `digest`), added Office 365 (MDO) and Purview DLP summary cards on `#/overview`, included Purview findings in `#/findings`, and added a bilingual navigation banner in the public demo (`dist/demo`).
 - **Docs & SEO (`mkdocs.yml`, `overrides/main.html`, `docs/**`, `New-GapsioDemo.ps1`, `docs.yml`)**: added unique search-intent `<title>` and `<meta name="description">` metadata across all 26 documentation pages and the public demo, Open Graph / Twitter Cards with `assets/social-preview.png`, Schema.org JSON-LD (`SoftwareApplication`, `FAQPage`, `TechArticle`), `robots.txt`, `llms.txt`, and live-demo inclusion in `sitemap.xml`.
 
