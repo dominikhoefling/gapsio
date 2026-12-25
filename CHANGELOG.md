@@ -6,16 +6,20 @@ a **patch** version only fixes bugs. Update with `./setup/Update-Gapsio.ps1 -Res
 
 ## [Unreleased]
 
+## [0.15.0] – 2026-12-25
+
+Adds the self-service 14-day `Trial` licence plan (no grace period after expiry), the `Purview` setup alias, a `?lang=en|de` portal override, a Deploy to Azure button and documentation, SEO and pricing fixes (net prices plus gross prices incl. 19% German VAT). No new permissions required.
+
 ### Added
 - **Setup – `Purview` feature alias (`setup/GapsioSetup.ps1`)**: `-Features …,Purview` maps cleanly to `PurviewPreview` alongside `-Features …,Office` (`OfficePreview`).
 - **Portal – `?lang=en|de` URL override (`www/app.js`)**: accepts `?lang=en` or `?lang=de` on initial load (taking precedence over `localStorage` and browser language) so language-specific links open the portal and public demo in the matching language.
 - **Portal – Overview & Findings coverage (`www/app.js`)**: unified the top Ward-line open finding counts across all enabled modules (`endpoint`, `agents`, `access`, `licensing`, `officepreview`, `purviewpreview`, `digest`), added Office 365 (MDO) and Purview DLP summary cards on `#/overview`, included Purview findings in `#/findings`, and added a bilingual navigation banner in the public demo (`dist/demo`).
 - **Docs & SEO (`mkdocs.yml`, `overrides/main.html`, `docs/**`, `New-GapsioDemo.ps1`, `docs.yml`)**: added unique search-intent `<title>` and `<meta name="description">` metadata across all 26 documentation pages and the public demo, Open Graph / Twitter Cards with `assets/social-preview.png`, Schema.org JSON-LD (`SoftwareApplication`, `FAQPage`, `TechArticle`), `robots.txt`, `llms.txt`, and live-demo inclusion in `sitemap.xml`.
-
 - **Licence – `Trial` plan (`License.ps1`, `www/app.js`, `build/New-GapsioLicense.ps1`)**: 14-day trial keys issued self-service on gapsio.cloud (one per tenant, email domain verified in the tenant) use the plan `Trial` with a 7-day notice and no grace period after expiry; the portal shows "Trial / Testversion". Documented in `docs/licensing.md`.
 - **Docs – Deploy to Azure button (`README.md`, `docs/installation.md`)**: a working button for the ARM template (`deploy/azuredeploy.json` on `main`), with the release `packageUri` and the required `Install-Gapsio.ps1` follow-up for the Entra steps.
 
 ### Fixed
+- **Docs – gross prices (`docs/licensing.md`, `docs/manifesto.md`)**: prices also shown including 19% German VAT (€117.81 per month / €1,178.10 per year) for consumers; other EU countries pay their local rate at checkout.
 - **Docs – prices excl. VAT (`docs/licensing.md`, `docs/manifesto.md`)**: all prices are net; VAT/reverse charge is added at checkout. The docs JSON-LD (`overrides/main.html`) listed Enterprise at €59 – now €99/month and €990/year, flagged `valueAddedTaxIncluded: false`. Corrected the licence signature algorithm in the `licensing.md` description (ECDSA P-256, not Ed25519).
 - **Docs – pricing & purchase (`docs/manifesto.md`, `docs/licensing.md`, `docs/getting-started.md`)**: corrected the Enterprise price to €99 per month / €990 per year, added a "Getting a licence key" section (checkout, key delivery, invoice, lost key, money-back) and set expectations for first-run time, Community edition and Azure cost in the quick start.
 - **PR #34 review follow-up**: assistant MCP links now open `#/agents?tab=mcp`; Overview retains enabled-module load errors, shows per-module notices and qualifies partial totals without a green all-clear. Removed the impossible Purview demo behavior finding and ineffective `/docs/robots.txt` (the origin-root file already lists the docs sitemap). Corrected Purview latest-only evidence/WORM claims and qualified optional webhook, Azure OpenAI and Microsoft API data flows in docs, structured FAQ and assistant knowledge.
