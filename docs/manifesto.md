@@ -23,7 +23,7 @@ nobody has to guess what might be taken away later.
 
 ## What Enterprise pays for
 
-The Enterprise licence (per tenant, [€99 per month or €990 per year, excl. VAT](https://gapsio.cloud/#pricing)) removes the
+The Enterprise licence (per tenant, [€99 per month or €990 per year, excl. VAT; €117.81 or €1,178.10 incl. 19% German VAT](https://gapsio.cloud/#pricing)) removes the
 10-row display limit and unlocks governance: assigning findings, accepting risks with expiry and justification,
 the change history and notifications. In short: everything that an organisation needs to *run* Gapsio as an
 auditable control rather than look at it.

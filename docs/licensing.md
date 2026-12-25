@@ -32,9 +32,10 @@ switches to the full view immediately – nothing has to be collected again, bec
 
 ## Getting a licence key
 
-Enterprise costs **€99 per month or €990 per year per tenant, excl. VAT** (Partner/MSP plans for several tenants are
-listed on [gapsio.cloud](https://gapsio.cloud/#pricing)). VAT is added at checkout depending on your country; EU
-businesses with a valid VAT ID are charged reverse charge.
+Enterprise costs **€99 per month or €990 per year per tenant, excl. VAT** – €117.81 or €1,178.10 including 19% German
+VAT (Partner/MSP plans for several tenants are listed on [gapsio.cloud](https://gapsio.cloud/#pricing)). Customers in
+other EU countries pay their local VAT rate, EU businesses with a valid VAT ID are charged reverse charge; the final
+amount is shown at checkout before you pay.
 
 1. Find your tenant ID: Entra admin center › **Overview › Tenant ID**, or `az account show --query tenantId -o tsv`.
 2. Open [gapsio.cloud/#pricing](https://gapsio.cloud/#pricing), click **Buy now** under Enterprise, enter the tenant ID
