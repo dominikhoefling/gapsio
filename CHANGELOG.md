@@ -6,6 +6,9 @@ a **patch** version only fixes bugs. Update with `./setup/Update-Gapsio.ps1 -Res
 
 ## [Unreleased]
 
+### Added
+- **Weekly report (`Report.ps1`, `SendReport`, `Api/run.ps1`, `www/app.js`)**: optional management summary sent on a schedule (`GAPSIO_REPORT_SCHEDULE`, default Monday 06:30 UTC) to a Teams workflow or Power Automate flow (`GAPSIO_REPORT_WEBHOOK`, https or `notify` for the notification webhook; `GAPSIO_REPORT_LANG` en/de; install parameters `-ReportWebhookUrl`, `-ReportLanguage`). Open findings by severity now and 7 days ago, new and resolved findings, the top five open High/Critical findings with assignee, expiring and expired risk acceptances, unassigned High/Critical findings, modules that have not run for more than 48 hours, run notices, licence and update status. Adaptive Card 1.4 plus a plain `gapsioReport` object, kept below the Teams size limit; sent at most once within 20 hours; the last result is stored in `state/report-last.json`. Community edition: counts only. New portal page *Settings → Weekly report* with status, preview and a test send (admins). No new permissions.
+
 ## [0.16.0] – 2026-12-25
 
 Adds *sign-in reality* to the access module – Conditional Access checked against successful Entra sign-ins – and fixes lost updates when two administrators save exceptions or assignments at the same time and CSV formula injection in portal exports. No new permissions required (sign-in reality uses the existing feature `Hunting` and needs Entra ID P2).

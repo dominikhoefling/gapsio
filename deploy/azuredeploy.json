@@ -5,7 +5,7 @@
     "_generator": {
       "name": "bicep",
       "version": "0.48.1.52935",
-      "templateHash": "4301980202672142650"
+      "templateHash": "1397043804067682785"
     }
   },
   "parameters": {
@@ -207,6 +207,31 @@
       ],
       "metadata": {
         "description": "Minimum severity of new findings that trigger a notification."
+      }
+    },
+    "reportWebhook": {
+      "type": "securestring",
+      "defaultValue": "",
+      "metadata": {
+        "description": "Optional webhook for the weekly report (management summary). Empty = off; \"notify\" = use the notification webhook."
+      }
+    },
+    "reportLang": {
+      "type": "string",
+      "defaultValue": "en",
+      "allowedValues": [
+        "en",
+        "de"
+      ],
+      "metadata": {
+        "description": "Language of the weekly report."
+      }
+    },
+    "scheduleReport": {
+      "type": "string",
+      "defaultValue": "0 30 6 * * 1",
+      "metadata": {
+        "description": "Schedule of the weekly report (NCRONTAB, UTC). Default: Monday 06:30."
       }
     },
     "licenseKey": {
@@ -772,6 +797,18 @@
             {
               "name": "GAPSIO_NOTIFY_MIN_SEVERITY",
               "value": "[parameters('notifyMinSeverity')]"
+            },
+            {
+              "name": "GAPSIO_REPORT_WEBHOOK",
+              "value": "[parameters('reportWebhook')]"
+            },
+            {
+              "name": "GAPSIO_REPORT_LANG",
+              "value": "[parameters('reportLang')]"
+            },
+            {
+              "name": "GAPSIO_REPORT_SCHEDULE",
+              "value": "[parameters('scheduleReport')]"
             },
             {
               "name": "GAPSIO_LICENSE_KEY",

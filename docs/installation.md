@@ -46,6 +46,7 @@ What the script does:
 | `-FunctionAppName`, `-StorageAccountName`, `-RunnerIdentityName`, `-DeployIdentityName`, `-PlanName`, `-LogWorkspaceName`, `-AppInsightsName` | Optional custom Azure resource names (used when `-NamingMode Customized`) |
 | `-PortalAppId`, `-DataAppId` | Attach app registrations created by the identity team ([separation of duties](separation-of-duties.md)) |
 | `-NotifyWebhookUrl`, `-NotifyMinSeverity High` | Notifications about new findings to Teams or Power Automate ([operations](operations.md#notifications)) |
+| `-ReportWebhookUrl`, `-ReportLanguage en` | Weekly management summary to Teams or Power Automate (https URL, or `notify` for the notification webhook; [weekly report](reports.md)) |
 | `-SkipPermissionGrant` | Deploy everything but print the grant command for the identity team |
 | `-ShowPermissions` | Only show the permissions of the selected features, change nothing |
 | `-DeviceInventory`, `-DeviceInventoryGroupId`, `-RemoveDeviceInventory` | Optional device inventory, see below |

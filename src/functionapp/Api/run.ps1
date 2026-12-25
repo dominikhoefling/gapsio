@@ -40,7 +40,7 @@ if (-not $principal.ok) { Send-Response -Status $principal.status -Body $princip
 
 $route = ([string]$Request.Params.segments).Trim('/').ToLowerInvariant()
 $method = ([string]$Request.Method).ToUpperInvariant()
-$adminRoutes = @('endpoint', 'devices', 'device', 'coverage', 'agents', 'access', 'licensing', 'officepreview', 'purviewpreview', 'digest', 'assistant', 'changes', 'runs', 'baseline', 'controls', 'run', 'acceptances', 'acceptances/revoke', 'acceptances/log', 'assignments', 'assignments/clear', 'directory/search', 'license')
+$adminRoutes = @('endpoint', 'devices', 'device', 'coverage', 'agents', 'access', 'licensing', 'officepreview', 'purviewpreview', 'digest', 'assistant', 'changes', 'runs', 'baseline', 'controls', 'run', 'acceptances', 'acceptances/revoke', 'acceptances/log', 'assignments', 'assignments/clear', 'directory/search', 'license', 'report', 'report/send')
 if ($route -in $adminRoutes -and -not $principal.isAdmin) {
     Send-Response -Status 403 -Body 'This view requires the Gapsio.Admin role.'
     return
@@ -229,6 +229,28 @@ try {
             Add-GapsioQueueMessage -Text $msg
             try { Set-GapsioBlob -Container 'state' -Name $marker -Object @{ at = [DateTime]::UtcNow.ToString('o'); by = $principal.upn } } catch { Write-Warning "Run marker could not be written: $($_.Exception.Message)" }
             Send-Response -Status 202 -Body ([ordered]@{ message = "Run for '$m' started. Results appear within a few minutes."; module = $m; queued = $true })
+        }
+        'report' {
+            # Weekly report: settings, last result and a preview built from the current state (never the webhook URL)
+            $lang = ([string]$Request.Query.lang).ToLowerInvariant()
+            Send-Response -Status 200 -Body ([ordered]@{ status = (Get-GapsioReportStatus); preview = (Get-GapsioReportData -Lang $lang) })
+        }
+        'report/send' {
+            if (-not (Test-GapsioCsrf)) { return }
+            $st = Get-GapsioReportStatus
+            if (-not $st.configured) { Send-Response -Status 400 -Body 'The weekly report is off: set the app setting GAPSIO_REPORT_WEBHOOK.'; return }
+            # Debounce like 'run': a second click within two minutes must not post the report twice
+            $marker = 'report-requested.json'
+            $prev = $null; try { $prev = Get-GapsioBlob -Container 'state' -Name $marker } catch { $prev = $null }
+            $prevAt = $null; if ($prev -and $prev.at) { try { $prevAt = ConvertTo-GapsioUtc $prev.at } catch { $prevAt = $null } }
+            if ($prevAt -and $prevAt -gt [DateTime]::UtcNow.AddMinutes(-2)) {
+                Send-Response -Status 429 -Body ([ordered]@{ message = 'A test report was sent less than two minutes ago. Try again later.'; result = 'debounced' })
+                return
+            }
+            try { Set-GapsioBlob -Container 'state' -Name $marker -Object @{ at = [DateTime]::UtcNow.ToString('o'); by = $principal.upn } } catch { Write-Warning "Report marker could not be written: $($_.Exception.Message)" }
+            $r = Send-GapsioReport -Force -Trigger 'test' -By $principal.upn -Lang ([string]$Request.Query.lang)
+            $code = switch ($r.result) { 'sent' { 200 } 'invalid' { 400 } default { 502 } }
+            Send-Response -Status $code -Body ([ordered]@{ message = $(if ($r.result -eq 'sent') { 'Test report sent.' } elseif ($r.error) { "Webhook failed: $($r.error)" } else { [string]$r.message }); result = $r.result; at = $r.at; bytes = $r.bytes })
         }
         default { Send-Response -Status 404 -Body 'Unknown endpoint.' }
     }

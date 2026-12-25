@@ -17,6 +17,7 @@ Customer subscription / resource group
 │   ├─ CollectPurviewPreview (optional) ─┤                                 │
 │   ├─ CollectDigest         (optional) ─┤                                 │
 │   ├─ RunOnDemand           (queue)    ─┘                                 │
+│   ├─ SendReport            (weekly)   ──► your webhook (optional)        │
 │   ├─ Api    (/api/…)                                                     │
 │   └─ Portal (/)  ◄── App Service Authentication (Entra ID, no secret)    │
 │                                                                          │
@@ -33,8 +34,8 @@ Customer subscription / resource group
 - All data stays in the customer's storage account in the selected region. Nothing is sent to the vendor.
 - Outbound calls besides Microsoft APIs: the optional, anonymous update check to the GitHub releases API
   ([updates](updates.md)) and – only if you configure a webhook – notifications about new findings (severity, category,
-  title, device name; no exclusion values or command lines) to your Teams workflow or Power Automate flow
-  ([operations](operations.md#notifications)).
+  title, device name; no exclusion values or command lines) and the [weekly report](reports.md) to your Teams workflow
+  or Power Automate flow ([operations](operations.md#notifications)).
 - Accepting a risk is recorded with the signed-in administrator, time, justification and expiry in an audit log in your
   storage account.
 - Shared key access is disabled; storage is accessed with Entra ID only. Application Insights and Log Analytics use

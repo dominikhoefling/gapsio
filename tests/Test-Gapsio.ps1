@@ -2057,6 +2057,104 @@ $r = Call 'me' -Principal $adminP; $lm = ($r.Body | ConvertFrom-Json).license; A
 $r = Call 'me' -Principal $userP; $mu = $r.Body | ConvertFrom-Json; Assert ($null -eq $mu.license -and $mu.tier -eq 'Full') 'api/me: no licence details for users, but tier Full'
 $r = Call 'endpoint' -Principal $adminP; Assert ($null -eq ($r.Body | ConvertFrom-Json -Depth 64).tier) 'api/endpoint: licensed snapshot is served unchanged'
 $r = Call 'license' -Principal $adminP; Assert (($r.Body | ConvertFrom-Json).source -eq 'Portal' -and ($r.Body | ConvertFrom-Json).setBy -eq 'u-alice@contoso.com') 'api/license: source and who set it'
+
+Write-Host '== Weekly report' -ForegroundColor Cyan
+& $mod { param($A)
+    $now = [DateTime]::new(2025, 6, 16, 6, 30, 0, [DateTimeKind]::Utc)
+    $runs = @(
+        @{ module = 'endpoint'; at = $now.AddHours(-3).ToString('o'); findings = @{ Critical = 1; High = 3; Medium = 2; Low = 1 }; warnings = 2 }
+        @{ module = 'agents'; at = $now.AddHours(-60).ToString('o'); findings = @{ Critical = 0; High = 1; Medium = 0; Low = 0 }; warnings = 0 }
+        @{ module = 'endpoint'; at = $now.AddDays(-6).ToString('o'); findings = @{ Critical = 9; High = 9; Medium = 9; Low = 9 }; warnings = 0 }
+        @{ module = 'endpoint'; at = $now.AddDays(-7).AddHours(-1).ToString('o'); findings = @{ Critical = 0; High = 2; Medium = 2; Low = 1 }; warnings = 0 }
+        @{ module = 'endpoint'; at = $now.AddDays(-14).ToString('o'); findings = @{ Critical = 5; High = 5; Medium = 5; Low = 5 }; warnings = 0 })
+    $latest = @{ endpoint = [pscustomobject]@{ findings = @(
+                [pscustomobject]@{ key = 'k1'; severity = 'Critical'; title = (New-GapsioText 'Tamper protection off' 'Manipulationsschutz aus') }
+                [pscustomobject]@{ key = 'k2'; severity = 'High'; title = 'ASR rule missing' }
+                [pscustomobject]@{ key = 'k3'; severity = 'High'; title = 'Accepted risk' }
+                [pscustomobject]@{ key = 'k5'; severity = 'Medium'; title = 'Medium thing' }) } }
+    $changes = @{ endpoint = @(
+            [pscustomobject]@{ at = $now.AddDays(-1).ToString('o'); collection = 'findings'; key = 'k1'; change = 'Added' }
+            [pscustomobject]@{ at = $now.AddDays(-2).ToString('o'); collection = 'findings'; key = 'k9'; change = 'Removed' }
+            [pscustomobject]@{ at = $now.AddDays(-2).ToString('o'); collection = 'findings'; key = 'k2'; change = 'Changed' }
+            [pscustomobject]@{ at = $now.AddDays(-3).ToString('o'); collection = 'devices'; key = 'd1'; change = 'Added' }
+            [pscustomobject]@{ at = $now.AddDays(-9).ToString('o'); collection = 'findings'; key = 'k8'; change = 'Added' }) }
+    $acc = @(
+        [pscustomobject]@{ key = 'k3'; module = 'endpoint'; title = 'Accepted risk'; owner = 'alice@contoso.com'; expires = $now.AddDays(5).ToString('yyyy-MM-dd') }
+        [pscustomobject]@{ key = 'k4'; module = 'endpoint'; title = 'Lapsed exception'; owner = 'alice@contoso.com'; expires = $now.AddDays(-3).ToString('yyyy-MM-dd') }
+        [pscustomobject]@{ key = 'k6'; module = 'endpoint'; title = 'Later'; owner = 'alice@contoso.com'; expires = $now.AddDays(60).ToString('yyyy-MM-dd') }
+        [pscustomobject]@{ key = 'k7'; module = 'endpoint'; title = 'Revoked'; owner = 'alice@contoso.com'; expires = $now.AddDays(-30).ToString('yyyy-MM-dd'); revokedAt = $now.AddDays(-40).ToString('o') })
+    $asg = @([pscustomobject]@{ key = 'k2'; assignee = [pscustomobject]@{ type = 'user'; displayName = 'Bob'; mail = 'bob@contoso.com' } })
+    $common = @{ Modules = @('endpoint', 'agents', 'access'); Runs = $runs; Latest = $latest; Changes = $changes; Acceptances = $acc; Assignments = $asg; License = ([pscustomobject]@{ status = 'ExpiringSoon'; plan = 'Annual'; expires = $now.AddDays(10).ToString('yyyy-MM-dd'); daysLeft = 10 }); Release = ([pscustomobject]@{ latest = '99.0.0'; url = 'https://github.com/example/releases/tag/v99.0.0' }); CurrentVersion = '1.0.0'; Now = $now; Portal = 'https://gapsio.example/#/report' }
+    $r = New-GapsioReport @common -Tier Full -Lang en
+    $ep = $r.modules | Where-Object { $_.module -eq 'endpoint' }
+    & $A ($ep.open.Critical -eq 1 -and $ep.previous.High -eq 2 -and $ep.delta.Critical -eq 1 -and $ep.delta.High -eq 1 -and $ep.delta.Low -eq 0) 'Report: open findings now vs. the last run at least 7 days ago'
+    & $A ($ep.new -eq 1 -and $ep.resolved -eq 1 -and $r.totals.new -eq 1 -and $r.totals.resolved -eq 1) 'Report: new/resolved findings in the period (other collections, Changed and older entries ignored)'
+    & $A ($r.totals.open.High -eq 4 -and $r.totals.delta.High -eq 2 -and $r.totals.warnings -eq 2) 'Report: totals over all modules and run warnings'
+    & $A (@($r.top).Count -eq 2 -and $r.top[0].severity -eq 'Critical' -and $r.top[0].title -eq 'Tamper protection off' -and $r.top[1].assignee -eq 'Bob' -and -not ($r.top | Where-Object { $_.title -eq 'Accepted risk' })) 'Report: top High/Critical findings without accepted ones, with assignee'
+    & $A ($r.totals.unassignedHigh -eq 1) 'Report: unassigned High/Critical counted'
+    & $A ($r.acceptances.expiringCount -eq 1 -and $r.acceptances.expiring[0].title -eq 'Accepted risk' -and $r.acceptances.expiredCount -eq 1 -and $r.acceptances.expired[0].title -eq 'Lapsed exception') 'Report: acceptances expiring within 14 days and expired ones (revoked ignored)'
+    & $A ((@($r.stale) -join ',') -eq 'AI agents,Access' -and ($r.modules | Where-Object { $_.module -eq 'agents' }).stale -and -not $ep.stale -and ($r.attention -match 'more than 48 hours')) 'Report: modules without a run for more than 48 h (or never) are stale and flagged'
+    & $A ($r.license.attention -and $r.update.available -and $r.update.latest -eq '99.0.0' -and ($r.attention -match '99\.0\.0')) 'Report: licence expiring soon and available update flagged'
+    $de = New-GapsioReport @common -Tier Full -Lang de
+    & $A ($de.title -eq 'Gapsio-Wochenbericht' -and $de.top[0].title -eq 'Manipulationsschutz aus' -and $de.period.text -match '^09\.06\.2025') 'Report: German texts and dates'
+    $c = New-GapsioReport @common -Tier Community -Lang en
+    $cj = Get-GapsioReportPayloadJson -Report $c
+    & $A ($c.countsOnly -and @($c.top).Count -eq 0 -and @($c.acceptances.expiring).Count -eq 0 -and $c.acceptances.expiringCount -eq 1 -and $c.totals.open.High -eq 4 -and @($c.notes).Count -eq 1) 'Report: Community edition has counts only'
+    & $A ($cj -notmatch 'Tamper protection|ASR rule missing|Accepted risk|Lapsed exception' -and $cj -match 'counts only') 'Report: Community payload contains no finding titles and says so'
+
+    $p = ConvertTo-GapsioReportPayload -Report $r
+    $card = $p.attachments[0]
+    & $A ($p.type -eq 'message' -and $card.contentType -eq 'application/vnd.microsoft.card.adaptive' -and $card.content.version -eq '1.4' -and $card.content.actions[0].type -eq 'Action.OpenUrl' -and $card.content.actions[0].url -eq 'https://gapsio.example/#/report' -and $p.gapsioReport.kind -eq 'weeklyReport') 'Report payload: Teams adaptive card 1.4 with portal link and gapsioReport object'
+    & $A (@($card.content.body | Where-Object { $_.type -eq 'FactSet' }).Count -ge 1 -and @($card.content.body | Where-Object { $_.type -eq 'ColumnSet' }).Count -ge 3) 'Report payload: FactSet and ColumnSet layout'
+    $many = @(1..300 | ForEach-Object { [pscustomobject]@{ key = "x$_"; severity = 'High'; title = ('Very long finding title ' * 20) + $_ } })
+    $bigAcc = @(1..200 | ForEach-Object { [pscustomobject]@{ key = "a$_"; module = 'endpoint'; title = ('Long acceptance title ' * 20); owner = 'alice@contoso.com'; expires = $now.AddDays(3).ToString('yyyy-MM-dd') } })
+    $big = New-GapsioReport @common -Tier Full -Lang de -Latest @{ endpoint = [pscustomobject]@{ findings = $many } } -Acceptances $bigAcc
+    $bj = Get-GapsioReportPayloadJson -Report $big
+    $bo = $bj | ConvertFrom-Json -Depth 30
+    & $A ([Text.Encoding]::UTF8.GetByteCount($bj) -lt 28000 -and @($bo.gapsioReport.top).Count -le 5 -and @($bo.gapsioReport.acceptances.expiring).Count -le 10 -and $bo.gapsioReport.acceptances.expiringCount -eq 200) "Report payload: lists trimmed below the Teams size limit ($([Text.Encoding]::UTF8.GetByteCount($bj)) bytes)"
+
+    # Sending: off by default, https only, 'notify' reuses the notification webhook, idempotent within 20 hours
+    $env:GAPSIO_REPORT_WEBHOOK = $null; $env:GAPSIO_NOTIFY_WEBHOOK = $null
+    $script:reportPosts = [System.Collections.Generic.List[object]]::new()
+    function Invoke-RestMethod { param($Method, $Uri, $ContentType, $Body, $TimeoutSec) $script:reportPosts.Add([pscustomobject]@{ Uri = $Uri; Body = $Body }) }
+    & $A ((Send-GapsioReport).result -eq 'disabled' -and $script:reportPosts.Count -eq 0) 'Report: off without GAPSIO_REPORT_WEBHOOK'
+    $env:GAPSIO_REPORT_WEBHOOK = 'http://insecure.example/report'
+    Reset-GapsioWarnings
+    & $A ((Send-GapsioReport).result -eq 'invalid' -and $script:reportPosts.Count -eq 0 -and @(Get-GapsioWarnings | Where-Object { $_ -match 'https' }).Count -eq 1) 'Report: http webhook refused with a warning'
+    $env:GAPSIO_REPORT_WEBHOOK = 'notify'; $env:GAPSIO_NOTIFY_WEBHOOK = 'https://example.invalid/notify?sig=secret'
+    $s1 = Send-GapsioReport -Now $now
+    & $A ($s1.result -eq 'sent' -and $script:reportPosts.Count -eq 1 -and $script:reportPosts[0].Uri -eq 'https://example.invalid/notify?sig=secret' -and ($script:reportPosts[0].Body | ConvertFrom-Json -Depth 30).gapsioReport.kind -eq 'weeklyReport') "Report: 'notify' reuses the notification webhook"
+    $s2 = Send-GapsioReport -Now $now.AddHours(19)
+    & $A ($s2.result -eq 'skipped' -and $script:reportPosts.Count -eq 1) 'Report: a second scheduled send within 20 hours is skipped'
+    $s3 = Send-GapsioReport -Force -Trigger test -By 'alice@contoso.com' -Now $now.AddHours(19)
+    & $A ($s3.result -eq 'sent' -and $script:reportPosts.Count -eq 2 -and $s3.lastScheduledAt -eq $s1.at) 'Report: test send with -Force is sent and keeps the schedule marker'
+    $s4 = Send-GapsioReport -Now $now.AddHours(21)
+    & $A ($s4.result -eq 'sent' -and $script:reportPosts.Count -eq 3) 'Report: next scheduled send after 20 hours'
+    function Invoke-RestMethod { param($Method, $Uri, $ContentType, $Body, $TimeoutSec) throw "Response status code does not indicate success: 404 (Not Found) for $Uri" }
+    Reset-GapsioWarnings
+    $s5 = Send-GapsioReport -Force -Trigger test
+    & $A ($s5.result -eq 'failed' -and $s5.error -notmatch 'secret' -and $s5.error -match '<webhook>' -and @(Get-GapsioWarnings).Count -eq 1) 'Report: webhook error recorded without the URL'
+    $st = Get-GapsioReportStatus
+    & $A ($st.configured -and $st.source -eq 'notify' -and $st.schedule -eq '0 30 6 * * 1' -and $st.last.result -eq 'failed' -and (ConvertTo-GapsioUtc $st.last.lastScheduledAt) -eq (ConvertTo-GapsioUtc $s4.at) -and (($st | ConvertTo-Json -Depth 5) -notmatch 'example\.invalid')) 'Report status: settings and last result without the webhook URL'
+    Remove-Item function:Invoke-RestMethod
+} ${function:Assert}
+$last = $blobs['state/report-last.json']
+Assert ($last -and $last -notmatch 'example\.invalid|secret' -and ($last | ConvertFrom-Json -Depth 30).report.kind -eq 'weeklyReport') 'Report: state/report-last.json stores the sent report, never the webhook URL'
+$r = Call 'report' -Principal $userP; Assert ([int]$r.StatusCode -eq 403) 'api/report: non-admin gets 403'
+$r = Call 'report' -Principal $adminP -Query @{ lang = 'de' }; $rb = $r.Body | ConvertFrom-Json -Depth 30
+Assert ([int]$r.StatusCode -eq 200 -and $rb.status.configured -and $rb.preview.kind -eq 'weeklyReport' -and $rb.preview.lang -eq 'de' -and @($rb.preview.modules).Count -ge 1 -and $r.Body -notmatch 'example\.invalid') 'api/report: status and preview from the current state'
+$r = Call 'report/send' -Method 'POST' -Principal $adminP; Assert ([int]$r.StatusCode -eq 400) 'api/report/send: POST without X-Gapsio is rejected'
+$r = Call 'report/send' -Method 'POST' -Principal $userP -Headers @{ 'X-Gapsio' = '1' }; Assert ([int]$r.StatusCode -eq 403) 'api/report/send: non-admin gets 403'
+& $mod { $script:reportPosts = [System.Collections.Generic.List[object]]::new(); function script:Invoke-RestMethod { param($Method, $Uri, $ContentType, $Body, $TimeoutSec) $script:reportPosts.Add($Body) } }
+$r = Call 'report/send' -Method 'POST' -Principal $adminP -Headers @{ 'X-Gapsio' = '1' }
+Assert ([int]$r.StatusCode -eq 200 -and ($r.Body | ConvertFrom-Json).result -eq 'sent' -and (& $mod { $script:reportPosts.Count }) -eq 1 -and ($blobs['state/report-last.json'] | ConvertFrom-Json).by -eq 'u-alice@contoso.com') 'api/report/send: test report sent by the admin'
+$r = Call 'report/send' -Method 'POST' -Principal $adminP -Headers @{ 'X-Gapsio' = '1' }
+Assert ([int]$r.StatusCode -eq 429 -and (& $mod { $script:reportPosts.Count }) -eq 1) 'api/report/send: a second click within two minutes is not sent again'
+& $mod { Remove-Item function:Invoke-RestMethod }
+$env:GAPSIO_REPORT_WEBHOOK = $null
+$blobs.Remove('state/report-requested.json')
+$r = Call 'report/send' -Method 'POST' -Principal $adminP -Headers @{ 'X-Gapsio' = '1' }; Assert ([int]$r.StatusCode -eq 400) 'api/report/send: 400 while the report is off'
+$env:GAPSIO_NOTIFY_WEBHOOK = $null; $blobs.Remove('state/report-last.json')
 & $mod { param($Pub) $script:GapsioLicensePublicKey = $Pub } $licPub
 
 Write-Host '== Public demo: pseudonymisation' -ForegroundColor Cyan

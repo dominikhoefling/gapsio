@@ -27,6 +27,7 @@ App Service Authentication (Entra ID).
 | Licences | Defender for Endpoint licence indication ([module](modules/licensing.md)) |
 | Microsoft changes | Change digest: message center posts about security products with deadlines ([module](modules/digest.md)) |
 | History | Changes between runs, exceptions and assignments, Audit evidence (findings by ISO 27001 / NIS2 / BSIG § 30 control, printable), Executive report (management summary, PDF/CSV) |
+| Settings | Licence, Weekly report (status, last result, preview, test send – [weekly report](reports.md)) |
 
 Every table can be filtered and exported as CSV. Device names link to the device page.
 

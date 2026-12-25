@@ -17,6 +17,7 @@
         'Get-GapsioModules', 'Test-GapsioModuleEnabled', 'Test-GapsioFeature', 'Get-GapsioVersion', 'Compare-GapsioVersion', 'Update-GapsioReleaseInfo', 'Get-GapsioAcceptances', 'Test-GapsioAcceptanceActive', 'Set-GapsioAcceptance', 'Get-GapsioAssignments', 'Set-GapsioAssignment', 'Search-GapsioDirectory', 'Send-GapsioNotification', 'Test-GapsioLicenseKey', 'Get-GapsioLicense', 'Set-GapsioLicense', 'Get-GapsioLicenseTier', 'Get-GapsioCommunityRows', 'Get-GapsioPageSize', 'Protect-GapsioCommunity', 'Protect-GapsioCommunityList', 'Hide-GapsioItem', 'Get-GapsioCommunityDeviceIds', 'Protect-GapsioCommunityDevices',
         'Update-GapsioLocalExclusionState', 'Get-GapsioEndpointFindings', 'Test-GapsioBaseline',
         'Test-GapsioAssistant', 'Get-GapsioAssistantContext', 'Invoke-GapsioAssistant',
+        'New-GapsioReport', 'Get-GapsioReportData', 'Send-GapsioReport', 'Get-GapsioReportStatus',
         'Update-GapsioOfficeAntiPhishHistory', 'ConvertFrom-GapsioAntiPhishParams', 'Get-GapsioAntiPhishChangeDirection', 'Test-GapsioAntiPhishPolicyMatch'
     )
     CmdletsToExport   = @()

@@ -40,6 +40,9 @@ Set by the install script; change them in the Function App configuration or via 
 | `GAPSIO_UPDATE_CHECK` | `true` | Daily check for new releases (no tenant data sent) |
 | `GAPSIO_NOTIFY_WEBHOOK` | – | Webhook for notifications about new findings (`-NotifyWebhookUrl`) |
 | `GAPSIO_NOTIFY_MIN_SEVERITY` | `High` | Minimum severity of new findings that are sent (`-NotifyMinSeverity`) |
+| `GAPSIO_REPORT_WEBHOOK` | – | Webhook for the [weekly report](reports.md) (https, or `notify` = the notification webhook); empty = off (`-ReportWebhookUrl`) |
+| `GAPSIO_REPORT_SCHEDULE` | `0 30 6 * * 1` | Schedule of the weekly report (Monday 06:30 UTC) |
+| `GAPSIO_REPORT_LANG` | `en` | Language of the weekly report (`en`, `de`; `-ReportLanguage`) |
 | `GAPSIO_UPDATE_REPOSITORY` | – | Different GitHub repository for the update check (e.g. an internal mirror) |
 | `GAPSIO_MAX_GROUP_MEMBERS` | `10000` | Cap when resolving group members (Access module) |
 | `GAPSIO_PAGE_SIZE` | `2000` | Devices per stored page (`state/endpoint-devices/NNNN.json`) |
@@ -71,6 +74,9 @@ accepted) to a webhook:
 ```
 
 Re-runs keep the webhook unless you pass a new one. Gapsio only sends findings – no exclusion values or command lines.
+
+For a weekly management summary of all modules (open findings and trend, stale modules, expiring risk acceptances) to
+the same or another webhook, see [Weekly report](reports.md).
 
 ## Notices after a run
 

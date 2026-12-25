@@ -48,6 +48,7 @@ $script:GapsioAssistantViews = @(
     @{ view = 'evidence'; module = $null; en = 'Audit evidence: open findings and accepted risks by ISO 27001 and NIS2 control' }
     @{ view = 'report'; module = $null; en = 'Executive report: severity KPIs, ISO 27001 / NIS2 readiness and top priority actions (PDF/CSV)' }
     @{ view = 'license'; module = $null; en = 'Gapsio licence key and tier' }
+    @{ view = 'weeklyreport'; module = $null; en = 'Weekly report to a Teams or Power Automate webhook: status, last result, preview and test send' }
 )
 
 function Get-GapsioAssistantSnapshotName {

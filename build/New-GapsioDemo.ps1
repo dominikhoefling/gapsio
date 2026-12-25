@@ -103,6 +103,15 @@ $top = @($data.endpoint.findings | Where-Object { $_.severity -in 'Critical', 'H
 if ($top) {
     $data.assignments.assignments = @([pscustomobject]@{ key = $top.key; kind = 'finding'; module = 'endpoint'; title = $top.title.en; assignee = [pscustomobject]@{ type = 'distributionList'; id = '00000000-0000-0000-0000-00000000d003'; displayName = 'Workplace team (Demo)'; mail = 'workplace.demo@contoso.example' }; note = 'Please fix with the next maintenance window.'; assignedBy = 'alice@contoso.com'; assignedAt = [DateTime]::UtcNow.AddDays(-1).ToString('o') })
 }
+# Demo: weekly report status and preview, built from the demo data like api/report
+Import-Module (Join-Path $root 'src/functionapp/Modules/Gapsio/Gapsio.psd1') -Force
+$repLatest = @{}; foreach ($m in @($data.me.modules)) { if ($data[$m]) { $repLatest[$m] = $data[$m] } }
+$repSent = $now.Date.AddDays(-(([int]$now.DayOfWeek + 6) % 7)).AddHours(6).AddMinutes(30)
+$data.report = [ordered]@{
+    status  = [ordered]@{ configured = $true; valid = $true; source = 'report'; schedule = '0 30 6 * * 1'; lang = 'en'; minHours = 20
+        last = [ordered]@{ at = $repSent.ToString('o'); result = 'sent'; trigger = 'schedule'; by = $null; source = 'report'; lang = 'en'; bytes = 9000; error = $null; lastScheduledAt = $repSent.ToString('o') } }
+    preview = (New-GapsioReport -Modules @($data.me.modules) -Runs @($data.runs) -Latest $repLatest -Changes @{ endpoint = @($data.changes) } -Acceptances @($data.acceptances.acceptances) -Assignments @($data.assignments.assignments) -License ([pscustomobject]$data.me.license) -Tier Full -CurrentVersion $data.me.version -Lang 'en' -Now $now)
+}
 # Pseudonymise and scan – the demo is meant to be public
 $keep = @(Get-ChildItem -Recurse -File -Path (Join-Path $root 'src/functionapp/Modules'), (Join-Path $root 'src/functionapp/config') -Include *.ps1, *.json |
     ForEach-Object { [regex]::Matches((Get-Content -Raw $_.FullName), $script:GuidRx) | ForEach-Object Value } | Sort-Object -Unique)

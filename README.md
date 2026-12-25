@@ -26,7 +26,7 @@ stays free, see the [open-core promise](docs/manifesto.md).
 - **Beyond configuration** – policy conflicts across the fleet (the same setting reaching a device with different
   values), USB storage in use without device control, what can be verified of the attack disruption prerequisites,
   and custom detection rules that Defender switched off (optional feature `Detections`)
-- **Audit evidence & Executive report** – open findings and accepted risks mapped to ISO/IEC 27001:2022 and NIS2 Art. 21(2)(a)/(b)/(d)/(e)/(f)/(g)/(i)/(j) / BSIG § 30 controls, plus a printable management Executive Report (PDF/CSV)
+- **Audit evidence & Executive report** – open findings and accepted risks mapped to ISO/IEC 27001:2022 and NIS2 Art. 21(2)(a)/(b)/(d)/(e)/(f)/(g)/(i)/(j) / BSIG § 30 controls, plus a printable management Executive Report (PDF/CSV) and an optional weekly report to Teams or a Power Automate e-mail flow
 - **AI agents** – cloud agents (Entra Agent ID, Agent 365, Defender AgentsInfo) with blueprint, agent and agent user IDs
   and their Conditional Access coverage; local AI agents on endpoints with auto-approve, MCP servers and whether
   Defender's runtime protection against prompt injection is configured for their device; agents with standing

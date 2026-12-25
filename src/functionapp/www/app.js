@@ -446,6 +446,24 @@
     'ch.chart': ['Changes per day', 'Änderungen pro Tag'], 'ch.day': ['Day', 'Tag'], 'ch.chart.hint': ['Hover a day for details, click it to filter the table.', 'Mouse-over zeigt Details zum Tag, ein Klick filtert die Tabelle.'],
     'ch.areas': ['By area', 'Nach Bereich'],
     'v.license': ['Licence', 'Lizenz'],
+    'v.weeklyreport': ['Weekly report', 'Wochenbericht'],
+    'wr.lede': ['A management summary of all modules, sent on a schedule to a Teams workflow or Power Automate flow: open findings now and a week ago, new and resolved findings, the most important open findings, expiring risk acceptances and modules that have stopped running.', 'Eine Management-Zusammenfassung aller Module, die nach Zeitplan an einen Teams-Workflow oder Power-Automate-Flow geht: offene Befunde jetzt und vor einer Woche, neue und behobene Befunde, die wichtigsten offenen Befunde, ablaufende Risikoakzeptanzen und Module, die nicht mehr laufen.'],
+    'wr.status': ['Status', 'Status'], 'wr.on': ['On', 'Ein'], 'wr.off': ['Off', 'Aus'], 'wr.invalid': ['Webhook is not an https URL – nothing is sent', 'Webhook ist keine https-URL – es wird nichts gesendet'],
+    'wr.target': ['Webhook', 'Webhook'], 'wr.src.report': ['GAPSIO_REPORT_WEBHOOK', 'GAPSIO_REPORT_WEBHOOK'], 'wr.src.notify': ['Notification webhook (GAPSIO_NOTIFY_WEBHOOK)', 'Benachrichtigungs-Webhook (GAPSIO_NOTIFY_WEBHOOK)'],
+    'wr.schedule': ['Schedule (UTC)', 'Zeitplan (UTC)'], 'wr.lang': ['Language', 'Sprache'],
+    'wr.last': ['Last sent', 'Zuletzt gesendet'], 'wr.lastSched': ['Last scheduled report', 'Letzter geplanter Bericht'], 'wr.never': ['never', 'nie'],
+    'wr.res.sent': ['sent', 'gesendet'], 'wr.res.failed': ['failed', 'fehlgeschlagen'], 'wr.trig.schedule': ['schedule', 'Zeitplan'], 'wr.trig.test': ['test by {0}', 'Test von {0}'],
+    'wr.off.hint': ['The weekly report is off. Set the app setting GAPSIO_REPORT_WEBHOOK to the URL of a Teams workflow or Power Automate flow (https), or to “notify” to use the notification webhook. See the documentation: Weekly report.', 'Der Wochenbericht ist aus. Setzen Sie die App-Einstellung GAPSIO_REPORT_WEBHOOK auf die URL eines Teams-Workflows oder Power-Automate-Flows (https) oder auf „notify“, um den Benachrichtigungs-Webhook zu verwenden. Siehe Dokumentation: Wochenbericht.'],
+    'wr.once': ['A scheduled report is sent at most once within {0} hours. A test report does not change that.', 'Ein geplanter Bericht wird höchstens einmal innerhalb von {0} Stunden gesendet. Ein Testbericht ändert daran nichts.'],
+    'wr.send': ['Send test report now', 'Testbericht jetzt senden'], 'wr.sent': ['Test report sent.', 'Testbericht gesendet.'],
+    'wr.preview': ['Preview', 'Vorschau'], 'wr.preview.hint': ['Built from the current data – this is what the next report would contain.', 'Aus den aktuellen Daten erstellt – so sähe der nächste Bericht aus.'],
+    'wr.attention': ['Needs attention', 'Handlungsbedarf'], 'wr.none': ['Nothing that needs attention.', 'Nichts, was Handlungsbedarf hat.'],
+    'wr.open': ['Open findings (not accepted)', 'Offene Befunde (nicht akzeptiert)'], 'wr.vs': ['{0} days ago', 'vor {0} Tagen'],
+    'wr.new': ['New', 'Neu'], 'wr.resolved': ['Resolved', 'Behoben'], 'wr.unassigned': ['High/Critical without assignee', 'Hoch/Kritisch ohne Zuständige'], 'wr.warnings': ['Notices in the last runs', 'Hinweise in den letzten Läufen'],
+    'wr.module': ['Module', 'Modul'], 'wr.lastRun': ['Last run', 'Letzter Lauf'], 'wr.stale': ['not run for more than {0} hours', 'seit mehr als {0} Stunden nicht gelaufen'],
+    'wr.top': ['Top open High/Critical findings', 'Wichtigste offene Befunde (Hoch/Kritisch)'], 'wr.assignee': ['Assignee', 'Zuständig'],
+    'wr.expiring': ['Risk acceptances expiring within {0} days', 'Risikoakzeptanzen, die in {0} Tagen ablaufen'], 'wr.expired': ['Expired risk acceptances', 'Abgelaufene Risikoakzeptanzen'],
+    'wr.owner': ['Owner', 'Verantwortlich'], 'wr.expires': ['Expires', 'Läuft ab'],
     'lic.lede': ['Gapsio checks the licence offline – it never calls home. Without a valid licence Gapsio runs as Community edition: all checks run, summaries and charts are complete, but every list shows only its first {0} entries in clear – the rest is masked on the server. The assistant needs a licence.', 'Gapsio prüft die Lizenz offline – es wird nichts nach Hause gemeldet. Ohne gültige Lizenz läuft Gapsio als Community-Edition: alle Prüfungen laufen, Zusammenfassungen und Diagramme sind vollständig, aber jede Liste zeigt nur die ersten {0} Einträge im Klartext – der Rest wird serverseitig maskiert. Der Assistent braucht eine Lizenz.'],
     'lic.assistant': ['The assistant is switched on in this installation but needs a licence: it summarises the whole tenant and cannot be limited to the first entries. It appears in the portal as soon as a valid licence key is entered.', 'Der Assistent ist in dieser Installation eingeschaltet, braucht aber eine Lizenz: Er fasst den ganzen Tenant zusammen und lässt sich nicht auf die ersten Einträge begrenzen. Er erscheint im Portal, sobald ein gültiger Lizenzschlüssel eingetragen ist.'],
     'lic.community.rows': ['Community edition: {0} of {1} entries shown in clear, the rest is masked.', 'Community-Edition: {0} von {1} Einträgen im Klartext, der Rest ist maskiert.'],
@@ -3796,6 +3814,63 @@
       main.append(h('h2', null, t('lic.enter')), form);
     },
 
+    async weeklyreport(main) {
+      main.append(h('h1', null, t('v.weeklyreport')), h('p', { class: 'lede' }, t('wr.lede')));
+      const rl = lang === 'de' ? 'de' : 'en';
+      let d; try { d = await api(`report?lang=${rl}`); } catch (e) { main.append(noData(e, 'endpoint')); return; }
+      const st = (d && d.status) || {};
+      const last = st.last || null;
+      const onOff = st.configured ? (st.valid ? h('span', { class: 'state good' }, t('wr.on')) : h('span', { class: 'state bad' }, t('wr.invalid'))) : h('span', { class: 'state warn' }, t('wr.off'));
+      const lastCell = last ? h('span', null, h('span', { class: `state ${last.result === 'sent' ? 'good' : 'bad'}` }, t(`wr.res.${last.result === 'sent' ? 'sent' : 'failed'}`)),
+        h('span', { class: 'muted' }, ` · ${fmtDate(last.at)} · ${last.trigger === 'test' ? t('wr.trig.test', last.by || '–') : t('wr.trig.schedule')}${last.error ? ` · ${last.error}` : ''}`)) : t('wr.never');
+      main.append(h('div', { class: 'detail card' }, dl([
+        [t('wr.status'), onOff], [t('wr.target'), st.configured ? t(`wr.src.${st.source === 'notify' ? 'notify' : 'report'}`) : null],
+        [t('wr.schedule'), st.schedule ? h('span', { class: 'mono' }, st.schedule) : null], [t('wr.lang'), LANGS[st.lang] || st.lang],
+        [t('wr.last'), lastCell], [t('wr.lastSched'), last && last.lastScheduledAt ? fmtDate(last.lastScheduledAt) : null]])));
+      if (!st.configured) main.append(h('div', { class: 'card' }, t('wr.off.hint')));
+      else {
+        const btn = h('button', { type: 'button', class: 'primary', disabled: st.valid ? null : 'disabled' }, t('wr.send'));
+        btn.addEventListener('click', async () => {
+          btn.disabled = true;
+          try { const r = await api('report/send', { method: 'POST' }); toast(window.GAPSIO_DEMO ? r.message : t('wr.sent')); if (!window.GAPSIO_DEMO) route(); }
+          catch (err) { toast(t('error', err.message)); }
+          finally { setTimeout(() => { btn.disabled = false; }, 4000); }
+        });
+        main.append(h('div', { class: 'accept-actions' }, btn), h('p', { class: 'muted small' }, t('wr.once', st.minHours || 20)));
+      }
+      const p = d && d.preview;
+      if (!p) return;
+      main.append(h('h2', null, t('wr.preview')), h('p', { class: 'muted' }, `${p.period ? p.period.text : ''} · ${t('wr.preview.hint')}`));
+      const att = arr(p.attention);
+      main.append(h('div', { class: 'card' }, h('h3', null, t('wr.attention')), att.length ? h('ul', null, att.map(a => h('li', null, a))) : h('p', { class: 'muted' }, t('wr.none'))));
+      const tot = p.totals || {};
+      const sevs = ['Critical', 'High', 'Medium', 'Low'];
+      const prevText = tot.previous ? sevs.map(s => `${code('sev', s)} ${num(tot.previous[s] || 0)}`).join(' · ') : null;
+      main.append(h('div', { class: 'detail card' }, h('h3', null, t('wr.open')), dl([
+        ...sevs.map(s => [sevCell(s), h('span', null, num((tot.open && tot.open[s]) || 0), tot.delta ? h('span', { class: 'muted' }, ` (${tot.delta[s] > 0 ? '+' : ''}${tot.delta[s]})`) : null)]),
+        [t('wr.vs', (p.period && p.period.days) || 7), prevText],
+        [t('wr.new'), num(tot.new || 0)], [t('wr.resolved'), num(tot.resolved || 0)], [t('wr.unassigned'), num(tot.unassignedHigh || 0)], [t('wr.warnings'), num(tot.warnings || 0)]])));
+      const row = (cells, head) => h('tr', null, cells.map(c => h(head ? 'th' : 'td', head ? { scope: 'col' } : null, c)));
+      const cnt = (o) => o ? sevs.map(s => o[s] || 0).join('/') : '–';
+      main.append(h('div', { class: 'card' }, h('table', null,
+        h('thead', null, row([t('wr.module'), `${t('wr.open')} (C/H/M/L)`, `${t('wr.new')}/${t('wr.resolved')}`, t('wr.lastRun')], true)),
+        h('tbody', null, arr(p.modules).map(m => row([m.name || m.module, cnt(m.open), `${m.new || 0}/${m.resolved || 0}`,
+          m.stale ? h('span', { class: 'state bad' }, `${m.lastRun ? fmtDate(m.lastRun) : t('wr.never')} · ${t('wr.stale', p.staleHours || 48)}`) : fmtDate(m.lastRun)]))))));
+      if (arr(p.top).length) {
+        main.append(h('h3', null, t('wr.top')), h('div', { class: 'card' }, h('table', null,
+          h('thead', null, row([t('f.severity'), t('wr.module'), t('f.finding'), t('wr.assignee')], true)),
+          h('tbody', null, arr(p.top).map(f => row([sevCell(f.severity), f.moduleName || f.module, f.title, f.assignee || '–']))))));
+      }
+      const acc = p.acceptances || {};
+      [['expiring', t('wr.expiring', acc.expiringDays || 14)], ['expired', t('wr.expired')]].forEach(([k, title]) => {
+        if (!arr(acc[k]).length) return;
+        main.append(h('h3', null, title), h('div', { class: 'card' }, h('table', null,
+          h('thead', null, row([t('f.finding'), t('wr.module'), t('wr.owner'), t('wr.expires')], true)),
+          h('tbody', null, arr(acc[k]).map(a => row([a.title, code('mod', a.module), a.owner || '–', fmtDay(a.expires)]))))));
+      });
+      arr(p.notes).forEach(n => main.append(h('p', { class: 'muted' }, n)));
+    },
+
     async changes(main, params) {
       main.append(h('h1', null, t('v.changes')), h('p', { class: 'lede' }, t('ch.lede')));
       const withHistory = modules().filter(id => id !== 'purviewpreview');   // the Purview preview keeps no change history
@@ -3858,7 +3933,7 @@
     { group: 'nav.digest', admin: true, module: 'digest', items: ['digest'] },
     { group: 'nav.everyone', admin: false, module: 'access', items: ['mine'] },
     { group: 'nav.history', admin: true, items: ['changes', 'accepted', 'evidence', 'report'] },
-    { group: 'nav.settings', admin: true, items: ['license'] }
+    { group: 'nav.settings', admin: true, items: ['license', 'weeklyreport'] }
   ];
   const VIEW_MODULE = {
     agents: 'agents', agentca: 'agents',
