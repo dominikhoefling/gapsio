@@ -40,6 +40,8 @@ stays free, see the [open-core promise](docs/manifesto.md).
 - **Tenant baseline** (optional) – Entra ID checks from the CIS Microsoft 365 Foundations Benchmark v5 and CISA SCuBA (legacy authentication, MFA, phishing-resistant MFA for admins, risk policies, device code flow, consent, guests, Global Administrators, authentication methods) as Pass/Fail/Unknown, plus Microsoft Secure Score with its trend and the controls whose points were claimed as *resolved through a third party* without verification
 - **Third-party AV/EDR** – devices running CrowdStrike, SentinelOne & co. alongside an active Defender Antivirus
 - **History** – dated snapshots and drift between runs, accepted risks with audit log, notifications to Teams, CSV export; portal in English and German
+- **MSP fleet** (optional) – one installation for many customer tenants: read-only admin consent per customer, separate storage per tenant, a fleet overview and tenant switcher, still no secrets ([docs/msp.md](docs/msp.md))
+
 
 ## Quick start (Azure Cloud Shell, PowerShell)
 

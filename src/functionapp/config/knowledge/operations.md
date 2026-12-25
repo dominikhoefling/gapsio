@@ -39,6 +39,7 @@ Set by the install script; change them in the Function App configuration or via 
 | `GAPSIO_DEVICE_INVENTORY` | `false` | Device inventory via Intune Remediations (`-DeviceInventory`) |
 | `GAPSIO_DEVICE_LOOKBACK_DAYS` | `7` | How far back device state is read from Advanced Hunting |
 | `GAPSIO_DATA_APP_ID` | – | Pre-created data-access app (workload identity federation) |
+| `GAPSIO_TENANTS`, `GAPSIO_TENANT_NAME`, `GAPSIO_FLEET_STALE_HOURS` | –, –, `48` | Customer tenants, home tenant name and stale threshold of the [MSP fleet](msp.md) (`Add-GapsioTenant.ps1`) |
 | `GAPSIO_UPDATE_CHECK` | `true` | Daily check for new releases (no tenant data sent) |
 | `GAPSIO_NOTIFY_WEBHOOK` | – | Webhook for notifications about new findings (`-NotifyWebhookUrl`) |
 | `GAPSIO_NOTIFY_MIN_SEVERITY` | `High` | Minimum severity of new findings that are sent (`-NotifyMinSeverity`) |

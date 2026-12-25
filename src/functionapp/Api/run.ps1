@@ -40,10 +40,24 @@ if (-not $principal.ok) { Send-Response -Status $principal.status -Body $princip
 
 $route = ([string]$Request.Params.segments).Trim('/').ToLowerInvariant()
 $method = ([string]$Request.Method).ToUpperInvariant()
-$adminRoutes = @('endpoint', 'devices', 'device', 'coverage', 'vulnerabilities', 'agents', 'access', 'licensing', 'officepreview', 'purviewpreview', 'digest', 'assistant', 'changes', 'runs', 'baseline', 'controls', 'run', 'acceptances', 'acceptances/revoke', 'acceptances/log', 'assignments', 'assignments/clear', 'directory/search', 'license', 'report', 'report/send', 'tenant')
+$adminRoutes = @('endpoint', 'devices', 'device', 'coverage', 'vulnerabilities', 'agents', 'access', 'licensing', 'officepreview', 'purviewpreview', 'digest', 'assistant', 'changes', 'runs', 'baseline', 'controls', 'run', 'acceptances', 'acceptances/revoke', 'acceptances/log', 'assignments', 'assignments/clear', 'directory/search', 'license', 'report', 'report/send', 'tenant', 'fleet')
 if ($route -in $adminRoutes -and -not $principal.isAdmin) {
     Send-Response -Status 403 -Body 'This view requires the Gapsio.Admin role.'
     return
+}
+# MSP fleet: administrators can open a customer tenant of GAPSIO_TENANTS (header X-Gapsio-Tenant). The context is
+# reset first and in the finally block below: the worker reuses the runspace for later timer and queue executions.
+Set-GapsioTenantContext -TenantId $null | Out-Null
+try {
+$tenantReq = $null; foreach ($k in @($Request.Headers.Keys)) { if ($k -ieq 'x-gapsio-tenant') { $tenantReq = ([string]$Request.Headers[$k]).Trim() } }
+if (-not $tenantReq) { $tenantReq = ([string]$Request.Query.tenant).Trim() }
+# Personal views and the people picker always belong to the home tenant (the signed-in staff live there)
+if ($tenantReq -and $principal.isAdmin -and $route -notin 'access/me', 'directory/search', 'fleet') {
+    try { Set-GapsioTenantContext -TenantId $tenantReq | Out-Null }
+    catch {
+        # 'me' falls back to the home tenant, so a portal with a stale selection can recover
+        if ($route -ne 'me') { Send-Response -Status 400 -Body $_.Exception.Message; return }
+    }
 }
 $modules = Get-GapsioModules
 $routeModule = switch -Regex ($route) { '^endpoint$|^baseline$|^devices?$|^coverage$|^vulnerabilities$' { 'endpoint' } '^agents$' { 'agents' } '^access(/me)?$' { 'access' } '^licensing$' { 'licensing' } '^officepreview$' { 'officepreview' } '^purviewpreview$' { 'purviewpreview' } '^digest$' { 'digest' } '^tenant$' { 'tenant' } default { $null } }
@@ -78,6 +92,8 @@ try {
                     tier = $tier; communityRows = $(if ($community) { Get-GapsioCommunityRows } else { $null })
                     features = @(@('hunting', 'indicators', 'coverage', 'inventory', 'response', 'detections', 'audit') | Where-Object { Test-GapsioFeature -Name $_ })
                     tenantId = Get-GapsioSetting -Name 'GAPSIO_TENANT_ID'; version = (Get-GapsioVersion)
+                    # MSP fleet: the tenants an administrator can switch between (home tenant first)
+                    tenants = @(if ($principal.isAdmin -and @(Get-GapsioTenants).Count) { [ordered]@{ id = Get-GapsioHomeTenantId; name = [Environment]::GetEnvironmentVariable('GAPSIO_TENANT_NAME'); home = $true }; Get-GapsioTenants | ForEach-Object { [ordered]@{ id = $_.id; name = $_.name; home = $false } } })
                     # The assistant summarises the whole tenant and cannot be cut to the first rows: Enterprise only
                     assistant = $(if ($principal.isAdmin -and -not $community) { [bool](Test-GapsioAssistant) } else { $false })
                     assistantNeedsLicense = [bool]($principal.isAdmin -and $community -and (Test-GapsioAssistant))
@@ -210,6 +226,10 @@ try {
             try { $e = Set-GapsioAssignment -Data (Get-GapsioRequestJson) -By $principal.upn -Clear; Send-Response -Status 200 -Body ([ordered]@{ assignment = $e }) }
             catch [System.ArgumentException] { Send-Response -Status 400 -Body $_.Exception.Message }
         }
+        'fleet' {
+            # MSP overview across the home tenant and the customer tenants of GAPSIO_TENANTS (counts only, no tenant data)
+            Send-Response -Status 200 -Body (Get-GapsioFleetStatus)
+        }
         'directory/search' {
             # People picker: users, groups and distribution lists for assignments (read-only, admins only).
             Send-Response -Status 200 -Body (Search-GapsioDirectory -Query ([string]$Request.Query.q))
@@ -219,17 +239,21 @@ try {
             $m = ([string]$Request.Query.module).ToLowerInvariant()
             if ($m -notin @($modules) + @('all')) { $m = 'all' }
             # Debounce: a second click within two minutes (double click, retry after a slow response) must not queue a second run.
-            $marker = "run-requested-$m.json"
+            # ?fleet=1 (MSP overview): the home tenant plus every customer tenant that has the module
+            $fleet = [string]$Request.Query.fleet -eq '1' -and -not (Get-GapsioTenantContext) -and @(Get-GapsioTenants).Count
+            $marker = "run-requested-$m$(if ($fleet) { '-fleet' }).json"
             $prev = $null; try { $prev = Get-GapsioBlob -Container 'state' -Name $marker } catch { $prev = $null }
             $prevAt = $null; if ($prev -and $prev.at) { try { $prevAt = ConvertTo-GapsioUtc $prev.at } catch { $prevAt = $null } }
             if ($prevAt -and $prevAt -gt [DateTime]::UtcNow.AddMinutes(-2)) {
                 Send-Response -Status 202 -Body ([ordered]@{ message = "Run for '$m' is already queued. Results appear within a few minutes."; module = $m; queued = $false })
                 return
             }
-            $msg = ConvertTo-Json -Compress -InputObject @{ module = $m; requestedBy = $principal.upn; at = [DateTime]::UtcNow.ToString('o') }
+            $ctx = Get-GapsioTenantContext
+            $msg = ConvertTo-Json -Compress -InputObject @{ module = $m; tenant = $(if ($ctx) { $ctx.id } else { $null }); requestedBy = $principal.upn; at = [DateTime]::UtcNow.ToString('o') }
             Add-GapsioQueueMessage -Text $msg
+            $tenantRuns = if ($fleet) { Start-GapsioFleetRuns -Module $m -RequestedBy $principal.upn } else { 0 }
             try { Set-GapsioBlob -Container 'state' -Name $marker -Object @{ at = [DateTime]::UtcNow.ToString('o'); by = $principal.upn } } catch { Write-Warning "Run marker could not be written: $($_.Exception.Message)" }
-            Send-Response -Status 202 -Body ([ordered]@{ message = "Run for '$m' started. Results appear within a few minutes."; module = $m; queued = $true })
+            Send-Response -Status 202 -Body ([ordered]@{ message = "Run for '$m' started. Results appear within a few minutes."; module = $m; queued = $true; tenants = 1 + $tenantRuns })
         }
         'report' {
             # Weekly report: settings, last result and a preview built from the current state (never the webhook URL)
@@ -260,3 +284,5 @@ catch {
     Write-Error $_ -ErrorAction Continue
     Send-Response -Status 500 -Body 'Internal error. Details are in the Function App''s Application Insights log.'
 }
+}
+finally { Set-GapsioTenantContext -TenantId $null | Out-Null }

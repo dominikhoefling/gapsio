@@ -2059,6 +2059,8 @@ finally { $env:GAPSIO_FEATURES = $savedFeatures }
 $null = Invoke-GapsioOfficePreviewCollection 6>$null
 $od = $blobs['state/officepreview-latest.json'] | ConvertFrom-Json -Depth 64
 Assert ($od.mailPolicySummary.state -eq 'disabled' -and @($od.results | Where-Object key -eq 'mail_policies').Count -eq 0 -and @($od.mailPolicies).Count -eq 0) 'Feature exo off: no Exchange Online call, section disabled'
+# Leave the policy baseline in the state (the demo build exports it)
+try { $env:GAPSIO_FEATURES = "$savedFeatures,exo"; $null = Invoke-GapsioOfficePreviewCollection 6>$null } finally { $env:GAPSIO_FEATURES = $savedFeatures }
 
 Write-Host '== API' -ForegroundColor Cyan
 Add-Type -TypeDefinition 'public class HttpResponseContext { public object StatusCode; public object Body; public string ContentType; public System.Collections.Hashtable Headers; }' -ErrorAction SilentlyContinue
@@ -2121,6 +2123,121 @@ $r = Call 'changes' -Principal $adminP -Query @{ module = 'agents' }; Assert ([i
 $r = Call 'run' -Method 'POST' -Principal $adminP -Query @{ module = 'endpoint' }; Assert ([int]$r.StatusCode -eq 400) 'POST without X-Gapsio is rejected'
 $r = Call 'run' -Method 'POST' -Principal $adminP -Query @{ module = 'endpoint' } -Headers @{ 'X-Gapsio' = '1' }; Assert ([int]$r.StatusCode -eq 202 -and $queue.Count -eq 1) 'POST run creates a queue message'
 $r = Call 'run' -Method 'POST' -Principal $adminP -Query @{ module = 'endpoint' } -Headers @{ 'X-Gapsio' = '1' }; Assert ([int]$r.StatusCode -eq 202 -and $queue.Count -eq 1 -and ($r.Body | ConvertFrom-Json).queued -eq $false) 'A second run request within two minutes is not queued again'
+
+Write-Host '== MSP fleet: customer tenants' -ForegroundColor Cyan
+$custA = '1a2b3c4d-0000-4000-8000-00000000c0a1'
+$fleetSaved = @{}; foreach ($n in 'GAPSIO_TENANTS', 'GAPSIO_DATA_APP_ID', 'GAPSIO_TENANT_NAME', 'GAPSIO_LICENSE_KEY') { $fleetSaved[$n] = [Environment]::GetEnvironmentVariable($n) }
+$env:GAPSIO_TENANTS = "$($custA.ToUpperInvariant())=Contoso Ltd|endpoint, agents;`nnot-a-guid=Broken; $($env:GAPSIO_TENANT_ID)=Home again;$custA=Duplicate"
+& $mod {
+    param($A, $Cust)
+    $ts = @(Get-GapsioTenants 3>$null)
+    & $A ($ts.Count -eq 1 -and $ts[0].id -eq $Cust -and $ts[0].name -eq 'Contoso Ltd' -and ($ts[0].modules -join ',') -eq 'endpoint,agents') "GAPSIO_TENANTS: GUID normalised, invalid entry, home tenant and duplicate skipped ($(@($ts).Count))"
+    $env:GAPSIO_DATA_APP_ID = $null
+    $err = $null; try { Set-GapsioTenantContext -TenantId $Cust } catch { $err = $_.Exception }
+    & $A ($err -is [System.InvalidOperationException] -and -not (Get-GapsioTenantContext)) 'Customer tenant without the data-access app is refused'
+    $env:GAPSIO_DATA_APP_ID = 'data-app-1'
+    $err = $null; try { Set-GapsioTenantContext -TenantId '99999999-0000-4000-8000-000000000000' } catch { $err = $_.Exception }
+    & $A ($err -is [System.ArgumentException]) 'Unknown tenant is refused'
+    $homeId = Get-GapsioSetting -Name 'GAPSIO_TENANT_ID'
+    $homeUri = Get-GapsioBlobUri 'state' 'runs.json'
+    $env:GAPSIO_LICENSE_KEY = 'GP1.home-key'
+    try {
+        $null = Set-GapsioTenantContext -TenantId $Cust.ToUpperInvariant()
+        & $A ((Get-GapsioSetting -Name 'GAPSIO_TENANT_ID') -eq $Cust -and (Get-GapsioHomeTenantId) -eq $homeId) 'Tenant context: GAPSIO_TENANT_ID follows the context, the home tenant stays known'
+        & $A ((Get-GapsioBlobUri 'state' 'runs.json') -like "*/state/tenants/$Cust/runs.json" -and (Get-GapsioBlobUri 'snapshots' 'endpoint/x.json') -like "*/snapshots/tenants/$Cust/endpoint/x.json") 'Tenant context: state and snapshots under tenants/<id>/'
+        & $A ((Get-GapsioBlobUri 'state' 'release.json') -like '*/state/release.json' -and (Get-GapsioBlobUri 'config' 'mdav-baseline.json') -like '*/config/mdav-baseline.json') 'Tenant context: update check and config stay shared'
+        & $A ((@(Get-GapsioModules) -join ',') -eq 'endpoint,agents') "Tenant context: modules limited to the tenant's list ($(@(Get-GapsioModules) -join ','))"
+        & $A (-not (Get-GapsioSetting -Name 'GAPSIO_LICENSE_KEY') -and (Get-GapsioTenantLabel) -eq 'Contoso Ltd') "Tenant context: the home tenant's licence key from the app settings is not offered to a customer"
+    }
+    finally { $null = Set-GapsioTenantContext -TenantId $null }
+    & $A ((Get-GapsioBlobUri 'state' 'runs.json') -eq $homeUri -and (Get-GapsioSetting -Name 'GAPSIO_LICENSE_KEY') -eq 'GP1.home-key') 'Back in the home tenant: unprefixed storage, own licence key'
+    $env:GAPSIO_LICENSE_KEY = $null
+
+    # Data-app tokens are cached per tenant (same app, several authorities)
+    $calls = [System.Collections.Generic.List[string]]::new()
+    function Invoke-RestMethod { param($Method, $Uri, $ContentType, $Body, $Headers)
+        $calls.Add([string]$Uri)
+        if ($Uri -like '*oauth2/v2.0/token') { return [pscustomobject]@{ access_token = "tok-$(([string]$Uri -split '/')[3])"; expires_in = 3600 } }
+        [pscustomobject]@{ access_token = 'mi-assertion'; expires_on = [DateTimeOffset]::UtcNow.AddHours(1).ToUnixTimeSeconds() }
+    }
+    $savedIe = $env:IDENTITY_ENDPOINT; $env:IDENTITY_ENDPOINT = 'http://mi.local/msi/token'
+    try {
+        $script:GapsioTokens.Clear()
+        $t1 = Get-GapsioToken -Resource 'https://graph.microsoft.com'
+        $null = Set-GapsioTenantContext -TenantId $Cust
+        $t2 = Get-GapsioToken -Resource 'https://graph.microsoft.com'
+        $null = Set-GapsioTenantContext -TenantId $null
+        $n = $calls.Count; $t3 = Get-GapsioToken -Resource 'https://graph.microsoft.com'
+        & $A ($t1 -eq "tok-$homeId" -and $t2 -eq "tok-$Cust" -and $t3 -eq $t1 -and $calls.Count -eq $n) "Data-app token per tenant authority, cached per tenant ($t1 / $t2)"
+    }
+    finally { $env:IDENTITY_ENDPOINT = $savedIe; $script:GapsioTokens.Clear(); Remove-Item function:Invoke-RestMethod -ErrorAction SilentlyContinue }
+
+    # Scheduled runs fan out to the customer tenants that have the module
+    $before = $script:Queue.Count
+    $n1 = Start-GapsioFleetRuns -Module 'agents'
+    $msg = $script:Queue[$script:Queue.Count - 1] -replace '^.*<MessageText>|</MessageText>.*$', ''
+    $msg = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($msg)) | ConvertFrom-Json
+    $n2 = Start-GapsioFleetRuns -Module 'access'
+    & $A ($n1 -eq 1 -and $n2 -eq 0 -and $script:Queue.Count -eq $before + 1 -and $msg.tenant -eq $Cust -and $msg.module -eq 'agents') 'Fan-out: one queued run per customer tenant with the module, none for modules the tenant does not have'
+    $script:Queue.RemoveAt($script:Queue.Count - 1)
+} ${function:Assert} $custA
+
+# A queued customer run: data lands under tenants/<id>/, the context does not leak into the next execution
+& (Join-Path $root 'src/functionapp/RunOnDemand/run.ps1') -QueueItem (@{ module = 'agents'; tenant = $custA } | ConvertTo-Json -Compress) -TriggerMetadata $null 6>$null 3>$null
+$tAgents = $blobs["state/tenants/$custA/agents-latest.json"]
+Assert ($tAgents -and ($tAgents | ConvertFrom-Json -Depth 64).module -eq 'agents' -and $blobs["state/tenants/$custA/runs.json"]) 'RunOnDemand: customer tenant run stored under tenants/<id>/'
+Assert ($null -eq (& $mod { Get-GapsioTenantContext })) 'RunOnDemand: tenant context cleared after the run'
+& (Join-Path $root 'src/functionapp/RunOnDemand/run.ps1') -QueueItem '{"module":"agents","tenant":"99999999-0000-4000-8000-000000000000"}' -TriggerMetadata $null 6>$null 3>$null
+Assert (-not ($blobs.Keys | Where-Object { $_ -like '*99999999-0000-4000-8000-000000000000*' })) 'RunOnDemand: unknown tenant is skipped, nothing written'
+
+$tH = @{ 'X-Gapsio-Tenant' = $custA }
+$r = Call 'me' -Principal $adminP -Headers $tH; $m = $r.Body | ConvertFrom-Json
+Assert ($m.tenantId -eq $custA -and @($m.tenants).Count -eq 2 -and $m.tenants[0].home -and $m.tenants[1].name -eq 'Contoso Ltd' -and (@($m.modules) -join ',') -eq 'endpoint,agents') 'api/me in a customer tenant: tenant ID, tenant list, tenant modules'
+$r = Call 'agents' -Principal $adminP -Headers $tH; Assert ([int]$r.StatusCode -eq 200 -and ($r.Body | ConvertFrom-Json -Depth 64).generatedAt -eq ($tAgents | ConvertFrom-Json -Depth 64).generatedAt) "api/agents with X-Gapsio-Tenant serves the customer's snapshot"
+$r = Call 'access' -Principal $adminP -Headers $tH; Assert ([int]$r.StatusCode -eq 404) 'Module not enabled for the customer tenant -> 404'
+$r = Call 'agents' -Principal $adminP -Headers @{ 'X-Gapsio-Tenant' = '99999999-0000-4000-8000-000000000000' }; Assert ([int]$r.StatusCode -eq 400) 'Unknown tenant -> 400'
+$r = Call 'me' -Principal $adminP -Headers @{ 'X-Gapsio-Tenant' = '99999999-0000-4000-8000-000000000000' }; Assert ([int]$r.StatusCode -eq 200 -and ($r.Body | ConvertFrom-Json).tenantId -eq $env:GAPSIO_TENANT_ID) 'api/me with a stale tenant falls back to the home tenant'
+$r = Call 'me' -Principal $userP -Headers $tH; $m = $r.Body | ConvertFrom-Json; Assert ($m.tenantId -eq $env:GAPSIO_TENANT_ID -and $m.tenants -is [array] -and @($m.tenants).Count -eq 0) 'Non-admins never switch tenant and see no tenant list'
+Assert ($null -eq (& $mod { Get-GapsioTenantContext })) 'API: tenant context reset after the request'
+$r = Call 'fleet' -Principal $userP; Assert ([int]$r.StatusCode -eq 403) 'Non-admin gets 403 on the fleet overview'
+$r = Call 'fleet' -Principal $adminP -Headers $tH; $fl = $r.Body | ConvertFrom-Json -Depth 16
+$rowA = $fl.tenants | Where-Object id -eq $custA
+Assert ([int]$r.StatusCode -eq 200 -and @($fl.tenants).Count -eq 2 -and $fl.tenants[0].home -and $fl.tenants[0].lastRun -and $rowA.name -eq 'Contoso Ltd' -and @($rowA.runs).Count -eq 1 -and $rowA.runs[0].module -eq 'agents' -and (@($rowA.stale) -join ',') -eq 'endpoint' -and $rowA.license.status -eq 'None') "api/fleet: one row per tenant with latest runs, stale modules and licence (stale: $(@($rowA.stale) -join ','))"
+Assert ($null -eq (& $mod { Get-GapsioTenantContext })) 'api/fleet restores the context'
+$qBefore = $queue.Count
+$r = Call 'run' -Method 'POST' -Principal $adminP -Query @{ module = 'agents' } -Headers @{ 'X-Gapsio' = '1'; 'X-Gapsio-Tenant' = $custA }
+$qm = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String(($queue[$queue.Count - 1] -replace '^.*<MessageText>|</MessageText>.*$', ''))) | ConvertFrom-Json
+Assert ([int]$r.StatusCode -eq 202 -and $queue.Count -eq $qBefore + 1 -and $qm.tenant -eq $custA -and $blobs["state/tenants/$custA/run-requested-agents.json"]) 'Run now in a customer tenant queues the run for that tenant (own debounce marker)'
+$r = Call 'run' -Method 'POST' -Principal $adminP -Query @{ module = 'agents'; fleet = '1' } -Headers @{ 'X-Gapsio' = '1' }
+Assert ([int]$r.StatusCode -eq 202 -and ($r.Body | ConvertFrom-Json).tenants -eq 2 -and $queue.Count -eq $qBefore + 3) 'Run all tenants: home run plus one per customer tenant'
+& $mod {
+    param($A, $Cust)
+    $env:GAPSIO_NOTIFY_WEBHOOK = 'https://example.invalid/hook'; $env:GAPSIO_NOTIFY_MIN_SEVERITY = 'High'; $savedHost = $env:WEBSITE_HOSTNAME; $env:WEBSITE_HOSTNAME = 'gapsio.example'
+    $script:posted = $null
+    function Invoke-RestMethod { param($Method, $Uri, $ContentType, $Body, $TimeoutSec) $script:posted = $Body | ConvertFrom-Json -Depth 20 }
+    try {
+        $null = Set-GapsioTenantContext -TenantId $Cust
+        $snap = [ordered]@{ findings = @([pscustomobject]@{ key = 'fleet0001'; severity = 'Critical'; category = 'Coverage'; title = (New-GapsioText 'Tenant finding' 'Tenant-Befund') }) }
+        $null = Send-GapsioNotification -Module 'endpoint' -Changes @([pscustomobject]@{ collection = 'findings'; change = 'Added'; key = 'fleet0001' }) -Snapshot $snap
+        & $A ($script:posted.gapsio.title -like 'Gapsio · Contoso Ltd: 1 new finding*' -and $script:posted.gapsio.tenantId -eq $Cust -and $script:posted.gapsio.portal -eq "https://gapsio.example/?tenant=$Cust#/findings") "Notification names the customer tenant and opens the portal in it ($($script:posted.gapsio.title))"
+    }
+    finally { $null = Set-GapsioTenantContext -TenantId $null; $env:GAPSIO_NOTIFY_WEBHOOK = $null; $env:GAPSIO_NOTIFY_MIN_SEVERITY = $null; $env:WEBSITE_HOSTNAME = $savedHost; Remove-Item function:Invoke-RestMethod -ErrorAction SilentlyContinue }
+} ${function:Assert} $custA
+# Weekly report: one report per tenant to the same webhook, tenant name in the title, lock per tenant
+$env:GAPSIO_REPORT_WEBHOOK = 'https://example.invalid/report'
+& $mod { $script:reportPosts = [System.Collections.Generic.List[object]]::new(); function script:Invoke-RestMethod { param($Method, $Uri, $ContentType, $Body, $TimeoutSec) $script:reportPosts.Add(($Body | ConvertFrom-Json -Depth 30)) } }
+& (Join-Path $root 'src/functionapp/SendReport/run.ps1') -Timer $null 6>$null 3>$null
+$rp = @(& $mod { $script:reportPosts })
+Assert ($rp.Count -eq 2 -and -not $rp[0].gapsioReport.tenant -and $rp[1].gapsioReport.tenant -eq 'Contoso Ltd' -and $rp[1].gapsioReport.title -match 'Contoso Ltd$' -and $blobs["state/tenants/$custA/report-last.json"] -and $blobs['state/report-last.json']) 'SendReport: home tenant plus one report per customer tenant, tenant name in the title, state per tenant'
+& (Join-Path $root 'src/functionapp/SendReport/run.ps1') -Timer $null 6>$null 3>$null
+Assert ((& $mod { $script:reportPosts.Count }) -eq 2 -and $null -eq (& $mod { Get-GapsioTenantContext })) 'SendReport: 20-hour lock per tenant, context reset'
+& $mod { Remove-Item function:Invoke-RestMethod }
+$env:GAPSIO_REPORT_WEBHOOK = $null; $blobs.Remove('state/report-last.json'); $blobs.Remove("state/tenants/$custA/report-last.json")
+# Every collection timer fans out to the customer tenants (a new module must not forget it)
+$noFanOut = @(Get-ChildItem (Join-Path $root 'src/functionapp') -Directory -Filter 'Collect*' | Where-Object { (Get-Content -Raw (Join-Path $_.FullName 'run.ps1')) -notmatch 'Start-GapsioFleetRuns' } | ForEach-Object Name)
+Assert ($noFanOut.Count -eq 0) "Collection timers fan out to customer tenants$(if ($noFanOut) { ': missing in ' + ($noFanOut -join ', ') })"
+foreach ($n in $fleetSaved.Keys) { [Environment]::SetEnvironmentVariable($n, $fleetSaved[$n]) }
+foreach ($k in @($blobs.Keys | Where-Object { $_ -like 'state/tenants/*' -or $_ -like 'snapshots/tenants/*' })) { $blobs.Remove($k) }
 
 Write-Host '== Change digest (message center)' -ForegroundColor Cyan
 # Fictitious message center posts in the layouts Microsoft uses (bracket headings, bold headings, and the headings of posts

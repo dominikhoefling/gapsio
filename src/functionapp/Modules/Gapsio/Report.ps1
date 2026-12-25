@@ -131,6 +131,7 @@ function New-GapsioReport {
     param(
         [string[]]$Modules = @(),
         [object[]]$Runs = @(),
+        [string]$Tenant,
         [hashtable]$Latest = @{},
         [hashtable]$Changes = @{},
         [object[]]$Acceptances = @(),
@@ -279,7 +280,8 @@ function New-GapsioReport {
     [ordered]@{
         schema      = 1
         kind        = 'weeklyReport'
-        title       = (Get-GapsioReportText 'title' $Lang)
+        title       = $(if ($Tenant) { "$(Get-GapsioReportText 'title' $Lang) – $Tenant" } else { Get-GapsioReportText 'title' $Lang })
+        tenant      = $(if ($Tenant) { $Tenant } else { $null })
         lang        = $Lang
         generatedAt = $Now.ToString('o')
         period      = [ordered]@{ from = $from.ToString('o'); to = $Now.ToString('o'); days = $PeriodDays; text = (Get-GapsioReportText 'period' $Lang @((Format-GapsioReportDate $from $Lang), (Format-GapsioReportDate $Now $Lang))) }
@@ -325,7 +327,7 @@ function Get-GapsioReportData {
     $tier = Get-GapsioLicenseTier -License $lic
     $release = if ((Get-GapsioSetting -Name 'GAPSIO_UPDATE_CHECK' -Default 'true') -ne 'false') { & $read 'release.json' } else { $null }
     $portal = if ($env:WEBSITE_HOSTNAME) { "https://$($env:WEBSITE_HOSTNAME)/#/report" } else { $null }
-    New-GapsioReport -Modules $modules -Runs $runs -Latest $latest -Changes $changes -Acceptances $acc -Assignments $asg -License $lic -Tier $tier -Release $release -Lang $Lang -Now $Now -Portal $portal -Errors @($errors)
+    New-GapsioReport -Modules $modules -Runs $runs -Latest $latest -Changes $changes -Acceptances $acc -Assignments $asg -License $lic -Tier $tier -Release $release -Lang $Lang -Now $Now -Portal $portal -Errors @($errors) -Tenant ([string](Get-GapsioTenantLabel))
 }
 
 function ConvertTo-GapsioReportPayload {

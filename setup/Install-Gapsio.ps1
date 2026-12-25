@@ -249,6 +249,10 @@ if ($existing.ContainsKey('functionapp')) {
         if (-not $PSBoundParameters.ContainsKey('ReportLanguage') -and $curMap['GAPSIO_REPORT_LANG'] -in 'en', 'de') { $ReportLanguage = $curMap['GAPSIO_REPORT_LANG'] }
         if ($curMap['GAPSIO_REPORT_SCHEDULE']) { $reportSchedule = $curMap['GAPSIO_REPORT_SCHEDULE'] }
         if (-not $PSBoundParameters.ContainsKey('LicenseKey') -and $curMap['GAPSIO_LICENSE_KEY']) { $LicenseKey = $curMap['GAPSIO_LICENSE_KEY'] }
+        if (-not $PSBoundParameters.ContainsKey('DataAppId') -and $curMap['GAPSIO_DATA_APP_ID']) { $DataAppId = $curMap['GAPSIO_DATA_APP_ID']; Write-Ok "Data-access app: $DataAppId (kept)" }
+        # MSP fleet (setup/Add-GapsioTenant.ps1): the customer tenant list must survive a template update
+        if ($curMap['GAPSIO_TENANTS']) { $script:customerTenants = $curMap['GAPSIO_TENANTS']; Write-Ok "Customer tenants: $(@($curMap['GAPSIO_TENANTS'] -split '[;\r\n]+' | Where-Object { $_.Trim() }).Count) (kept)" }
+        if ($curMap['GAPSIO_TENANT_NAME']) { $script:tenantName = $curMap['GAPSIO_TENANT_NAME'] }
         if (-not $PSBoundParameters.ContainsKey('Assistant') -and $curMap['GAPSIO_ASSISTANT'] -eq 'true') {
             $Assistant = $true
             if (-not $AssistantEndpoint -and $curMap['GAPSIO_AI_ENDPOINT'] -and $curMap['GAPSIO_AI_ENDPOINT'] -notmatch '^https://oai-') { $AssistantEndpoint = $curMap['GAPSIO_AI_ENDPOINT'] }
@@ -281,6 +285,14 @@ function Deploy-Infrastructure {
     if ($ReportWebhookUrl) { $params += "reportWebhook=$ReportWebhookUrl" }
     $params += "reportLang=$ReportLanguage"
     if ($reportSchedule) { $params += "scheduleReport=$reportSchedule" }
+    # Tenant list and name go through a parameters file: '|' and ';' would be shell syntax for az.cmd on Windows
+    $fleetFile = $null
+    if ($script:customerTenants -or $script:tenantName) {
+        $fleetFile = Join-Path ([IO.Path]::GetTempPath()) "gapsio-fleet-$([guid]::NewGuid().ToString('n')).json"
+        ConvertTo-Json -Depth 4 -InputObject @{ '$schema' = 'https://schema.management.azure.com/schemas/2019-04-01/deploymentParameters.json#'; contentVersion = '1.0.0.0'
+            parameters = @{ customerTenants = @{ value = [string]$script:customerTenants }; tenantName = @{ value = [string]$script:tenantName } } } | Set-Content -Path $fleetFile -Encoding utf8
+        $params += "@$fleetFile"
+    }
     $params += "enableAssistant=$($Assistant.IsPresent.ToString().ToLower())"
     if ($Assistant) {
         $params += "assistantDeployment=$AssistantDeployment"
@@ -299,7 +311,8 @@ function Deploy-Infrastructure {
         if ($LogWorkspaceName) { $params += "customLogWorkspaceName=$LogWorkspaceName" }
         if ($AppInsightsName) { $params += "customAppInsightsName=$AppInsightsName" }
     }
-    $out = Invoke-Az -Arguments (@('deployment', 'group', 'create', '-g', $ResourceGroup, '-n', $name, '--template-file', $template, '--query', 'properties.outputs', '-o', 'json', '--parameters') + $params)
+    try { $out = Invoke-Az -Arguments (@('deployment', 'group', 'create', '-g', $ResourceGroup, '-n', $name, '--template-file', $template, '--query', 'properties.outputs', '-o', 'json', '--parameters') + $params) }
+    finally { if ($fleetFile) { Remove-Item -Path $fleetFile -Force -ErrorAction SilentlyContinue } }
     $o = $out | ConvertFrom-Json
     [pscustomobject]@{
         FunctionAppName   = $o.functionAppName.value

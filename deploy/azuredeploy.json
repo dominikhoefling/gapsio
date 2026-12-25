@@ -5,7 +5,7 @@
     "_generator": {
       "name": "bicep",
       "version": "0.48.1.52935",
-      "templateHash": "15934202300433318175"
+      "templateHash": "17185946505522314015"
     }
   },
   "parameters": {
@@ -194,6 +194,20 @@
       "defaultValue": "",
       "metadata": {
         "description": "Optional webhook for notifications about new findings (Teams workflow, Power Automate or any HTTPS endpoint accepting JSON)."
+      }
+    },
+    "customerTenants": {
+      "type": "string",
+      "defaultValue": "",
+      "metadata": {
+        "description": "MSP fleet: customer tenants read through the multi-tenant data-access app (dataAppId), separated by semicolons: <tenant-id>=<name>[|<module>,<module>]. Managed by setup/Add-GapsioTenant.ps1."
+      }
+    },
+    "tenantName": {
+      "type": "string",
+      "defaultValue": "",
+      "metadata": {
+        "description": "Display name of the home tenant in the MSP overview and in notifications (optional)."
       }
     },
     "notifyMinSeverity": {
@@ -796,6 +810,14 @@
             {
               "name": "GAPSIO_DATA_APP_ID",
               "value": "[parameters('dataAppId')]"
+            },
+            {
+              "name": "GAPSIO_TENANTS",
+              "value": "[parameters('customerTenants')]"
+            },
+            {
+              "name": "GAPSIO_TENANT_NAME",
+              "value": "[parameters('tenantName')]"
             },
             {
               "name": "GAPSIO_UPDATE_CHECK",

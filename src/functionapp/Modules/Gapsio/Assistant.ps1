@@ -52,6 +52,7 @@ $script:GapsioAssistantViews = @(
     @{ view = 'report'; module = $null; en = 'Executive report: severity KPIs, ISO 27001 / NIS2 readiness and top priority actions (PDF/CSV)' }
     @{ view = 'license'; module = $null; en = 'Gapsio licence key and tier' }
     @{ view = 'weeklyreport'; module = $null; en = 'Weekly report to a Teams or Power Automate webhook: status, last result, preview and test send' }
+    @{ view = 'fleet'; module = $null; en = 'MSP fleet: all customer tenants with open findings by severity, last run, stale data and licence (only with GAPSIO_TENANTS)' }
 )
 
 function Get-GapsioAssistantSnapshotName {
