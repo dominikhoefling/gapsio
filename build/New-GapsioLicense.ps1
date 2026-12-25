@@ -27,7 +27,7 @@ param(
     [Parameter(Mandatory, ParameterSetName = 'Issue')][string]$PrivateKeyPath,
     [Parameter(Mandatory, ParameterSetName = 'Issue')][ValidatePattern('^[0-9a-fA-F-]{36}$')][string]$TenantId,
     [Parameter(Mandatory, ParameterSetName = 'Issue')][ValidateLength(2, 120)][string]$Customer,
-    [Parameter(ParameterSetName = 'Issue')][ValidateSet('Monthly', 'Annual', 'Assessment', 'Pilot', 'Partner')][string]$Plan = 'Annual',
+    [Parameter(ParameterSetName = 'Issue')][ValidateSet('Monthly', 'Annual', 'Assessment', 'Pilot', 'Partner', 'Trial')][string]$Plan = 'Annual',
     [Parameter(ParameterSetName = 'Issue')][ValidateRange(1, 60)][int]$Months = 12,
     [Parameter(ParameterSetName = 'Issue')][string]$Expires,
     [Parameter(ParameterSetName = 'Issue')][switch]$NoLedger,

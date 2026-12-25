@@ -7,8 +7,9 @@
 $script:GapsioLicensePublicKey = 'MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAELItJYqNm8PNm8tGR7qyvXR9ARG4DW0i7xcPOWwzwhjGoUv90bj6Ley0xLx10/M4yYca6GxNvns2K0zgCK+vCWA=='
 $script:GapsioLicenseWarnDays = 30
 # Monthly keys are renewed automatically every billing period: shorter warning and grace windows,
-# otherwise a cancelled subscription would keep the full view for another month.
-$script:GapsioLicenseWindows = @{ Monthly = @{ warn = 7; grace = 7 } }
+# otherwise a cancelled subscription would keep the full view for another month. Trial keys (14 days, self-service on
+# gapsio.cloud) warn for their last week and have no grace period.
+$script:GapsioLicenseWindows = @{ Monthly = @{ warn = 7; grace = 7 }; Trial = @{ warn = 7; grace = 0 } }
 
 function Get-GapsioLicenseWindow {
     param([string]$Plan, [ValidateSet('warn', 'grace')][string]$Kind)
@@ -28,7 +29,7 @@ function Test-GapsioLicenseKey {
     <#
     .SYNOPSIS
     Verifies a licence key: signature, tenant and expiry. Returns the licence status, never throws.
-    Status: None, Invalid, WrongTenant, Valid, ExpiringSoon (within 30 days, Monthly: 7), Expired.
+    Status: None, Invalid, WrongTenant, Valid, ExpiringSoon (within 30 days, Monthly and Trial: 7), Expired.
     #>
     param(
         [string]$Key,
@@ -119,7 +120,7 @@ function Get-GapsioCommunityRows { $script:GapsioCommunityRows }
 function Get-GapsioLicenseTier {
     <#
     .SYNOPSIS
-    'Full' with a valid licence (including the warning window and a grace period after expiry: 30 days, Monthly 7), otherwise
+    'Full' with a valid licence (including the warning window and a grace period after expiry: 30 days, Monthly 7, Trial none), otherwise
     'Community': every list shows the first rows, the rest is masked before it leaves the server. Demo builds are Full.
     #>
     param($License)
