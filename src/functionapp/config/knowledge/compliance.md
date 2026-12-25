@@ -14,7 +14,7 @@ Gapsio is **not** a compliance tool and does not certify anything. It produces e
 
 | Evidence | Where | Typical use |
 |---|---|---|
-| Daily snapshot per module (`endpoint`, `agents`, `access`, `licensing`, `officepreview`, `digest`) | `state/*-latest.json`, dated copies in `snapshots/` | Point-in-time proof of coverage and configuration |
+| Daily snapshot per module (`endpoint`, `agents`, `access`, `licensing`, `officepreview`, `digest`, `tenant`) | `state/*-latest.json`, dated copies in `snapshots/` | Point-in-time proof of coverage and configuration |
 | Purview DLP preview latest snapshot | `state/purview-preview-latest.json` only; overwritten on collection, no dated copies or snapshot WORM retention | Current observations; archive exports separately for dated audit evidence |
 | Findings with severity, category and affected devices/identities | Portal → Findings, API `/api/findings`, CSV export | Open risk register, remediation tracking |
 | Change history (new/resolved findings, new devices, setting changes) | Portal → Changes, `state/changes.json` | Proof that drift is detected and acted on |

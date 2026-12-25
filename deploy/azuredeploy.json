@@ -5,7 +5,7 @@
     "_generator": {
       "name": "bicep",
       "version": "0.48.1.52935",
-      "templateHash": "1397043804067682785"
+      "templateHash": "15934202300433318175"
     }
   },
   "parameters": {
@@ -267,6 +267,13 @@
       "defaultValue": "0 17 3 * * *",
       "metadata": {
         "description": "Schedule of the licensing module (NCRONTAB, UTC)."
+      }
+    },
+    "scheduleTenant": {
+      "type": "string",
+      "defaultValue": "0 35 4 * * *",
+      "metadata": {
+        "description": "Schedule of the tenant baseline module (NCRONTAB, UTC)."
       }
     },
     "enableAssistant": {
@@ -761,6 +768,10 @@
             {
               "name": "GAPSIO_SCHEDULE_LICENSING",
               "value": "[parameters('scheduleLicensing')]"
+            },
+            {
+              "name": "GAPSIO_SCHEDULE_TENANT",
+              "value": "[parameters('scheduleTenant')]"
             },
             {
               "name": "GAPSIO_CHANGE_RETENTION_DAYS",

@@ -78,5 +78,13 @@ description: Transparent documentation of Microsoft Graph beta endpoints, Linux 
 - **Assignments**: policies without assignments count as "not effective" and do not count for the baseline. The
   baseline is evaluated tenant-wide, not per device group.
 - **Device state** from `DeviceTvm…` (tamper protection, running mode) is refreshed by Defender only every few hours.
+- **Tenant baseline**: the CIS recommendation numbers follow the CIS Microsoft 365 Foundations Benchmark v5.0.0 and can
+  change with a new benchmark version; Gapsio covers a selection of Entra ID controls, not the whole benchmark (no
+  Exchange, SharePoint, Teams or Purview recommendations, no check that privileged accounts are cloud-only, no email
+  one-time passcode check). Number matching in Microsoft Authenticator is enforced by Microsoft and has no setting to
+  read. PIM-eligible Global Administrators need Entra ID P2; without it only active assignments are counted. Group
+  members of role-assignable groups are not expanded. Secure Score points marked *resolved through third party*
+  cannot be verified by Gapsio either – they are listed for review. The comparison averages are returned by Microsoft
+  as they are.
 - **New Graph permissions** of a managed identity take effect only with its next token. Azure caches managed identity
   tokens for up to 24 hours, so a feature added later can show HTTP 403 notices until then.

@@ -32,6 +32,7 @@ $pages = [ordered]@{
     'purview-preview.md'      = 'modules/purview-preview.md'
     'reports.md'              = 'reports.md'
     'digest.md'               = 'modules/digest.md'
+    'tenant.md'               = 'modules/tenant.md'
     'security.md'             = 'security.md'
     'separation-of-duties.md' = 'separation-of-duties.md'
     'updates.md'              = 'updates.md'

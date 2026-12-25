@@ -21,11 +21,11 @@ function Get-GapsioModules {
     .SYNOPSIS
     Enabled modules from the app setting GAPSIO_MODULES (comma-separated). Default: endpoint,agents.
     The 'access' (PIM/roles), 'licensing' (Defender licence indication), 'officepreview' (Defender for Office 365
-    all workloads), 'purviewpreview' (Purview DLP private preview) and 'digest' (message center change digest)
-    modules are optional.
+    all workloads), 'purviewpreview' (Purview DLP private preview), 'digest' (message center change digest) and 'tenant'
+    (Entra ID baseline from CIS/CISA SCuBA plus Microsoft Secure Score) modules are optional.
     #>
     $raw = Get-GapsioSetting -Name 'GAPSIO_MODULES' -Default 'endpoint,agents'
-    @($raw -split '[,; ]+' | ForEach-Object { $_.Trim().ToLowerInvariant() } | Where-Object { $_ -in 'endpoint', 'agents', 'access', 'licensing', 'officepreview', 'purviewpreview', 'digest' } | Select-Object -Unique)
+    @($raw -split '[,; ]+' | ForEach-Object { $_.Trim().ToLowerInvariant() } | Where-Object { $_ -in 'endpoint', 'agents', 'access', 'licensing', 'officepreview', 'purviewpreview', 'digest', 'tenant' } | Select-Object -Unique)
 }
 
 function Test-GapsioFeature {

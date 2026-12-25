@@ -8,7 +8,7 @@ description: Configure collection schedules, Microsoft Teams and Power Automate 
 ## Runs
 
 - Scheduled daily (times below, UTC) and on demand via **Collect now** in the portal. The preview modules run every
-  six hours (`officepreview` at :15, `purviewpreview` at :45; fixed schedules), the change digest daily at 04:05.
+  six hours (`officepreview` at :15, `purviewpreview` at :45; fixed schedules), the change digest daily at 04:05, the tenant baseline daily at 04:35.
 - After the endpoint run (scheduled or on demand) Gapsio checks once a day for a new release and refreshes the
   assistant's knowledge index when the assistant is enabled.
 - Logs: Application Insights in the Gapsio resource group.
@@ -21,12 +21,13 @@ Set by the install script; change them in the Function App configuration or via 
 
 | Setting | Default | Meaning |
 |---|---|---|
-| `GAPSIO_MODULES` | `endpoint,agents` | Enabled modules (`endpoint`, `agents`, `access`, `licensing`, `officepreview`, `purviewpreview`, `digest`) – derived from `-Features` |
+| `GAPSIO_MODULES` | `endpoint,agents` | Enabled modules (`endpoint`, `agents`, `access`, `licensing`, `officepreview`, `purviewpreview`, `digest`, `tenant`) – derived from `-Features` |
 | `GAPSIO_FEATURES` | `hunting,indicators` | Endpoint data sources (`hunting`, `indicators`, `coverage`, `response`, `detections`, `inventory`, `audit`) – derived from `-Features` |
 | `GAPSIO_SCHEDULE_ENDPOINT` | `0 17 2 * * *` | Schedule of the endpoint collection (NCRONTAB, UTC) |
 | `GAPSIO_SCHEDULE_AGENTS` | `0 32 2 * * *` | Schedule of the agents collection |
 | `GAPSIO_SCHEDULE_ACCESS` | `0 47 2 * * *` | Schedule of the access collection |
 | `GAPSIO_SCHEDULE_LICENSING` | `0 17 3 * * *` | Schedule of the licensing collection |
+| `GAPSIO_SCHEDULE_TENANT` | `0 35 4 * * *` | Schedule of the [tenant baseline](modules/tenant.md) collection |
 | `GAPSIO_LICENSING_DAYS` | `30` | Observation window for device logons (7–90, [Licensing module](modules/licensing.md)) |
 | `GAPSIO_LICENSING_DEVICES_PER_USER` | `5` | Devices covered per user licence |
 | `GAPSIO_LICENSING_DETAIL` | `users` | `users` keeps UPNs in the licensing snapshot, `aggregate` pseudonymises them |

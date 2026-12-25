@@ -16,6 +16,7 @@ Customer subscription / resource group
 │   ├─ CollectOfficePreview  (optional) ─┤                                 │
 │   ├─ CollectPurviewPreview (optional) ─┤                                 │
 │   ├─ CollectDigest         (optional) ─┤                                 │
+│   ├─ CollectTenant         (optional) ─┤                                 │
 │   ├─ RunOnDemand           (queue)    ─┘                                 │
 │   ├─ SendReport            (weekly)   ──► your webhook (optional)        │
 │   ├─ Api    (/api/…)                                                     │

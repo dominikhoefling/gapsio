@@ -355,6 +355,29 @@
           "why": "Microsoft 365 message center posts of the tenant (admin/serviceAnnouncement/messages)"
         }
       ]
+    },
+    {
+      "id": "Tenant",
+      "default": false,
+      "module": "tenant",
+      "name": "Tenant baseline: Entra ID checks from CIS Microsoft 365 Foundations and CISA SCuBA (Conditional Access, consent, guests, Global Administrators, authentication methods) and Microsoft Secure Score",
+      "permissions": [
+        {
+          "resource": "graph",
+          "value": "Policy.Read.All",
+          "why": "Conditional Access policies, security defaults, authorization policy (consent, app registration, guests), admin consent request policy and authentication methods policy"
+        },
+        {
+          "resource": "graph",
+          "value": "RoleManagement.Read.Directory",
+          "why": "Global Administrator assignments, active and PIM-eligible (roleManagement/directory)"
+        },
+        {
+          "resource": "graph",
+          "value": "SecurityEvents.Read.All",
+          "why": "Microsoft Secure Score, its 30-day history and the control profiles (security/secureScores, security/secureScoreControlProfiles)"
+        }
+      ]
     }
   ]
 }

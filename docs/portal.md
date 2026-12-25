@@ -26,6 +26,7 @@ App Service Authentication (Entra ID).
 | Access | Roles, held but not used, full access outside unified RBAC, sign-in reality (Conditional Access versus successful sign-ins), Who can do what?, My access ([module](modules/access.md)) |
 | Licences | Defender for Endpoint licence indication ([module](modules/licensing.md)) |
 | Microsoft changes | Change digest: message center posts about security products with deadlines ([module](modules/digest.md)) |
+| Tenant baseline | Entra ID checks from CIS and CISA SCuBA (Pass/Fail/Unknown), Microsoft Secure Score with trend, open controls and third-party claims ([module](modules/tenant.md)) |
 | History | Changes between runs, exceptions and assignments, Audit evidence (findings by ISO 27001 / NIS2 / BSIG § 30 control, printable), Executive report (management summary, PDF/CSV) |
 | Settings | Licence, Weekly report (status, last result, preview, test send – [weekly report](reports.md)) |
 

@@ -46,6 +46,26 @@
     'nav.licensing': ['Licences', 'Lizenzen'], 'v.licensing': ['Licence indication', 'Lizenz-Indikation'],
     'nav.digest': ['Microsoft changes', 'Microsoft-Änderungen'], 'v.digest': ['Change digest', 'Change-Digest'], 'mod.digest': ['Change digest', 'Change-Digest'], 'cat.ServiceChange': ['Microsoft change', 'Microsoft-Änderung'],
     'dg.lede': ['What Microsoft announces for Defender, Intune, Entra, Purview and Agent 365 in your tenant\'s message center – sorted by what needs action first. Posts with a deadline and major changes also appear under Findings, where you can assign them and document them as handled.', 'Was Microsoft im Nachrichtencenter Ihres Tenants zu Defender, Intune, Entra, Purview und Agent 365 ankündigt – sortiert nach dem, was zuerst zu tun ist. Beiträge mit Frist und größere Änderungen erscheinen auch unter Befunde; dort lassen sie sich zuweisen und als erledigt dokumentieren.'],
+    'nav.tenant': ['Tenant baseline', 'Mandanten-Baseline'], 'v.tenant': ['Tenant baseline', 'Mandanten-Baseline'], 'mod.tenant': ['Tenant baseline', 'Mandanten-Baseline'],
+    'tb.lede': ['Entra ID controls from the CIS Microsoft 365 Foundations Benchmark v5 and the CISA SCuBA baseline, read-only from Microsoft Graph, plus Microsoft Secure Score. Failed checks also appear under Findings, where you can assign them or accept the risk.', 'Entra-ID-Kontrollen aus dem CIS Microsoft 365 Foundations Benchmark v5 und der CISA-SCuBA-Baseline, nur lesend aus Microsoft Graph, dazu Microsoft Secure Score. Nicht bestandene Prüfungen erscheinen auch unter Befunde, wo Sie sie zuweisen oder das Risiko akzeptieren können.'],
+    'tb.source': ['Unknown means Gapsio could not read the data source (permission, licence or API error) – a check never passes on data that could not be read. Report-only and disabled Conditional Access policies do not count.', 'Unbekannt heißt: Gapsio konnte die Datenquelle nicht lesen (Berechtigung, Lizenz oder API-Fehler) – eine Prüfung gilt nie als bestanden, wenn die Daten nicht lesbar waren. Nur-Bericht- und deaktivierte Conditional-Access-Richtlinien zählen nicht.'],
+    'tb.f.pass': ['checks passed', 'Prüfungen bestanden'], 'tb.f.fail': ['checks failed', 'Prüfungen nicht bestanden'], 'tb.f.unknown': ['checks unknown', 'Prüfungen unbekannt'],
+    'tb.f.score': ['Secure Score', 'Secure Score'], 'tb.f.points': ['{0} of {1} points', '{0} von {1} Punkten'], 'tb.f.delta': ['change over {0} days', 'Veränderung über {0} Tage'],
+    'tb.f.thirdParty': ['points claimed through third parties', 'Punkte über Drittanbieter beansprucht'],
+    'tb.checks': ['Baseline checks', 'Baseline-Prüfungen'], 'tb.none': ['No checks in the snapshot.', 'Keine Prüfungen im Snapshot.'],
+    'tb.filter.result': ['Result', 'Ergebnis'], 'tb.filter.area': ['Area', 'Bereich'],
+    'tbr.Pass': ['Pass', 'Bestanden'], 'tbr.Fail': ['Fail', 'Nicht bestanden'], 'tbr.Unknown': ['Unknown', 'Unbekannt'],
+    'tba.ConditionalAccess': ['Conditional Access', 'Conditional Access'], 'tba.Authorization': ['User and guest settings', 'Benutzer- und Gasteinstellungen'], 'tba.Roles': ['Roles', 'Rollen'], 'tba.AuthenticationMethods': ['Authentication methods', 'Authentifizierungsmethoden'],
+    'tb.col.result': ['Result', 'Ergebnis'], 'tb.col.check': ['Check', 'Prüfung'], 'tb.col.area': ['Area', 'Bereich'], 'tb.col.refs': ['CIS / SCuBA', 'CIS / SCuBA'], 'tb.col.severity': ['Severity if failed', 'Schweregrad bei Fehlschlag'],
+    'tb.d.evidence': ['Evidence', 'Befund'], 'tb.d.rationale': ['Why it matters', 'Warum es wichtig ist'], 'tb.d.fix': ['How to fix', 'Behebung'], 'tb.d.learn': ['Microsoft Learn', 'Microsoft Learn'], 'tb.d.id': ['Check ID', 'Prüfungs-ID'],
+    'tb.ss': ['Microsoft Secure Score', 'Microsoft Secure Score'], 'tb.ss.unavailable': ['Secure Score could not be read: {0}', 'Secure Score konnte nicht gelesen werden: {0}'], 'tb.ss.empty': ['Microsoft returned no Secure Score yet.', 'Microsoft hat noch keinen Secure Score geliefert.'],
+    'tb.ss.trend': ['Secure Score, last {0} days (%)', 'Secure Score, letzte {0} Tage (%)'], 'tb.ss.percent': ['Score in %', 'Punktzahl in %'],
+    'tb.ss.averages': ['Comparison: {0}', 'Vergleich: {0}'], 'tbb.AllTenants': ['all tenants', 'alle Mandanten'], 'tbb.TotalSeats': ['tenants of similar size', 'Mandanten ähnlicher Größe'], 'tbb.IndustryTypes': ['same industry', 'gleiche Branche'],
+    'tb.ss.top': ['Open controls with the most points', 'Offene Maßnahmen mit den meisten Punkten'], 'tb.ss.thirdParty': ['Controls claimed as resolved through a third party', 'Als durch Drittanbieter erledigt markierte Maßnahmen'],
+    'tb.ss.thirdParty.note': ['Secure Score grants these points without checking anything. Verify each claim.', 'Secure Score vergibt diese Punkte ohne jede Prüfung. Jede Angabe prüfen.'],
+    'tb.ss.ignored': ['Controls with risk accepted', 'Maßnahmen mit akzeptiertem Risiko'],
+    'tb.ss.col.control': ['Control', 'Maßnahme'], 'tb.ss.col.points': ['Points', 'Punkte'], 'tb.ss.col.open': ['Open', 'Offen'], 'tb.ss.col.cost': ['Cost', 'Aufwand'], 'tb.ss.col.impact': ['User impact', 'Benutzerauswirkung'], 'tb.ss.col.by': ['Set by', 'Gesetzt von'], 'tb.ss.col.action': ['Action', 'Aktion'],
+    'tb.ss.open': ['Open', 'Öffnen'], 'tb.ss.none': ['No open controls.', 'Keine offenen Maßnahmen.'],
     'dg.source': ['Classification from the fields and sections Microsoft provides – no AI. Texts from Microsoft are in English.', 'Einordnung aus den Feldern und Abschnitten, die Microsoft liefert – ohne KI. Texte von Microsoft sind auf Englisch.'],
     'dg.unavailable': ['The message center could not be read in the last run – see the notices below. The list shows the state of {0}.', 'Das Nachrichtencenter konnte im letzten Lauf nicht gelesen werden – siehe Hinweise unten. Die Liste zeigt den Stand vom {0}.'],
     'dg.unavailable.never': ['The message center could not be read yet – see the notices below. The feature needs the permission ServiceMessage.Read.All.', 'Das Nachrichtencenter konnte noch nicht gelesen werden – siehe Hinweise unten. Die Funktion benötigt das Recht ServiceMessage.Read.All.'],
@@ -833,7 +853,7 @@
 
   const SEV = ['Critical', 'High', 'Medium', 'Low'];
   const SEV_VAR = { Critical: '--sev-krit', High: '--sev-hoch', Medium: '--sev-mittel', Low: '--sev-niedrig' };
-  const state = { me: null, endpoint: null, agents: null, access: null, licensing: null, officePreview: null, purview: null, digest: null, mine: null, changes: {}, runs: null, view: null, acceptances: null, assignments: null };
+  const state = { me: null, endpoint: null, agents: null, access: null, licensing: null, officePreview: null, purview: null, digest: null, tenant: null, mine: null, changes: {}, runs: null, view: null, acceptances: null, assignments: null };
   const modules = () => arr(state.me && state.me.modules).length ? arr(state.me.modules) : ['endpoint', 'agents'];
   const hasMod = (m) => modules().includes(m);
 
@@ -1320,6 +1340,7 @@
   async function loadOfficePreview(force) { if (!state.officePreview || force) state.officePreview = await api('officepreview'); return state.officePreview; }
   async function loadPurview(force) { if (!state.purview || force) state.purview = await api('purviewpreview'); return state.purview; }
   async function loadDigest(force) { if (!state.digest || force) state.digest = await api('digest'); return state.digest; }
+  async function loadTenant(force) { if (!state.tenant || force) state.tenant = await api('tenant'); return state.tenant; }
   async function loadAcceptances(force) {
     if (!state.acceptances || force) {
       await Promise.all([
@@ -1487,7 +1508,7 @@
   // Shared helper for Audit Evidence & Executive Report: loads all enabled module snapshots & control mapping
   async function loadAuditContext() {
     const map = await api('controls');
-    const snaps = { endpoint: null, agents: null, access: null, licensing: null, officepreview: null, purviewpreview: null, digest: null };
+    const snaps = { endpoint: null, agents: null, access: null, licensing: null, officepreview: null, purviewpreview: null, digest: null, tenant: null };
     await Promise.all([
       loadEndpoint().then(x => { snaps.endpoint = x; }).catch(() => null),
       hasMod('agents') ? loadAgents().then(x => { snaps.agents = x; }).catch(() => null) : null,
@@ -1495,7 +1516,8 @@
       hasMod('licensing') ? loadLicensing().then(x => { snaps.licensing = x; }).catch(() => null) : null,
       hasMod('officepreview') ? loadOfficePreview().then(x => { snaps.officepreview = x; }).catch(() => null) : null,
       hasMod('purviewpreview') ? loadPurview().then(x => { snaps.purviewpreview = x; }).catch(() => null) : null,
-      hasMod('digest') ? loadDigest().then(x => { snaps.digest = x; }).catch(() => null) : null
+      hasMod('digest') ? loadDigest().then(x => { snaps.digest = x; }).catch(() => null) : null,
+      hasMod('tenant') ? loadTenant().then(x => { snaps.tenant = x; }).catch(() => null) : null
     ]);
     await loadAcceptances();
     const acc = acceptedMap();
@@ -1732,9 +1754,10 @@
     },
 
     async overview(main) {
-      let ep = null, ac = null, ag = null, li = null, of = null, pv = null, dg = null, epErr = null, acErr = null, agErr = null, liErr = null, ofErr = null, pvErr = null, dgErr = null;
+      let ep = null, ac = null, ag = null, li = null, of = null, pv = null, dg = null, tn = null, epErr = null, acErr = null, agErr = null, liErr = null, ofErr = null, pvErr = null, dgErr = null, tnErr = null;
       await Promise.all([
         hasMod('digest') ? loadDigest().then(x => dg = x).catch(e => dgErr = e) : null,
+        hasMod('tenant') ? loadTenant().then(x => tn = x).catch(e => tnErr = e) : null,
         loadEndpoint().then(x => ep = x).catch(e => epErr = e),
         hasMod('agents') ? loadAgents().then(x => ag = x).catch(e => agErr = e) : null,
         hasMod('access') ? loadAccess().then(x => ac = x).catch(e => acErr = e) : null,
@@ -1742,17 +1765,17 @@
         hasMod('officepreview') ? loadOfficePreview().then(x => of = x).catch(e => ofErr = e) : null,
         hasMod('purviewpreview') ? loadPurview().then(x => pv = x).catch(e => pvErr = e) : null]);
       main.append(h('h1', null, t('ov.title')));
-      const unavailable = [['endpoint', epErr], ['agents', agErr], ['access', acErr], ['licensing', liErr], ['officepreview', ofErr], ['purviewpreview', pvErr], ['digest', dgErr]].filter(([, err]) => err);
+      const unavailable = [['endpoint', epErr], ['agents', agErr], ['access', acErr], ['licensing', liErr], ['officepreview', ofErr], ['purviewpreview', pvErr], ['digest', dgErr], ['tenant', tnErr]].filter(([, err]) => err);
       const partial = unavailable.length ? t('ov.partial', unavailable.map(([module]) => code('mod', module)).join(', ')) : '';
       for (const [module, err] of unavailable) main.append(h('h2', null, code('mod', module)), noData(err, module));
-      if (!ep && !ac && !ag && !li && !of && !pv && !dg) return;
+      if (!ep && !ac && !ag && !li && !of && !pv && !dg && !tn) return;
 
-      if (ep || ag || ac || li || of || pv || dg) {
+      if (ep || ag || ac || li || of || pv || dg || tn) {
         await loadAcceptances();
         const acc = acceptedMap();
         const allFindings = [
           ...arr(ep && ep.findings), ...arr(ag && ag.findings), ...arr(ac && ac.findings), ...arr(li && li.findings),
-          ...arr(of && of.findings).filter(f => f && f.key), ...arr(pv && pv.findings).filter(f => f && f.key), ...arr(dg && dg.findings).filter(f => f && f.key)
+          ...arr(of && of.findings).filter(f => f && f.key), ...arr(pv && pv.findings).filter(f => f && f.key), ...arr(dg && dg.findings).filter(f => f && f.key), ...arr(tn && tn.findings).filter(f => f && f.key)
         ].filter(f => f && f.key);
         const counts = {};
         for (const f of allFindings) if (!acc[f.key]) counts[f.severity] = (counts[f.severity] || 0) + 1;
@@ -1830,6 +1853,13 @@
           fact(num(s.new7d), t('ov.dg.new')), fact(num(s.deadlines), t('ov.dg.deadlines')), fact(s.nextDeadline ? fmtDay(s.nextDeadline) : '–', t('ov.dg.next')), fact(num(s.due14d), t('ov.dg.due'))));
       }
 
+      if (tn && tn.summary) {
+        const s = tn.summary, ss = tn.secureScore || {};
+        main.append(h('h2', null, h('a', { href: '#/tenant' }, t('nav.tenant'))), h('div', { class: 'facts' },
+          fact(num(s.pass), t('tb.f.pass')), fact(num(s.fail), t('tb.f.fail')), fact(num(s.unknown), t('tb.f.unknown')),
+          ss.status === 'ok' ? fact(`${num(ss.percent)} %`, t('tb.f.score')) : null));
+      }
+
       const runs = await api('runs').catch(() => []);
       const trend = trendCharts(arr(runs), contentWidth());
       if (trend) main.append(h('h2', null, t('ov.trend')), trend);
@@ -1844,21 +1874,21 @@
             { title: t('col.duration'), text: r => r.durationSec ? `${r.durationSec} s` : '–' }]
         }));
       }
-      const wb = warningsBlock([...arr(ep && ep.warnings), ...arr(ag && ag.warnings), ...arr(ac && ac.warnings), ...arr(li && li.warnings), ...arr(of && of.warnings), ...arr(pv && pv.warnings), ...arr(dg && dg.warnings)]);
+      const wb = warningsBlock([...arr(ep && ep.warnings), ...arr(ag && ag.warnings), ...arr(ac && ac.warnings), ...arr(li && li.warnings), ...arr(of && of.warnings), ...arr(pv && pv.warnings), ...arr(dg && dg.warnings), ...arr(tn && tn.warnings)]);
       if (wb) main.append(wb);
     },
 
     async findings(main, params) {
       main.append(h('h1', null, t('v.findings')), h('p', { class: 'lede' }, t('f.lede')));
-      let ep = null, ag = null, ac = null, li = null, of = null, pv = null, dg = null, err = null;
+      let ep = null, ag = null, ac = null, li = null, of = null, pv = null, dg = null, tn = null, err = null;
       await Promise.all([loadEndpoint().then(x => ep = x).catch(e => err = e), hasMod('agents') ? loadAgents().then(x => ag = x).catch(() => null) : null,
         hasMod('access') ? loadAccess().then(x => ac = x).catch(() => null) : null, hasMod('licensing') ? loadLicensing().then(x => li = x).catch(() => null) : null,
         hasMod('officepreview') ? loadOfficePreview().then(x => of = x).catch(() => null) : null, hasMod('purviewpreview') ? loadPurview().then(x => pv = x).catch(() => null) : null,
-        hasMod('digest') ? loadDigest().then(x => dg = x).catch(() => null) : null]);
-      if (!ep && !ag && !ac && !li && !of && !pv && !dg) { main.append(noData(err, 'endpoint')); return; }
+        hasMod('digest') ? loadDigest().then(x => dg = x).catch(() => null) : null, hasMod('tenant') ? loadTenant().then(x => tn = x).catch(() => null) : null]);
+      if (!ep && !ag && !ac && !li && !of && !pv && !dg && !tn) { main.append(noData(err, 'endpoint')); return; }
       await loadAcceptances();
       const acc = acceptedMap(), asg = assignedMap();
-      const rows = [...arr(ep && ep.findings).map(f => ({ ...f, module: 'endpoint' })), ...arr(ag && ag.findings).map(f => ({ ...f, module: 'agents' })), ...arr(ac && ac.findings).map(f => ({ ...f, module: 'access' })), ...arr(li && li.findings).map(f => ({ ...f, module: 'licensing' })), ...arr(of && of.findings).filter(f => f && f.key).map(f => ({ ...f, module: 'officepreview' })), ...arr(pv && pv.findings).filter(f => f && f.key).map(f => ({ ...f, module: 'purviewpreview' })), ...arr(dg && dg.findings).filter(f => f && f.key).map(f => ({ ...f, module: 'digest' }))].map(f => ({ ...f, accepted: acc[f.key] || null, assigned: asg[f.key] ? asg[f.key].assignee : null }));
+      const rows = [...arr(ep && ep.findings).map(f => ({ ...f, module: 'endpoint' })), ...arr(ag && ag.findings).map(f => ({ ...f, module: 'agents' })), ...arr(ac && ac.findings).map(f => ({ ...f, module: 'access' })), ...arr(li && li.findings).map(f => ({ ...f, module: 'licensing' })), ...arr(of && of.findings).filter(f => f && f.key).map(f => ({ ...f, module: 'officepreview' })), ...arr(pv && pv.findings).filter(f => f && f.key).map(f => ({ ...f, module: 'purviewpreview' })), ...arr(dg && dg.findings).filter(f => f && f.key).map(f => ({ ...f, module: 'digest' })), ...arr(tn && tn.findings).filter(f => f && f.key).map(f => ({ ...f, module: 'tenant' }))].map(f => ({ ...f, accepted: acc[f.key] || null, assigned: asg[f.key] ? asg[f.key].assignee : null }));
       const cats = [...new Set(rows.map(r => r.category))].sort();
       const assignees = [...new Set(rows.filter(r => r.assigned).map(r => r.assigned.displayName))].sort();
       const table = dataTable({
@@ -3902,6 +3932,80 @@
       const wb = warningsBlock(dg.warnings); if (wb) main.append(wb);
     },
 
+    async tenant(main) {
+      main.append(h('h1', null, t('v.tenant')), h('p', { class: 'lede' }, t('tb.lede')), h('p', { class: 'muted small' }, t('tb.source')));
+      let tn; try { tn = await loadTenant(); } catch (e) { main.append(noData(e, 'tenant')); return; }
+      const s = tn.summary || {}, ss = tn.secureScore || {};
+      const fact = (b, sub) => h('div', { class: 'fact' }, h('b', null, b), h('span', null, sub));
+      main.append(h('div', { class: 'facts' }, fact(num(s.pass), t('tb.f.pass')), fact(num(s.fail), t('tb.f.fail')), fact(num(s.unknown), t('tb.f.unknown')),
+        ss.status === 'ok' ? fact(`${num(ss.percent)} %`, `${t('tb.f.score')} · ${t('tb.f.points', num(ss.currentScore), num(ss.maxScore))}`) : null,
+        ss.status === 'ok' && ss.trendDelta !== null && ss.trendDelta !== undefined ? fact(`${ss.trendDelta > 0 ? '+' : ''}${num(ss.trendDelta)}`, t('tb.f.delta', num(ss.trendDays))) : null,
+        ss.status === 'ok' && arr(ss.thirdParty).length ? fact(num(ss.thirdPartyPoints), t('tb.f.thirdParty')) : null));
+
+      const checks = arr(tn.checks);
+      const resRank = { Fail: 0, Unknown: 1, Pass: 2 };
+      const resCell = (r) => h('span', { class: `state ${r.result === 'Pass' ? 'good' : r.result === 'Fail' ? 'bad' : 'warn'}` }, code('tbr', r.result));
+      const refs = (r) => [r.references && r.references.cis ? `CIS ${r.references.cis}` : null, r.references && r.references.scuba ? r.references.scuba : null].filter(Boolean).join(' · ') || '–';
+      main.append(h('h2', null, t('tb.checks')), dataTable({
+        name: 'tenant', rows: checks, sort: (a, b) => (resRank[a.result] - resRank[b.result]) || (sevRank(a.severity) - sevRank(b.severity)),
+        search: r => `${r.checkId} ${tx(r.title)} ${tx(r.evidence)} ${refs(r)}`,
+        filters: [
+          { label: t('tb.filter.result'), options: ['Fail', 'Unknown', 'Pass'].filter(v => checks.some(r => r.result === v)), optionLabel: v => code('tbr', v), test: (r, v) => r.result === v },
+          { label: t('tb.filter.area'), options: [...new Set(checks.map(r => r.area).filter(Boolean))], optionLabel: v => code('tba', v), test: (r, v) => r.area === v }],
+        columns: [
+          { title: t('tb.col.result'), cell: resCell, text: r => code('tbr', r.result) },
+          { title: t('tb.col.check'), cell: r => h('span', null, tx(r.title), h('br'), h('span', { class: 'muted small' }, tx(r.evidence))), text: r => `${tx(r.title)} – ${tx(r.evidence)}` },
+          { title: t('tb.col.area'), text: r => code('tba', r.area) },
+          { title: t('tb.col.refs'), text: refs },
+          { title: t('tb.col.severity'), cell: r => sevCell(r.severity), text: r => code('sev', r.severity) }],
+        detail: r => dl([[t('tb.d.evidence'), tx(r.evidence)], [t('tb.d.rationale'), tx(r.rationale)], [t('tb.d.fix'), tx(r.fix)], [t('tb.d.id'), h('span', { class: 'mono' }, r.checkId || '')],
+          [t('tb.d.learn'), /^https:\/\/learn\.microsoft\.com\//.test(r.learnUrl || '') ? h('a', { href: r.learnUrl, target: '_blank', rel: 'noopener noreferrer' }, r.learnUrl) : null]]),
+        empty: t('tb.none')
+      }));
+
+      main.append(h('h2', null, t('tb.ss')));
+      if (ss.status === 'unavailable') main.append(h('div', { class: 'card' }, t('tb.ss.unavailable', ss.error || t('unknown.error'))));
+      else if (ss.status !== 'ok') main.append(h('div', { class: 'card' }, t('tb.ss.empty')));
+      else {
+        const hist = arr(ss.history);
+        if (hist.length > 1) {
+          main.append(columnChart({
+            width: Math.min(contentWidth(), 900), title: t('tb.ss.trend', hist.length),
+            buckets: hist.map(x => ({ id: x.date, label: dayShort(x.date), title: `${dayLong(x.date)} · ${t('tb.f.points', num(x.score), num(x.maxScore))}`, values: { percent: Number(x.percent) || 0 } })),
+            keys: [{ id: 'percent', label: t('tb.ss.percent'), color: 'var(--sev-ok)' }]
+          }));
+        }
+        const avg = arr(ss.averages).filter(a => a && a.basis);
+        if (avg.length) main.append(h('p', { class: 'muted small' }, t('tb.ss.averages', avg.map(a => `${code('tbb', a.basis)} ${num(a.averageScore)}`).join(' · '))));
+        const ctlCols = (extra) => [
+          { title: t('tb.ss.col.control'), cell: r => h('span', null, r.title || r.controlName, h('br'), h('span', { class: 'muted small' }, [r.category, r.service].filter(Boolean).join(' · '))), text: r => `${r.title} ${r.category || ''} ${r.service || ''}` },
+          { title: t('tb.ss.col.points'), text: r => `${num(r.score)} / ${num(r.maxScore)}` },
+          ...extra,
+          { title: t('tb.ss.col.action'), cell: r => /^https:\/\//.test(r.actionUrl || '') ? h('a', { href: r.actionUrl, target: '_blank', rel: 'noopener noreferrer' }, t('tb.ss.open')) : '–', text: r => r.actionUrl || '' }];
+        main.append(h('h3', null, t('tb.ss.top')), dataTable({
+          name: 'tenant-securescore', rows: arr(ss.topControls), search: r => `${r.title} ${r.controlName} ${r.category}`,
+          columns: ctlCols([
+            { title: t('tb.ss.col.open'), text: r => num(Math.round(((Number(r.maxScore) || 0) - (Number(r.score) || 0)) * 100) / 100) },
+            { title: t('tb.ss.col.cost'), text: r => r.implementationCost || '–' },
+            { title: t('tb.ss.col.impact'), text: r => r.userImpact || '–' }]),
+          empty: t('tb.ss.none')
+        }));
+        if (arr(ss.thirdParty).length) {
+          main.append(h('h3', null, t('tb.ss.thirdParty')), h('p', { class: 'muted small' }, t('tb.ss.thirdParty.note')), dataTable({
+            name: 'tenant-thirdparty', rows: arr(ss.thirdParty), search: r => `${r.title} ${r.stateBy || ''} ${r.stateComment || ''}`,
+            columns: ctlCols([{ title: t('tb.ss.col.by'), cell: r => h('span', null, r.stateBy || '–', h('br'), h('span', { class: 'muted small' }, r.stateAt ? fmtDate(r.stateAt) : '')), text: r => `${r.stateBy || ''} ${r.stateAt || ''}` }])
+          }));
+        }
+        if (arr(ss.ignored).length) {
+          main.append(h('h3', null, t('tb.ss.ignored')), dataTable({
+            name: 'tenant-ignored', rows: arr(ss.ignored), search: r => `${r.title} ${r.stateBy || ''} ${r.stateComment || ''}`,
+            columns: ctlCols([{ title: t('tb.ss.col.by'), cell: r => h('span', null, r.stateBy || '–', h('br'), h('span', { class: 'muted small' }, r.stateComment || '')), text: r => `${r.stateBy || ''} ${r.stateComment || ''}` }])
+          }));
+        }
+      }
+      const wb = warningsBlock(tn.warnings); if (wb) main.append(wb);
+    },
+
     async license(main) {
       main.append(h('h1', null, t('v.license')), h('p', { class: 'lede' }, t('lic.lede', num(communityRows() || 10))));
       if (state.me && state.me.assistantNeedsLicense) main.append(h('div', { class: 'card' }, t('lic.assistant')));
@@ -4043,6 +4147,7 @@
     { group: 'nav.access', admin: true, module: 'access', items: ['access', 'whocan'] },
     { group: 'nav.licensing', admin: true, module: 'licensing', items: ['licensing'] },
     { group: 'nav.digest', admin: true, module: 'digest', items: ['digest'] },
+    { group: 'nav.tenant', admin: true, module: 'tenant', items: ['tenant'] },
     { group: 'nav.everyone', admin: false, module: 'access', items: ['mine'] },
     { group: 'nav.history', admin: true, items: ['changes', 'accepted', 'evidence', 'report'] },
     { group: 'nav.settings', admin: true, items: ['license', 'weeklyreport'] }
@@ -4050,7 +4155,7 @@
   const VIEW_MODULE = {
     agents: 'agents', agentca: 'agents',
     access: 'access', whocan: 'access', mine: 'access',
-    licensing: 'licensing', digest: 'digest',
+    licensing: 'licensing', digest: 'digest', tenant: 'tenant',
     officepreview: 'officepreview', officeantiphish: 'officepreview', officepolicymap: 'officepreview', officechanges: 'officepreview', officequarantine: 'officepreview', officeteams: 'officepreview', officeworkloads: 'officepreview',
     purview: 'purviewpreview', purviewdevices: 'purviewpreview', purviewlicensing: 'purviewpreview', purviewaccess: 'purviewpreview', purviewhunting: 'purviewpreview'
   };
@@ -4114,7 +4219,7 @@
     actions.replaceChildren(h('label', { class: 'lang-switch' }, t('language'), langSel));
     if (isAdmin) {
       actions.append(
-        h('button', { type: 'button', onclick: async () => { state.endpoint = state.agents = state.access = state.licensing = state.mine = state.officePreview = state.purview = state.digest = null; state.changes = {}; await route(); toast(t('reloaded')); } }, t('reload')),
+        h('button', { type: 'button', onclick: async () => { state.endpoint = state.agents = state.access = state.licensing = state.mine = state.officePreview = state.purview = state.digest = state.tenant = null; state.changes = {}; await route(); toast(t('reloaded')); } }, t('reload')),
         h('button', { type: 'button', class: 'primary', onclick: (e) => runNow('all', e.currentTarget) }, t('run.now')));
     }
   }
@@ -4187,7 +4292,7 @@
   }
 
   function updateMeta() {
-    const ts = [state.endpoint, state.agents, state.access, state.mine, state.licensing, state.officePreview, state.purview, state.digest]
+    const ts = [state.endpoint, state.agents, state.access, state.mine, state.licensing, state.officePreview, state.purview, state.digest, state.tenant]
       .map(x => x && x.generatedAt).filter(Boolean).sort().pop();
     $('#meta').textContent = ts ? t('data.as.of', fmtDate(ts)) : 'Gapsio';
   }
