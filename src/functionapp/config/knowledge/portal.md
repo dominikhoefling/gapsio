@@ -23,7 +23,7 @@ App Service Authentication (Entra ID).
 | Office 365 (MDO) | Office overview, Anti-phish & drift, Policy map, Policy changes (400d), Quarantine releases, Teams protection, SharePoint & cross-workload ([module](modules/office-preview.md)) |
 | Purview DLP (preview) | Purview overview (`AlertInfo` + `BehaviorInfo`), Capable & silent devices, Purview licensing, Compliance roles, Hunting probes ([module](modules/purview-preview.md)) |
 | AI agents | Agents (cloud / local), MCP servers, Conditional Access ([module](modules/agents.md)) |
-| Access | Roles, Who can do what?, My access ([module](modules/access.md)) |
+| Access | Roles, held but not used, full access outside unified RBAC, sign-in reality (Conditional Access versus successful sign-ins), Who can do what?, My access ([module](modules/access.md)) |
 | Licences | Defender for Endpoint licence indication ([module](modules/licensing.md)) |
 | Microsoft changes | Change digest: message center posts about security products with deadlines ([module](modules/digest.md)) |
 | History | Changes between runs, exceptions and assignments, Audit evidence (findings by ISO 27001 / NIS2 / BSIG § 30 control, printable), Executive report (management summary, PDF/CSV) |

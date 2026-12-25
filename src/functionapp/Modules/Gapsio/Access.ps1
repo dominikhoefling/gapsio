@@ -752,6 +752,136 @@ function Get-GapsioPermissionUsageFindings {
         })
 }
 
+#region Sign-in reality: Conditional Access versus successful Entra sign-ins (feature "hunting", Entra ID P2)
+# Client apps that use modern authentication; everything else in ClientAppUsed (IMAP4, POP3, Authenticated SMTP,
+# Exchange ActiveSync, Other clients …) is legacy authentication that cannot do MFA.
+$script:GapsioModernClientApps = @('Browser', 'Mobile Apps and Desktop clients')
+$script:GapsioSignInRowLimit = 5000
+
+function Get-GapsioSignInReality {
+    <#
+    .SYNOPSIS
+    Successful Entra sign-ins of the last days that Conditional Access should have blocked or stepped up, from the
+    Advanced Hunting table EntraIdSignInEvents (ThreatHunting.Read.All; the table needs Entra ID P2). One row per kind
+    and account; a sign-in counts for the first matching kind only:
+      legacy       – legacy authentication client (not Browser / Mobile Apps and Desktop clients)
+      risky        – aggregated sign-in risk medium or high
+      noca         – interactive member sign-in to which no Conditional Access policy applied
+      singlefactor – interactive member sign-in without an MFA requirement from a device that is not compliant
+    Returns $null when the feature is off or the table cannot be read (the run gets a notice).
+    #>
+    param([int]$Days = 30, [hashtable]$Privileged = @{})
+    $modern = (@($script:GapsioModernClientApps | ForEach-Object { "`"$_`"" })) -join ', '
+    $query = @"
+// GapsioSignIns
+EntraIdSignInEvents
+| where Timestamp > ago(${Days}d) and ErrorCode == 0 and isnotempty(AccountUpn)
+| extend Interactive = LogonType has "interactiveUser" and LogonType !has "nonInteractiveUser"
+| extend Kind = case(
+    isnotempty(ClientAppUsed) and ClientAppUsed !in~ ($modern), "legacy",
+    RiskLevelAggregated >= 50, "risky",
+    Interactive and IsGuestUser == false and ConditionalAccessStatus == 2, "noca",
+    Interactive and IsGuestUser == false and AuthenticationRequirement =~ "singleFactorAuthentication" and IsCompliant != 1, "singlefactor",
+    "")
+| where isnotempty(Kind)
+| summarize SignIns = count(), LastSeen = max(Timestamp), Apps = make_set(Application, 5), Clients = make_set(ClientAppUsed, 5), Countries = make_set(Country, 5), MaxRisk = max(RiskLevelAggregated) by Kind, AccountUpn = tolower(AccountUpn), AccountObjectId
+| top $($script:GapsioSignInRowLimit) by SignIns desc
+"@
+    $rows = Invoke-GapsioHuntingSafe -Query $query -Context 'Sign-in reality (EntraIdSignInEvents, needs Entra ID P2)' -Timespan "P$($Days)D" -NoShard
+    if ($null -eq $rows) { return $null }
+    $asList = { param($v) if ($v -is [string]) { try { @($v | ConvertFrom-Json -ErrorAction Stop) } catch { @($v) } } else { @($v) } }
+    @(foreach ($r in @($rows)) {
+            if (-not $r) { continue }
+            $kind = [string](Get-GapsioProp $r 'Kind'); $upn = [string](Get-GapsioProp $r 'AccountUpn'); $oid = ([string](Get-GapsioProp $r 'AccountObjectId')).ToLowerInvariant()
+            if (-not $kind -or -not $upn) { continue }
+            $roles = if ($oid -and $Privileged.ContainsKey($oid)) { @($Privileged[$oid]) } else { @() }
+            [pscustomobject][ordered]@{
+                kind = $kind; upn = $upn; objectId = $oid; signIns = [int](Get-GapsioProp $r 'SignIns'); lastSeen = ConvertTo-GapsioIsoUtc (Get-GapsioProp $r 'LastSeen')
+                apps = @(& $asList (Get-GapsioProp $r 'Apps') | Where-Object { $_ } | ForEach-Object { [string]$_ })
+                clients = @(& $asList (Get-GapsioProp $r 'Clients') | Where-Object { $_ } | ForEach-Object { [string]$_ })
+                countries = @(& $asList (Get-GapsioProp $r 'Countries') | Where-Object { $_ } | ForEach-Object { [string]$_ })
+                maxRisk = [int](Get-GapsioProp $r 'MaxRisk'); privilegedRoles = $roles; privileged = [bool]$roles.Count
+            }
+        })
+}
+
+function Get-GapsioSignInFindings {
+    <#
+    .SYNOPSIS
+    Findings from Get-GapsioSignInReality: one per privileged account (Entra roles with level High) that signed in
+    without MFA or without any Conditional Access policy, plus one aggregated finding per kind.
+    #>
+    param([object[]]$Rows, [int]$Days = 30)
+    $f = [System.Collections.Generic.List[object]]::new()
+    $rows = @($Rows | Where-Object { $_ })
+    if (-not $rows.Count) { return @() }
+    $T = { param($en, $de) New-GapsioText -En $en -De $de }
+    $top = { param($set) (@($set | Sort-Object @{ Expression = 'signIns'; Descending = $true }, upn | Select-Object -First 10 | ForEach-Object { "$($_.upn) ($($_.signIns))" })) -join ', ' }
+    $sum = { param($set) [int](@($set | Measure-Object -Property signIns -Sum).Sum) }
+
+    $priv = @($rows | Where-Object { $_.privileged -and $_.kind -in 'noca', 'singlefactor' })
+    foreach ($g in @($priv | Group-Object objectId)) {
+        $a = @($g.Group); $first = $a[0]
+        $roles = (@($a | ForEach-Object { $_.privilegedRoles } | Sort-Object -Unique)) -join ', '
+        $n = & $sum $a
+        $noCa = [bool]@($a | Where-Object { $_.kind -eq 'noca' }).Count
+        $apps = (@($a | ForEach-Object { $_.apps } | Sort-Object -Unique | Select-Object -First 5)) -join ', '
+        $last = (@($a | ForEach-Object { $_.lastSeen } | Sort-Object -Descending))[0]
+        $f.Add((New-GapsioFinding -Severity 'High' -Category 'SignIn' -Title (& $T "Privileged account signs in without MFA: $($first.upn)" "Privilegiertes Konto meldet sich ohne MFA an: $($first.upn)") `
+                    -Detail (& $T "$n successful interactive sign-in(s) in $Days days $(if ($noCa) { 'to which no Conditional Access policy applied' } else { 'without an MFA requirement from a device that is not compliant' }). Roles: $roles. Apps: $apps. Last: $last. One phished password is enough to take over this account." "$n erfolgreiche interaktive Anmeldung(en) in $Days Tagen, $(if ($noCa) { 'auf die keine Conditional-Access-Richtlinie gegriffen hat' } else { 'ohne MFA-Anforderung von einem nicht konformen Gerät' }). Rollen: $roles. Apps: $apps. Zuletzt: $last. Ein abgefangenes Passwort reicht, um dieses Konto zu übernehmen.") `
+                    -Recommendation (& $T 'Require phishing-resistant MFA for all administrator roles with a Conditional Access policy (template "Require phishing-resistant multifactor authentication for administrators") and check the exclusions of existing policies.' 'Für alle Administratorrollen per Conditional Access phishing-resistente MFA verlangen (Vorlage „Phishing-resistente MFA für Administratoren verlangen“) und die Ausschlüsse bestehender Richtlinien prüfen.') -Subject "signin|priv|$($g.Name)"))
+    }
+
+    $legacy = @($rows | Where-Object { $_.kind -eq 'legacy' })
+    if ($legacy.Count) {
+        $clients = (@($legacy | ForEach-Object { $_.clients } | Group-Object | Sort-Object @{ Expression = 'Count'; Descending = $true }, Name | ForEach-Object { $_.Name })) -join ', '
+        $privCount = @($legacy | Where-Object { $_.privileged }).Count
+        $f.Add((New-GapsioFinding -Severity 'High' -Category 'SignIn' -Title (& $T "Legacy authentication succeeded for $($legacy.Count) account(s) in $Days days" "Legacy-Authentifizierung für $($legacy.Count) Konto/Konten in $Days Tagen erfolgreich") `
+                    -Detail (& $T "$(& $sum $legacy) successful sign-in(s) with clients that cannot do MFA: $clients$(if ($privCount) { " – $privCount of the accounts hold a privileged role" }). Accounts: $(& $top $legacy). Password spray attacks target exactly these protocols." "$(& $sum $legacy) erfolgreiche Anmeldung(en) mit Clients, die keine MFA können: $clients$(if ($privCount) { " – $privCount der Konten haben eine privilegierte Rolle" }). Konten: $(& $top $legacy). Password-Spray-Angriffe zielen genau auf diese Protokolle.") `
+                    -Recommendation (& $T 'Block legacy authentication with a Conditional Access policy (template "Block legacy authentication"), move the remaining devices and scanners to modern authentication or OAuth SMTP, and disable SMTP AUTH, POP and IMAP per mailbox where they are not needed.' 'Legacy-Authentifizierung per Conditional Access blockieren (Vorlage „Legacy-Authentifizierung blockieren“), verbleibende Geräte und Scanner auf moderne Authentifizierung bzw. OAuth-SMTP umstellen und SMTP AUTH, POP und IMAP pro Postfach abschalten, wo sie nicht gebraucht werden.') -Subject 'signin|legacy' -StableKey))
+    }
+
+    $risky = @($rows | Where-Object { $_.kind -eq 'risky' })
+    if ($risky.Count) {
+        $high = @($risky | Where-Object { $_.maxRisk -ge 100 }).Count
+        $f.Add((New-GapsioFinding -Severity 'High' -Category 'SignIn' -Title (& $T "Risky sign-ins succeeded for $($risky.Count) account(s) in $Days days" "Riskante Anmeldungen für $($risky.Count) Konto/Konten in $Days Tagen erfolgreich") `
+                    -Detail (& $T "$(& $sum $risky) successful sign-in(s) that Entra ID Protection rated medium or high risk ($high account(s) with high risk). Accounts: $(& $top $risky). A sign-in that Microsoft already considers risky should be challenged or blocked, not let through." "$(& $sum $risky) erfolgreiche Anmeldung(en), die Entra ID Protection mit mittlerem oder hohem Risiko bewertet hat ($high Konto/Konten mit hohem Risiko). Konten: $(& $top $risky). Eine Anmeldung, die Microsoft bereits als riskant einstuft, sollte abgefragt oder blockiert und nicht durchgelassen werden.") `
+                    -Recommendation (& $T 'Create a risk-based Conditional Access policy: sign-in risk medium and high → require MFA (high → block or require password change), then investigate the listed accounts in Entra ID Protection.' 'Eine risikobasierte Conditional-Access-Richtlinie anlegen: Anmelderisiko mittel und hoch → MFA verlangen (hoch → blockieren oder Kennwortänderung verlangen), danach die genannten Konten in Entra ID Protection untersuchen.') -Subject 'signin|risky' -StableKey))
+    }
+
+    $noca = @($rows | Where-Object { $_.kind -eq 'noca' -and -not $_.privileged })
+    if ($noca.Count) {
+        $f.Add((New-GapsioFinding -Severity 'Medium' -Category 'SignIn' -Title (& $T "$($noca.Count) account(s) signed in without any Conditional Access policy" "$($noca.Count) Konto/Konten ohne jede Conditional-Access-Richtlinie angemeldet") `
+                    -Detail (& $T "$(& $sum $noca) successful interactive sign-in(s) in $Days days to which no Conditional Access policy applied – the accounts or apps are outside every policy, or excluded from all of them. Accounts: $(& $top $noca)." "$(& $sum $noca) erfolgreiche interaktive Anmeldung(en) in $Days Tagen, auf die keine Conditional-Access-Richtlinie gegriffen hat – die Konten oder Apps liegen außerhalb jeder Richtlinie oder sind aus allen ausgeschlossen. Konten: $(& $top $noca).") `
+                    -Recommendation (& $T 'Add a baseline policy for all users and all resources (require MFA), keep exclusions to break-glass accounts and review exclusion groups regularly.' 'Eine Basis-Richtlinie für alle Benutzer und alle Ressourcen anlegen (MFA verlangen), Ausschlüsse auf Notfallkonten beschränken und Ausschlussgruppen regelmäßig überprüfen.') -Subject 'signin|noca' -StableKey))
+    }
+
+    $single = @($rows | Where-Object { $_.kind -eq 'singlefactor' -and -not $_.privileged })
+    if ($single.Count) {
+        $f.Add((New-GapsioFinding -Severity 'Medium' -Category 'SignIn' -Title (& $T "$($single.Count) account(s) signed in without MFA from unmanaged devices" "$($single.Count) Konto/Konten ohne MFA von nicht verwalteten Geräten angemeldet") `
+                    -Detail (& $T "$(& $sum $single) successful interactive sign-in(s) in $Days days for which Conditional Access required no MFA although the device was not compliant. Accounts: $(& $top $single)." "$(& $sum $single) erfolgreiche interaktive Anmeldung(en) in $Days Tagen, für die Conditional Access keine MFA verlangt hat, obwohl das Gerät nicht konform war. Konten: $(& $top $single).") `
+                    -Recommendation (& $T 'Require MFA or a compliant device for all users and resources; check trusted-location and app exclusions that let these sign-ins through.' 'Für alle Benutzer und Ressourcen MFA oder ein konformes Gerät verlangen; Ausschlüsse für vertrauenswürdige Standorte und Apps prüfen, die diese Anmeldungen durchlassen.') -Subject 'signin|singlefactor' -StableKey))
+    }
+    @($f.ToArray())
+}
+
+function Get-GapsioSignInSummary {
+    param($Rows, [int]$Days = 30)
+    $state = if (-not (Test-GapsioFeature -Name 'hunting')) { 'off' } elseif ($null -eq $Rows) { 'unavailable' } else { 'ok' }
+    $r = @($Rows | Where-Object { $_ })
+    $acc = { param($k) @($r | Where-Object { $_.kind -eq $k }).Count }
+    $si = { param($k) [int](@($r | Where-Object { $_.kind -eq $k } | Measure-Object -Property signIns -Sum).Sum) }
+    [ordered]@{
+        state = $state; days = $Days; truncated = ($r.Count -ge $script:GapsioSignInRowLimit)
+        legacyAccounts = (& $acc 'legacy'); legacySignIns = (& $si 'legacy')
+        riskyAccounts = (& $acc 'risky'); riskySignIns = (& $si 'risky')
+        noCaAccounts = (& $acc 'noca'); noCaSignIns = (& $si 'noca')
+        singleFactorAccounts = (& $acc 'singlefactor'); singleFactorSignIns = (& $si 'singlefactor')
+        privilegedAccounts = @($r | Where-Object { $_.privileged -and $_.kind -in 'noca', 'singlefactor' } | Select-Object -ExpandProperty objectId -Unique).Count
+    }
+}
+#endregion
+
 function Invoke-GapsioAccessCollection {
     <#
     .SYNOPSIS
@@ -982,6 +1112,18 @@ function Invoke-GapsioAccessCollection {
     foreach ($gid in @($groupGrants.Keys)) { if (@($groupGrants[$gid] | Where-Object { $_.privileged }).Count) { $pimRules[$gid] = Get-GapsioPimGroupRules -GroupId $gid } }
     #endregion
 
+    #region Sign-in reality (Conditional Access versus successful sign-ins)
+    $privileged = @{}
+    foreach ($b in $bypass) {
+        if ($b.level -ne 'High' -or -not $b.principalId) { continue }
+        $k = ([string]$b.principalId).ToLowerInvariant()
+        if (-not $privileged.ContainsKey($k)) { $privileged[$k] = [System.Collections.Generic.List[string]]::new() }
+        if (-not $privileged[$k].Contains([string]$b.role)) { $privileged[$k].Add([string]$b.role) }
+    }
+    $signInRows = Get-GapsioSignInReality -Days $signInDays -Privileged $privileged
+    $signIns = @($signInRows | Where-Object { $_ } | Sort-Object @{ Expression = { -not $_.privileged } }, kind, @{ Expression = 'signIns'; Descending = $true })
+    #endregion
+
     #region Permission coverage: held versus used per person and permission
     $byUpn = @{}
     foreach ($u in $permUsage) { if (-not $byUpn.ContainsKey($u.upn)) { $byUpn[$u.upn] = [System.Collections.Generic.List[string]]::new() }; $byUpn[$u.upn].Add($u.permission) }
@@ -994,7 +1136,7 @@ function Invoke-GapsioAccessCollection {
     $permSources = @($srcNames.Keys | Where-Object { [string](Get-GapsioProp $permResult.sources $_) -eq 'ok' } | ForEach-Object { $srcNames[$_] })
     #endregion
 
-    $findings = @(Get-GapsioAccessFindings -Entitlements $ents -Bypass @($bypass) -UnusedDays $unusedDays) + @(Get-GapsioPermissionUsageFindings -Coverage $coverage -Entitlements $ents -Days $signInDays) + @(Get-GapsioPlatformAccessFindings -ApiApps $apiApps -Reviews $reviews -GroupGrants $groupGrants -PimRules $pimRules) + @(Get-GapsioDefenderAuditFindings -Audit $audit)
+    $findings = @(Get-GapsioAccessFindings -Entitlements $ents -Bypass @($bypass) -UnusedDays $unusedDays) + @(Get-GapsioPermissionUsageFindings -Coverage $coverage -Entitlements $ents -Days $signInDays) + @(Get-GapsioPlatformAccessFindings -ApiApps $apiApps -Reviews $reviews -GroupGrants $groupGrants -PimRules $pimRules) + @(Get-GapsioDefenderAuditFindings -Audit $audit) + @(Get-GapsioSignInFindings -Rows $signIns -Days $signInDays)
     $principals = @($ents | Select-Object -ExpandProperty principalId -Unique)
     $activeEnts = @($ents | Where-Object { $_.state -eq 'Active' })
     $snapshot = [ordered]@{
@@ -1039,6 +1181,8 @@ function Invoke-GapsioAccessCollection {
         permissionSources  = @($permSources)
         permissionSourceState = $permResult.sources
         permissionCoverage = $coverage
+        signInSummary      = (Get-GapsioSignInSummary -Rows $signInRows -Days $signInDays)
+        signIns            = $signIns
         findings           = $findings
         warnings           = @(Get-GapsioWarnings)
     }

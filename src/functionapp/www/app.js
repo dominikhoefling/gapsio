@@ -407,6 +407,16 @@
     'r.usageNote': ['Usage = last interactive sign-in to the Defender portal (security.microsoft.com) or last recorded action (response, alert triage, audit log), observed since {0}; “never used” after {1} days without a sign-in.', 'Nutzung = letzte interaktive Anmeldung am Defender-Portal (security.microsoft.com) oder letzte erfasste Aktion (Response, Alert-Bearbeitung, Audit-Log), beobachtet seit {0}; „nie genutzt“ nach {1} Tagen ohne Anmeldung.'],
     'r.bypass': ['Full access outside unified RBAC', 'Vollzugriff außerhalb von Unified RBAC'],
     'r.bypass.lede': ['These Entra roles keep access to the whole Defender portal regardless of unified RBAC – they do not appear in the role table above.', 'Diese Entra-Rollen behalten Zugriff auf das gesamte Defender-Portal unabhängig von Unified RBAC – in der Rollentabelle oben erscheinen sie nicht.'],
+    'si.title': ['Sign-in reality', 'Anmelde-Realität'],
+    'si.lede': ['Successful Entra sign-ins of the last {0} days that Conditional Access should have stopped: legacy authentication, risky sign-ins, interactive sign-ins without any policy and sign-ins without MFA from devices that are not compliant. Privileged accounts come first.', 'Erfolgreiche Entra-Anmeldungen der letzten {0} Tage, die Conditional Access hätte stoppen sollen: Legacy-Authentifizierung, riskante Anmeldungen, interaktive Anmeldungen ohne jede Richtlinie und Anmeldungen ohne MFA von nicht konformen Geräten. Privilegierte Konten stehen oben.'],
+    'si.summary': ['Legacy authentication: {0} account(s) · risky: {1} · no Conditional Access: {2} · no MFA, unmanaged device: {3} · privileged accounts affected: {4}', 'Legacy-Authentifizierung: {0} Konto/Konten · riskant: {1} · ohne Conditional Access: {2} · ohne MFA, nicht verwaltetes Gerät: {3} · betroffene privilegierte Konten: {4}'],
+    'si.off': ['Needs the feature Advanced Hunting (ThreatHunting.Read.All).', 'Benötigt das Feature Advanced Hunting (ThreatHunting.Read.All).'],
+    'si.unavailable': ['The table EntraIdSignInEvents could not be read – it needs Entra ID P2 (see notices below).', 'Die Tabelle EntraIdSignInEvents war nicht lesbar – sie setzt Entra ID P2 voraus (siehe Hinweise unten).'],
+    'si.rerun': ['Available after the next access run.', 'Verfügbar nach dem nächsten Lauf des Zugriffsmoduls.'],
+    'si.truncated': ['Only the 5,000 accounts with the most sign-ins are shown.', 'Es werden nur die 5.000 Konten mit den meisten Anmeldungen gezeigt.'],
+    'si.none': ['No successful sign-in that bypassed Conditional Access – good.', 'Keine erfolgreiche Anmeldung an Conditional Access vorbei – gut.'],
+    'si.kind': ['Pattern', 'Muster'], 'si.signIns': ['Sign-ins', 'Anmeldungen'], 'si.apps': ['Apps / clients', 'Apps / Clients'], 'si.countries': ['Countries', 'Länder'], 'si.onlyPriv': ['Only privileged accounts', 'Nur privilegierte Konten'], 'si.privileged': ['privileged', 'privilegiert'], 'si.last': ['Last sign-in', 'Letzte Anmeldung'],
+    'sik.legacy': ['Legacy authentication', 'Legacy-Authentifizierung'], 'sik.risky': ['Risky sign-in', 'Riskante Anmeldung'], 'sik.noca': ['No Conditional Access', 'Ohne Conditional Access'], 'sik.singlefactor': ['No MFA, unmanaged device', 'Ohne MFA, nicht verwaltetes Gerät'],
     'r.level': ['Impact', 'Auswirkung'], 'lvl.High': ['Full access', 'Vollzugriff'], 'lvl.Low': ['Read all', 'Alles lesen'],
     'r.none': ['No unified RBAC assignments found. Is unified RBAC activated in the Defender portal (Permissions → Roles)?', 'Keine Unified-RBAC-Zuweisungen gefunden. Ist Unified RBAC im Defender-Portal aktiviert (Berechtigungen → Rollen)?'],
     'au.Used': ['used', 'genutzt'], 'au.Unused': ['never used', 'nie genutzt'], 'au.Unknown': ['no data yet', 'noch keine Daten'],
@@ -664,7 +674,7 @@
     'coll.findings': ['Finding', 'Befund'], 'coll.entitlements': ['Permission', 'Recht'], 'coll.audiences': ['Open package', 'Offenes Paket'], 'coll.bypass': ['Entra bypass role', 'Entra-Bypass-Rolle'], 'coll.agents': ['Agent', 'Agent'],
     'coll.blueprints': ['Blueprint', 'Blueprint'], 'coll.policies': ['CA policy', 'CA-Richtlinie'], 'coll.coverage': ['Coverage', 'Abdeckung'],
     // categories, coverage, usage
-    'cat.Coverage': ['Coverage', 'Abdeckung'], 'cat.Hygiene': ['Hygiene', 'Hygiene'], 'cat.Dependency': ['Dependency', 'Abhängigkeit'], 'cat.Updates': ['Updates', 'Updates'], 'cat.Inventory': ['Inventory', 'Inventar'], 'cat.Fleet': ['Fleet', 'Flotte'], 'cat.LeastPrivilege': ['Least privilege', 'Least Privilege'], 'cat.Response': ['Response', 'Response'], 'cat.Platform': ['macOS / Linux', 'macOS / Linux'],
+    'cat.Coverage': ['Coverage', 'Abdeckung'], 'cat.Hygiene': ['Hygiene', 'Hygiene'], 'cat.Dependency': ['Dependency', 'Abhängigkeit'], 'cat.Updates': ['Updates', 'Updates'], 'cat.Inventory': ['Inventory', 'Inventar'], 'cat.Fleet': ['Fleet', 'Flotte'], 'cat.LeastPrivilege': ['Least privilege', 'Least Privilege'], 'cat.SignIn': ['Sign-in', 'Anmeldung'], 'cat.Response': ['Response', 'Response'], 'cat.Platform': ['macOS / Linux', 'macOS / Linux'],
     'cov.NotOnboarded': ['Not onboarded (Intune device)', 'Nicht onboarded (Intune-Gerät)'], 'cov.CanBeOnboarded': ['Discovered, can be onboarded', 'Erkannt, kann onboarded werden'],
     'cov.SensorInactive': ['Sensor inactive', 'Sensor inaktiv'], 'cov.Misconfigured': ['Sensor misconfigured', 'Sensor falsch konfiguriert'],
     'cov.ImpairedCommunications': ['Impaired communications', 'Eingeschränkte Kommunikation'], 'cov.NoSensorData': ['No sensor data', 'Keine Sensordaten'], 'cov.SensorIssue': ['Sensor problem', 'Sensorproblem'],
@@ -848,7 +858,13 @@
   const reasons = (risk) => list(arr(risk && risk.reasons).map(tx));
 
   function csvExport(name, columns, rows) {
-    const esc = (v) => { const s = v === null || v === undefined ? '' : String(v); return /[";\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
+    // Cells from tenant data (device, app or user names) must not run as formulas in Excel (CSV injection, OWASP):
+    // text that starts with = + - @ tab or CR gets a leading apostrophe; plain numbers such as -3 stay numbers.
+    const esc = (v) => {
+      let s = v === null || v === undefined ? '' : String(v);
+      if (/^[=+\-@\t\r]/.test(s) && !/^[+-]?\d+([.,]\d+)?%?$/.test(s)) s = `'${s}`;
+      return /[";\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+    };
     const lines = [columns.map(c => esc(c.title)).join(';')].concat(rows.map(r => columns.map(c => esc(c.csv ? c.csv(r) : c.text ? c.text(r) : '')).join(';')));
     const blob = new Blob(['﻿' + lines.join('\n')], { type: 'text/csv;charset=utf-8' });
     const a = h('a', { href: URL.createObjectURL(blob), download: `${name}-${new Date().toISOString().slice(0, 10)}.csv` });
@@ -3395,6 +3411,33 @@
             { title: t('r.level'), cell: r => h('span', { class: r.level === 'High' ? 'tag warn' : 'tag' }, code('lvl', r.level)), text: r => code('lvl', r.level) },
             { title: t('r.path'), text: r => assignText(r.via) },
             { title: t('r.lastUsed'), text: r => r.lastUsed ? fmtDay(r.lastUsed) : code('au', 'Unknown') }]
+        }));
+      }
+      // Sign-in reality: Conditional Access versus successful sign-ins (backend: Get-GapsioSignInReality)
+      main.append(h('h2', { id: 'signins' }, t('si.title')));
+      const ss = ac.signInSummary;
+      if (!ss) main.append(h('p', { class: 'muted small' }, t('si.rerun')));
+      else if (ss.state !== 'ok') main.append(h('p', { class: 'muted small' }, t(ss.state === 'off' ? 'si.off' : 'si.unavailable')));
+      else {
+        const si = arr(ac.signIns);
+        const kinds = ['legacy', 'risky', 'noca', 'singlefactor'];
+        main.append(h('p', { class: 'lede' }, t('si.lede', ss.days || 30)),
+          h('p', { class: 'muted small' }, t('si.summary', num(ss.legacyAccounts), num(ss.riskyAccounts), num(ss.noCaAccounts), num(ss.singleFactorAccounts), num(ss.privilegedAccounts)), ss.truncated ? [h('br'), t('si.truncated')] : null));
+        main.append(dataTable({
+          name: 'access-signins', rows: si,
+          sort: (a, b) => Number(!!b.privileged) - Number(!!a.privileged) || kinds.indexOf(a.kind) - kinds.indexOf(b.kind) || (b.signIns || 0) - (a.signIns || 0),
+          search: r => `${r.upn} ${arr(r.apps).join(' ')} ${arr(r.clients).join(' ')} ${arr(r.privilegedRoles).join(' ')}`,
+          filters: [
+            { label: t('si.kind'), options: kinds.filter(k => si.some(r => r.kind === k)), optionLabel: k => code('sik', k), test: (r, v) => r.kind === v },
+            { type: 'check', label: t('si.onlyPriv'), test: r => r.privileged === true }],
+          columns: [
+            { title: t('r.person'), cell: r => h('span', null, r.upn, r.privileged ? [' ', h('span', { class: 'tag warn' }, t('si.privileged'))] : null, arr(r.privilegedRoles).length ? [h('br'), h('span', { class: 'muted small' }, arr(r.privilegedRoles).join(', '))] : null), text: r => r.upn },
+            { title: t('si.kind'), cell: r => h('span', { class: r.kind === 'legacy' || r.kind === 'risky' || r.privileged ? 'tag warn' : 'tag' }, code('sik', r.kind)), text: r => code('sik', r.kind) },
+            { title: t('si.signIns'), text: r => num(r.signIns) },
+            { title: t('si.apps'), cell: r => h('span', { class: 'small' }, arr(r.apps).join(', '), arr(r.clients).length ? [h('br'), h('span', { class: 'muted' }, arr(r.clients).join(', '))] : null), text: r => `${arr(r.apps).join(', ')} ${arr(r.clients).join(', ')}` },
+            { title: t('si.countries'), text: r => arr(r.countries).join(', ') },
+            { title: t('si.last'), text: r => r.lastSeen ? fmtDay(r.lastSeen) : '–' }],
+          empty: t('si.none')
         }));
       }
       const aud = arr(ac.audiences);

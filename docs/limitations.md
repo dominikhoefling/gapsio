@@ -18,6 +18,9 @@ description: Transparent documentation of Microsoft Graph beta endpoints, Linux 
   for policies that encode it as an option or for the "Global exclusions" template.
 - **EDR exclusions**: Linux global exclusions and allow indicators are collected. Automation folder exclusions and alert
   tuning rules are not exposed by Microsoft via API.
+- **Sign-in reality** (access module) reads the Advanced Hunting table `EntraIdSignInEvents`, which requires Entra ID
+  P2; without P2 the section stays empty with a notice. The table replaced `AADSignInEventsBeta`. `AuthenticationRequirement`
+  is the requirement Conditional Access set, not the method that was used.
 - **ASR per device group** refers to Defender device groups (MachineGroup). Intune assignments are shown per rule.
 - **Agents**: Entra Agent ID and Agent 365 require licences. The Agent 365 inventory comes from the Package Management
   API (`copilot/admin/catalog/packages`, `CopilotPackages.Read.All`, Agent 365 licence); the legacy registry
