@@ -36,6 +36,7 @@ $script:GapsioAssistantViews = @(
     @{ view = 'purviewlicensing'; module = 'purviewpreview'; en = 'Purview DLP capabilities and user licensing' }
     @{ view = 'purviewaccess'; module = 'purviewpreview'; en = 'Purview compliance roles and PIM eligibility' }
     @{ view = 'purviewhunting'; module = 'purviewpreview'; en = 'Purview DLP Advanced Hunting probes, behaviors and overrides' }
+    @{ view = 'tenant'; module = 'tenant'; en = 'Tenant baseline: Entra ID checks from CIS Microsoft 365 Foundations and CISA SCuBA (Pass/Fail/Unknown) and Microsoft Secure Score with third-party claimed controls' }
     @{ view = 'digest'; module = 'digest'; en = 'Change digest: message center posts about Defender, Intune, Entra and Purview with deadlines and what Microsoft asks to do' }
     @{ view = 'agents'; module = 'agents'; en = 'AI agents inventory: Entra Agent ID, Agent 365, local agents' }
     @{ view = 'agentca'; module = 'agents'; en = 'Conditional Access coverage for agents' }

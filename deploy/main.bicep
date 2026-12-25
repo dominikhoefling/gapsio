@@ -110,6 +110,9 @@ param scheduleAccess string = '0 47 2 * * *'
 @description('Schedule of the licensing module (NCRONTAB, UTC).')
 param scheduleLicensing string = '0 17 3 * * *'
 
+@description('Schedule of the tenant baseline module (NCRONTAB, UTC).')
+param scheduleTenant string = '0 35 4 * * *'
+
 @description('Optional Gapsio Assistant: a chat helper in the portal that explains findings and navigates. Uses an Azure OpenAI deployment in your own subscription via managed identity (no keys). Off by default.')
 param enableAssistant bool = false
 
@@ -453,6 +456,7 @@ resource functionApp 'Microsoft.Web/sites@2024-04-01' = {
         { name: 'GAPSIO_SCHEDULE_ENDPOINT', value: scheduleEndpoint }
         { name: 'GAPSIO_SCHEDULE_ACCESS', value: scheduleAccess }
         { name: 'GAPSIO_SCHEDULE_LICENSING', value: scheduleLicensing }
+        { name: 'GAPSIO_SCHEDULE_TENANT', value: scheduleTenant }
         { name: 'GAPSIO_CHANGE_RETENTION_DAYS', value: string(changeDays) }
         { name: 'GAPSIO_SNAPSHOT_RETENTION_DAYS', value: string(snapshotDays) }
         { name: 'GAPSIO_DEVICE_INVENTORY', value: deviceInventory ? 'true' : 'false' }

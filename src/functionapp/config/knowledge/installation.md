@@ -67,6 +67,7 @@ Re-runs and updates find an existing installation by the tag `gapsio-component` 
 | `officepreview` | `Office` (alias `OfficePreview`) |
 | `purviewpreview` | `Purview` (alias `PurviewPreview`, private preview) |
 | `digest` | `Digest` |
+| `tenant` | `Tenant` |
 
 Example: enable the Office (Defender for Office 365) module in addition to the defaults:
 

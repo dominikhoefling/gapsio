@@ -1978,6 +1978,153 @@ $r = Call 'digest' -Principal $userP; Assert ([int]$r.StatusCode -eq 403) 'api/d
 $env:GAPSIO_MODULES = $savedMods
 $r = Call 'digest' -Principal $adminP; Assert ([int]$r.StatusCode -eq 404) 'api/digest is 404 when the module is not enabled'
 
+Write-Host '== Tenant baseline (Entra ID, Secure Score)' -ForegroundColor Cyan
+# Fictitious tenant fabrikam.de: one set of policies that meets every check, one that fails them, a 403 on CA
+& $mod {
+    param($A)
+    $roles = @($script:GapsioTenantPrivilegedRoles.Keys)
+    $ga = $script:GapsioTenantGlobalAdmin
+    $ok = { param($d) [pscustomobject]@{ ok = $true; data = $d; error = $null } }
+    $denied = [pscustomobject]@{ ok = $false; data = $null; error = 'HTTP 403 Forbidden (Authorization_RequestDenied)' }
+    $ca = { param($name, $state, $cond, $grant)
+        [pscustomobject]@{ id = "ca-$($name -replace '\W', '')"; displayName = $name; state = $state
+            conditions = [pscustomobject]@{ users = $(if ($cond.users) { $cond.users } else { [pscustomobject]@{ includeUsers = @('All'); excludeUsers = @('b1a7c0de-0000-4000-8000-000000000001'); excludeGroups = @(); includeRoles = @(); excludeRoles = @() } })
+                applications = [pscustomobject]@{ includeApplications = @('All') }; clientAppTypes = $(if ($cond.clientAppTypes) { $cond.clientAppTypes } else { @('all') })
+                userRiskLevels = @($cond.userRisk | Where-Object { $_ }); signInRiskLevels = @($cond.signInRisk | Where-Object { $_ }); platforms = $null; locations = $null
+                authenticationFlows = $(if ($cond.transfer) { [pscustomobject]@{ transferMethods = $cond.transfer } } else { $null }) }
+            grantControls = $grant }
+    }
+    $block = [pscustomobject]@{ operator = 'OR'; builtInControls = @('block'); authenticationStrength = $null }
+    $mfa = [pscustomobject]@{ operator = 'OR'; builtInControls = @('mfa'); authenticationStrength = $null }
+    $phish = [pscustomobject]@{ operator = 'OR'; builtInControls = @(); authenticationStrength = [pscustomobject]@{ id = '00000000-0000-0000-0000-000000000004'; displayName = 'Phishing-resistant MFA'; allowedCombinations = @('windowsHelloForBusiness', 'fido2', 'x509CertificateMultiFactor') } }
+    $passPolicies = @(
+        (& $ca 'Block legacy authentication' 'enabled' @{ clientAppTypes = @('exchangeActiveSync', 'other') } $block),
+        (& $ca 'Require MFA for all users' 'enabled' @{} $mfa),
+        (& $ca 'Phishing-resistant MFA for admins' 'enabled' @{ users = [pscustomobject]@{ includeUsers = @(); includeRoles = $roles; excludeRoles = @() } } $phish),
+        (& $ca 'High user risk: password change' 'enabled' @{ userRisk = 'high' } ([pscustomobject]@{ operator = 'AND'; builtInControls = @('mfa', 'passwordChange') })),
+        (& $ca 'Sign-in risk: MFA' 'enabled' @{ signInRisk = 'high', 'medium' } $mfa),
+        (& $ca 'Block device code flow' 'enabled' @{ transfer = 'deviceCodeFlow,authenticationTransfer' } $block))
+    $authz = [pscustomobject]@{ id = 'authorizationPolicy'; allowInvitesFrom = 'adminsAndGuestInviters'; guestUserRoleId = '2af84b1e-32c8-42b7-82bc-daa82404023b'
+        defaultUserRolePermissions = [pscustomobject]@{ allowedToCreateApps = $false; allowedToCreateSecurityGroups = $false; allowedToCreateTenants = $false; permissionGrantPoliciesAssigned = @('ManagePermissionGrantsForOwnedResource.microsoft-dynamically-managed-permissions-for-team') } }
+    $feat = { param($s, $tgt = 'all_users') [pscustomobject]@{ state = $s; includeTarget = [pscustomobject]@{ targetType = 'group'; id = $tgt } } }
+    $amPol = { param($sms, $authFeat, $report)
+        [pscustomobject]@{ id = 'authenticationMethodsPolicy'; policyMigrationState = 'migrationComplete'; reportSuspiciousActivitySettings = [pscustomobject]@{ state = $report; includeTarget = [pscustomobject]@{ targetType = 'group'; id = 'all_users' }; voiceReportingCode = 0 }
+            authenticationMethodConfigurations = @(
+                [pscustomobject]@{ '@odata.type' = '#microsoft.graph.microsoftAuthenticatorAuthenticationMethodConfiguration'; id = 'MicrosoftAuthenticator'; state = 'enabled'; featureSettings = [pscustomobject]@{ displayAppInformationRequiredState = (& $feat $authFeat); displayLocationInformationRequiredState = (& $feat 'enabled') } },
+                [pscustomobject]@{ id = 'Sms'; state = $sms }, [pscustomobject]@{ id = 'Voice'; state = 'disabled' }, [pscustomobject]@{ id = 'Fido2'; state = 'enabled' }) }
+    }
+    $gaRow = { param($id, $type = '#microsoft.graph.user') [pscustomobject]@{ id = "ra-$id"; principalId = $id; roleDefinitionId = $ga; directoryScopeId = '/'; principal = [pscustomobject]@{ '@odata.type' = $type; id = $id; displayName = "Admin $id" } } }
+    $srcPass = [pscustomobject]@{
+        ca = (& $ok $passPolicies); securityDefaults = (& $ok ([pscustomobject]@{ isEnabled = $false })); authorization = (& $ok $authz)
+        adminConsent = (& $ok ([pscustomobject]@{ isEnabled = $true; reviewers = @([pscustomobject]@{ query = '/groups/9a1c0de5-0000-4000-8000-000000000002/transitiveMembers' }) }))
+        authMethods = (& $ok (& $amPol 'disabled' 'enabled' 'enabled'))
+        globalAdmins = (& $ok @((& $gaRow 'a0000000-0000-4000-8000-000000000001'), (& $gaRow 'a0000000-0000-4000-8000-000000000002')))
+        globalAdminsEligible = (& $ok @([pscustomobject]@{ principalId = 'a0000000-0000-4000-8000-000000000003'; roleDefinitionId = $ga }))
+    }
+    $chk = @(Get-GapsioTenantChecks -Sources $srcPass)
+    $by = @{}; foreach ($c in $chk) { $by[$c.checkId] = $c }
+    & $A ($chk.Count -eq $script:GapsioTenantCatalog.Count -and $chk.Count -ge 19 -and @($chk | Where-Object { $_.result -ne 'Pass' }).Count -eq 0) "Tenant: a tenant that meets every control passes every check ($(@($chk | Where-Object { $_.result -ne 'Pass' } | ForEach-Object { "$($_.checkId)=$($_.result): $($_.evidence.en)" }) -join ' | '))"
+    & $A ($by['tenant.legacy-auth-blocked'].evidence.en -match "'Block legacy authentication' \(excludes 1 user\(s\)\)" -and $by['tenant.legacy-auth-blocked'].references.cis -eq '5.2.2.3' -and $by['tenant.legacy-auth-blocked'].references.scuba -eq 'MS.AAD.1.1v1' -and $by['tenant.legacy-auth-blocked'].learnUrl -match '^https://learn\.microsoft\.com/') 'Tenant: evidence names the enforcing policy and counts its exclusions; CIS and SCuBA references and a Learn link'
+    & $A ($by['tenant.global-admin-count'].evidence.en -match '^3 Global Administrator.*2 active.*1 PIM-eligible' -and $by['tenant.device-code-blocked'].result -eq 'Pass' -and $by['tenant.signin-risk-policy'].evidence.en -notmatch 'Medium sign-in risk') "Tenant: Global Administrators count active and PIM-eligible principals; comma-separated transfer methods are split ($($by['tenant.global-admin-count'].evidence.en))"
+    & $A (@($chk | Where-Object { -not $_.title.de -or -not $_.rationale.de -or -not $_.fix.de -or -not $_.evidence.de -or $_.key -notmatch '^[0-9a-f]{24}$' }).Count -eq 0 -and @($chk.key | Sort-Object -Unique).Count -eq $chk.Count) 'Tenant: every check has German texts and a unique stable key'
+    & $A (@(Get-GapsioTenantFindings -Checks $chk -SecureScore $null).Count -eq 0) 'Tenant: no findings when every check passes'
+
+    # Failing tenant: report-only/disabled policies, open user settings, five Global Administrators, SMS on
+    $failPolicies = @(
+        (& $ca 'Block legacy authentication' 'enabledForReportingButNotEnforced' @{ clientAppTypes = @('exchangeActiveSync', 'other') } $block),
+        (& $ca 'Require MFA for all users' 'disabled' @{} $mfa),
+        (& $ca 'MFA or compliant device' 'enabled' @{} ([pscustomobject]@{ operator = 'OR'; builtInControls = @('mfa', 'compliantDevice') })),
+        (& $ca 'Block EAS only' 'enabled' @{ clientAppTypes = @('exchangeActiveSync') } $block))
+    $authzBad = [pscustomobject]@{ allowInvitesFrom = 'everyone'; guestUserRoleId = 'a0b1b346-4d3e-4e8b-98f8-753987be4970'
+        defaultUserRolePermissions = [pscustomobject]@{ allowedToCreateApps = $true; allowedToCreateSecurityGroups = $true; allowedToCreateTenants = $true; permissionGrantPoliciesAssigned = @('ManagePermissionGrantsForSelf.microsoft-user-default-legacy') } }
+    $srcFail = [pscustomobject]@{
+        ca = (& $ok $failPolicies); securityDefaults = (& $ok ([pscustomobject]@{ isEnabled = $false })); authorization = (& $ok ([pscustomobject]@{ value = @($authzBad) }))
+        adminConsent = (& $ok ([pscustomobject]@{ isEnabled = $false; reviewers = @() })); authMethods = (& $ok (& $amPol 'enabled' 'default' 'default'))
+        globalAdmins = (& $ok @(1..5 | ForEach-Object { & $gaRow "a0000000-0000-4000-8000-00000000001$_" })); globalAdminsEligible = $denied
+    }
+    $chkF = @(Get-GapsioTenantChecks -Sources $srcFail)
+    $byF = @{}; foreach ($c in $chkF) { $byF[$c.checkId] = $c }
+    $notFail = @($chkF | Where-Object { $_.result -ne 'Fail' -and $_.checkId -ne 'tenant.security-defaults' } | ForEach-Object { "$($_.checkId)=$($_.result)" })
+    & $A ($notFail.Count -eq 0 -and $byF['tenant.security-defaults'].result -eq 'Pass') "Tenant: a weak tenant fails every check except security defaults vs CA ($($notFail -join ', '))"
+    & $A ($byF['tenant.legacy-auth-blocked'].evidence.en -match 'Only Exchange ActiveSync is blocked' -and $byF['tenant.mfa-all-users'].evidence.en -match "Report-only or disabled policies do not count: 'Require MFA for all users' \(disabled\)" -and $byF['tenant.user-risk-policy'].evidence.en -match 'Entra ID P2') "Tenant: report-only and disabled policies are named but not counted; MFA as one alternative of OR does not count ($($byF['tenant.mfa-all-users'].evidence.en))"
+    & $A ($byF['tenant.global-admin-count'].evidence.en -match '^5 Global Administrator' -and $byF['tenant.global-admin-count'].evidence.en -match 'PIM-eligible assignments could not be read' -and $byF['tenant.user-consent-restricted'].evidence.en -match 'microsoft-user-default-legacy' -and $byF['tenant.weak-methods-disabled'].evidence.en -eq 'Enabled: Sms.') "Tenant: five Global Administrators fail and the evidence says PIM was not readable; user consent and SMS are named ($($byF['tenant.global-admin-count'].evidence.en))"
+    $ff = @(Get-GapsioTenantFindings -Checks $chkF -SecureScore $null)
+    & $A ($ff.Count -eq @($chkF | Where-Object result -eq 'Fail').Count -and @($ff | Where-Object { $_.category -ne 'Baseline' }).Count -eq 0 -and @($ff | Where-Object { $_.checkId -eq 'tenant.legacy-auth-blocked' -and $_.severity -eq 'High' }).Count -eq 1 -and @($ff | Where-Object { $_.checkId -eq 'tenant.guest-invites-restricted' -and $_.severity -eq 'Low' }).Count -eq 1 -and $ff[0].severity -eq 'High') 'Tenant: one Baseline finding per failed check, High for legacy auth, Low for guest invites, most severe first'
+    $ff2 = @(Get-GapsioTenantFindings -Checks @(Get-GapsioTenantChecks -Sources ([pscustomobject]@{ ca = $srcFail.ca; securityDefaults = $srcFail.securityDefaults; authorization = $srcFail.authorization; adminConsent = $srcFail.adminConsent; authMethods = (& $ok (& $amPol 'enabled' 'enabled' 'default')); globalAdmins = $srcFail.globalAdmins; globalAdminsEligible = $denied })) -SecureScore $null)
+    $k1 = @($ff | Where-Object checkId -eq 'tenant.legacy-auth-blocked')[0].key; $k2 = @($ff2 | Where-Object checkId -eq 'tenant.legacy-auth-blocked')[0].key
+    & $A ($k1 -and $k1 -eq $k2 -and $k1 -match '^[0-9a-f]{24}$') 'Tenant: the finding key is stable across runs (acceptances survive)'
+
+    # 403 on Conditional Access: Unknown with the reason, never Pass; security defaults on still pass MFA
+    $src403 = [pscustomobject]@{ ca = $denied; securityDefaults = $srcPass.securityDefaults; authorization = $denied; adminConsent = $srcPass.adminConsent; authMethods = $denied; globalAdmins = $denied; globalAdminsEligible = $denied }
+    $chkU = @(Get-GapsioTenantChecks -Sources $src403)
+    $byU = @{}; foreach ($c in $chkU) { $byU[$c.checkId] = $c }
+    & $A (@($chkU | Where-Object { $_.result -eq 'Pass' -and $_.checkId -ne 'tenant.admin-consent-workflow' }).Count -eq 0 -and $byU['tenant.legacy-auth-blocked'].result -eq 'Unknown' -and $byU['tenant.legacy-auth-blocked'].evidence.en -match '^Could not read the Conditional Access policies \(Policy\.Read\.All\): HTTP 403' -and $byU['tenant.global-admin-count'].result -eq 'Unknown' -and $byU['tenant.weak-methods-disabled'].result -eq 'Unknown' -and @(Get-GapsioTenantFindings -Checks $chkU -SecureScore $null).Count -eq 0) "Tenant: unreadable sources give Unknown with the reason, never Pass, and no finding ($(@($chkU | Group-Object result | ForEach-Object { "$($_.Name) $($_.Count)" }) -join ', '))"
+    $chkSd = @(Get-GapsioTenantChecks -Sources ([pscustomobject]@{ ca = $denied; securityDefaults = (& $ok ([pscustomobject]@{ isEnabled = $true })); authorization = $denied; adminConsent = $denied; authMethods = $denied; globalAdmins = $denied; globalAdminsEligible = $denied }))
+    & $A (@($chkSd | Where-Object { $_.checkId -in 'tenant.mfa-all-users', 'tenant.mfa-admins', 'tenant.security-defaults' -and $_.result -eq 'Pass' }).Count -eq 3 -and @($chkSd | Where-Object checkId -eq 'tenant.phishing-resistant-admins')[0].result -eq 'Unknown') 'Tenant: security defaults on satisfy MFA for users and admins, not phishing-resistant MFA'
+} ${function:Assert}
+
+# End to end: Graph replaced in the module scope, Secure Score with a control claimed through a third party
+$savedMods = $env:GAPSIO_MODULES; $env:GAPSIO_MODULES = "$savedMods,tenant"
+$tnRes = & $mod {
+    $origGraph = ${function:Invoke-GapsioGraph}
+    try {
+        $script:TenantGraphCalls = [System.Collections.Generic.List[string]]::new()
+        function script:Invoke-GapsioGraph {
+            param([string]$Path, [switch]$Beta, [switch]$All, [hashtable]$Headers)
+            $script:TenantGraphCalls.Add($Path)
+            $day = { param($n) [DateTime]::UtcNow.Date.AddDays(-$n).ToString('yyyy-MM-ddT00:00:00Z') }
+            switch -Regex ($Path) {
+                '^identity/conditionalAccess/policies' { throw (New-GapsioHttpException -Status 403 -Message 'HTTP 403 for GET https://graph.microsoft.com/v1.0/identity/conditionalAccess/policies :: {"error":{"code":"AccessDenied","message":"You cannot perform the requested operation, required scopes are missing in the token."}}') }
+                '^policies/identitySecurityDefaultsEnforcementPolicy' { return [pscustomobject]@{ id = '00000000-0000-0000-0000-000000000005'; isEnabled = $false } }
+                '^policies/authorizationPolicy' { return [pscustomobject]@{ allowInvitesFrom = 'adminsAndGuestInviters'; guestUserRoleId = '10dae51f-b6af-4016-8d66-8c2a99b929b3'; defaultUserRolePermissions = [pscustomobject]@{ allowedToCreateApps = $false; allowedToCreateSecurityGroups = $true; allowedToCreateTenants = $false; permissionGrantPoliciesAssigned = @() } } }
+                '^policies/adminConsentRequestPolicy' { return [pscustomobject]@{ isEnabled = $true; reviewers = @() } }
+                '^policies/authenticationMethodsPolicy' { return [pscustomobject]@{ policyMigrationState = 'migrationInProgress'; reportSuspiciousActivitySettings = [pscustomobject]@{ state = 'enabled'; includeTarget = [pscustomobject]@{ id = 'all_users' } }; authenticationMethodConfigurations = @([pscustomobject]@{ id = 'MicrosoftAuthenticator'; state = 'disabled' }, [pscustomobject]@{ id = 'Sms'; state = 'disabled' }, [pscustomobject]@{ id = 'Voice'; state = 'disabled' }) } }
+                "^roleManagement/directory/roleAssignments\?\`$filter=roleDefinitionId eq '62e90394-69f5-4237-9190-012177145e10'&\`$expand=principal" { return @([pscustomobject]@{ principalId = 'a0000000-0000-4000-8000-000000000021'; principal = [pscustomobject]@{ '@odata.type' = '#microsoft.graph.user'; userPrincipalName = 'admin1@fabrikam.de' } }, [pscustomobject]@{ principalId = 'a0000000-0000-4000-8000-000000000022'; principal = [pscustomobject]@{ '@odata.type' = '#microsoft.graph.group'; displayName = 'GA break-glass' } }) }
+                '^roleManagement/directory/roleEligibilityScheduleInstances' { throw (New-GapsioHttpException -Status 403 -Message 'HTTP 403 for GET roleEligibilityScheduleInstances :: {"error":{"code":"AadPremiumLicenseRequired"}}') }
+                '^security/secureScores\?\$top=30$' {
+                    $cs = @([pscustomobject]@{ controlName = 'MFARegistrationV2'; controlCategory = 'Identity'; score = 0 }, [pscustomobject]@{ controlName = 'BlockLegacyAuthentication'; controlCategory = 'Identity'; score = 0 }, [pscustomobject]@{ controlName = 'mdo_safelinksforOfficeApps'; controlCategory = 'Apps'; score = 8 }, [pscustomobject]@{ controlName = 'SelfServicePasswordReset'; controlCategory = 'Identity'; score = 0 }, [pscustomobject]@{ controlName = 'OldControl'; controlCategory = 'Data'; score = 0 })
+                    $rows = @(0..9 | ForEach-Object { [pscustomobject]@{ id = "fab_$_"; azureTenantId = '00000000-0000-0000-0000-000000000001'; createdDateTime = (& $day $_); currentScore = 60 - $_; maxScore = 120; activeUserCount = 42; controlScores = $cs; averageComparativeScores = @([pscustomobject]@{ basis = 'AllTenants'; averageScore = 48.5 }, [pscustomobject]@{ basis = 'TotalSeats'; averageScore = 51.25; seatSizeRangeLowerValue = '1'; seatSizeRangeUpperValue = '100' }) } })
+                    return [pscustomobject]@{ value = $rows }
+                }
+                '^security/secureScoreControlProfiles' {
+                    return @(
+                        [pscustomobject]@{ id = 'MFARegistrationV2'; title = 'Ensure all users can complete multifactor authentication'; maxScore = 9; service = 'AzureAD'; implementationCost = 'Moderate'; userImpact = 'Moderate'; actionUrl = 'https://entra.microsoft.com/'; deprecated = $false; controlStateUpdates = @() },
+                        [pscustomobject]@{ id = 'BlockLegacyAuthentication'; title = 'Enable policy to block legacy authentication'; maxScore = 8; service = 'AzureAD'; implementationCost = 'Moderate'; userImpact = 'Moderate'; actionUrl = 'https://entra.microsoft.com/'; deprecated = $false; controlStateUpdates = @([pscustomobject]@{ assignedTo = ''; comment = 'Old note'; state = 'Default'; updatedBy = 'it@fabrikam.de'; updatedDateTime = (& $day 40) }, [pscustomobject]@{ assignedTo = ''; comment = 'Covered by our proxy'; state = 'ThirdParty'; updatedBy = 'it@fabrikam.de'; updatedDateTime = (& $day 3) }) },
+                        [pscustomobject]@{ id = 'mdo_safelinksforOfficeApps'; title = 'Ensure Safe Links for Office Apps is enabled'; maxScore = 8; service = 'MDO'; implementationCost = 'Low'; userImpact = 'Low'; actionUrl = 'https://security.microsoft.com/'; deprecated = $false; controlStateUpdates = @([pscustomobject]@{ state = 'thirdParty'; updatedBy = 'mssp@fabrikam.de'; updatedDateTime = (& $day 5) }) },
+                        [pscustomobject]@{ id = 'SelfServicePasswordReset'; title = 'Enable self-service password reset'; maxScore = 1; service = 'AzureAD'; implementationCost = 'Low'; userImpact = 'Moderate'; actionUrl = ''; deprecated = $false; controlStateUpdates = @([pscustomobject]@{ state = 'Ignored'; comment = 'Not wanted'; updatedBy = 'ciso@fabrikam.de'; updatedDateTime = (& $day 9) }) },
+                        [pscustomobject]@{ id = 'OldControl'; title = 'Retired control'; maxScore = 5; service = 'MIP'; deprecated = $true; controlStateUpdates = @() })
+                }
+                default { throw "Tenant test: unexpected Graph call $Path" }
+            }
+        }
+        $r = Invoke-GapsioTenantCollection 6>$null 3>$null
+        [pscustomobject]@{ run = $r; calls = @($script:TenantGraphCalls); warnings = @(Get-GapsioWarnings) }
+    }
+    finally { Set-Item function:script:Invoke-GapsioGraph $origGraph }
+}
+$tn = $blobs['state/tenant-latest.json'] | ConvertFrom-Json -Depth 32
+$tnBy = @{}; foreach ($c in @($tn.checks)) { $tnBy[$c.checkId] = $c }
+Assert ($tn.module -eq 'tenant' -and @($tn.checks).Count -ge 19 -and $tn.summary.checks -eq @($tn.checks).Count -and -not $tn.summary.sources.ca -and $tn.summary.sources.authorization -and @(($blobs['state/runs.json'] | ConvertFrom-Json) | Where-Object { $_.module -eq 'tenant' }).Count -eq 1) "Tenant: the snapshot is written with summary and sources, the run is in the run index ($($tn.summary.pass)/$($tn.summary.fail)/$($tn.summary.unknown))"
+Assert ($tnBy['tenant.legacy-auth-blocked'].result -eq 'Unknown' -and $tnBy['tenant.mfa-all-users'].result -eq 'Unknown' -and $tnBy['tenant.legacy-auth-blocked'].evidence.en -match 'HTTP 403' -and @($tnRes.warnings | Where-Object { $_ -match '^Tenant baseline: Conditional Access policies \(Policy\.Read\.All\)' }).Count -eq 1 -and @($tnRes.warnings | Where-Object { $_ -match 'PIM' }).Count -eq 0) "Tenant: a 403 on Conditional Access makes its checks Unknown with one run notice; missing PIM gives no notice ($(@($tnRes.warnings) -join ' | '))"
+Assert ($tnBy['tenant.global-admin-count'].result -eq 'Pass' -and $tnBy['tenant.global-admin-count'].evidence.en -match '1 of them are groups' -and $tnBy['tenant.users-cannot-create-security-groups'].result -eq 'Fail' -and $tnBy['tenant.authenticator-context'].result -eq 'Pass' -and $tnBy['tenant.weak-methods-disabled'].evidence.en -match 'policyMigrationState = migrationInProgress' -and $tnBy['tenant.guest-access-restricted'].evidence.en -match 'Guest User') 'Tenant: roles and authentication methods are evaluated from Graph; groups as Global Administrator and an unfinished policy migration are noted'
+Assert (@($tnRes.calls | Where-Object { $_ -match '^(beta/|https://)' }).Count -eq 0 -and @($tnRes.calls | Where-Object { $_ -eq 'security/secureScores?$top=30' }).Count -eq 1) 'Tenant: only v1.0 Graph paths, Secure Score read once with its 30-day history'
+$ss = $tn.secureScore
+Assert ($ss.status -eq 'ok' -and $ss.currentScore -eq 60 -and $ss.maxScore -eq 120 -and $ss.percent -eq 50 -and $ss.trendDays -eq 10 -and $ss.trendDelta -eq 9 -and @($ss.history).Count -eq 10 -and $ss.history[-1].score -eq 60 -and @($ss.averages | Where-Object { $_.basis -eq 'AllTenants' -and $_.averageScore -eq 48.5 }).Count -eq 1 -and $tn.summary.secureScorePercent -eq 50) "Secure Score: current, maximum, percent, trend over the history and comparison averages ($($ss.currentScore)/$($ss.maxScore), $($ss.percent) %, delta $($ss.trendDelta))"
+Assert ((@($ss.topControls | ForEach-Object controlName) -join ',') -eq 'MFARegistrationV2' -and $ss.topControls[0].implementationCost -eq 'Moderate' -and $ss.topControls[0].title -match '^Ensure all users') "Secure Score: open controls by points, without third-party, risk-accepted and deprecated ones ($(@($ss.topControls | ForEach-Object controlName) -join ','))"
+$tp = @($tn.findings | Where-Object { $_.checkId -eq 'tenant.securescore-thirdparty' })
+$ig = @($tn.findings | Where-Object { $_.checkId -eq 'tenant.securescore-ignored' })
+Assert (@($ss.thirdParty).Count -eq 2 -and $ss.thirdPartyPoints -eq 8 -and $tp.Count -eq 1 -and $tp[0].severity -eq 'Medium' -and $tp[0].category -eq 'Baseline' -and $tp[0].title.en -match '2 control\(s\) claimed as resolved through a third party \(8 points\)' -and $tp[0].detail.en -match 'Enable policy to block legacy authentication \(0 pts, by it@fabrikam\.de\)' -and $tp[0].title.de -match 'Drittanbieter') "Secure Score: controls whose latest state is third party (any case) give one Medium finding with the claimed points ($($tp[0].title.en))"
+Assert ($ig.Count -eq 1 -and $ig[0].severity -eq 'Low' -and $ss.ignoredPoints -eq 1 -and $ss.ignored[0].stateComment -eq 'Not wanted') 'Secure Score: risk-accepted controls give one Low finding'
+$r = Call 'tenant' -Principal $adminP; Assert ([int]$r.StatusCode -eq 200 -and ($r.Body | ConvertFrom-Json -Depth 32).module -eq 'tenant') 'api/tenant serves the tenant baseline to admins'
+$r = Call 'tenant' -Principal $userP; Assert ([int]$r.StatusCode -eq 403) 'api/tenant: non-admin gets 403'
+$env:GAPSIO_MODULES = $savedMods
+$r = Call 'tenant' -Principal $adminP; Assert ([int]$r.StatusCode -eq 404) 'api/tenant is 404 when the module is not enabled'
+$permModelT = Get-Content -Raw (Join-Path $root 'setup/permissions.json') | ConvertFrom-Json
+$tf = @($permModelT.features | Where-Object { $_.id -eq 'Tenant' })
+Assert ($tf.Count -eq 1 -and $tf[0].module -eq 'tenant' -and (@($tf[0].permissions.value | Sort-Object) -join ',') -eq 'Policy.Read.All,RoleManagement.Read.Directory,SecurityEvents.Read.All') "Permissions: the Tenant feature grants exactly the read permissions the module uses ($(@($tf[0].permissions.value) -join ', '))"
+$cmT = Get-Content -Raw (Join-Path $root 'src/functionapp/config/control-mapping.json') | ConvertFrom-Json
+Assert (@($cmT.frameworks | ForEach-Object { $_.controls } | Where-Object { @($_.match) -contains 'tenant:Baseline' } | ForEach-Object id) -join ',' -match 'A\.5\.15.*A\.5\.17.*A\.8\.5|A\.5\.15.*A\.8\.5.*A\.5\.17' ) 'Control mapping: tenant baseline findings map to ISO 27001 A.5.15, A.5.17 and A.8.5'
+
 Write-Host '== Community edition (no licence)' -ForegroundColor Cyan
 $r = Call 'me' -Principal $userP; $m = $r.Body | ConvertFrom-Json; Assert ($m.tier -eq 'Community' -and $m.communityRows -eq 10) 'api/me: tier Community with row limit for everyone'
 & $mod {
@@ -3050,7 +3197,7 @@ Write-Host '== Purview deterministic keys, setup aliases, assistant frontmatter 
 
 if ($OutDir) {
     New-Item -ItemType Directory -Force -Path $OutDir | Out-Null
-    foreach ($k in 'state/digest-latest.json', 'state/agents-latest.json', 'state/access-latest.json', 'state/licensing-latest.json', 'state/officepreview-latest.json', 'state/endpoint-changes.json', 'state/runs.json', 'state/acceptances.json', 'state/acceptances-log.json') { $blobs[$k] | Set-Content -Path (Join-Path $OutDir (Split-Path $k -Leaf)) -Encoding utf8 }
+    foreach ($k in 'state/digest-latest.json', 'state/tenant-latest.json', 'state/agents-latest.json', 'state/access-latest.json', 'state/licensing-latest.json', 'state/officepreview-latest.json', 'state/endpoint-changes.json', 'state/runs.json', 'state/acceptances.json', 'state/acceptances-log.json') { $blobs[$k] | Set-Content -Path (Join-Path $OutDir (Split-Path $k -Leaf)) -Encoding utf8 }
     # The demo is static: the paged device collections are written inline again
     (Get-EpSnapshot) | ConvertTo-Json -Depth 64 -Compress | Set-Content -Path (Join-Path $OutDir 'endpoint-latest.json') -Encoding utf8
     (Call 'access/me' -Principal $userP) | Out-Null

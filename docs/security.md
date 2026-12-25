@@ -16,6 +16,7 @@ Customer subscription / resource group
 │   ├─ CollectOfficePreview  (optional) ─┤                                 │
 │   ├─ CollectPurviewPreview (optional) ─┤                                 │
 │   ├─ CollectDigest         (optional) ─┤                                 │
+│   ├─ CollectTenant         (optional) ─┤                                 │
 │   ├─ RunOnDemand           (queue)    ─┘                                 │
 │   ├─ Api    (/api/…)                                                     │
 │   └─ Portal (/)  ◄── App Service Authentication (Entra ID, no secret)    │

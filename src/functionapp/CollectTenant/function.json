@@ -1,0 +1,5 @@
+{
+  "bindings": [
+    { "name": "Timer", "type": "timerTrigger", "direction": "in", "schedule": "%GAPSIO_SCHEDULE_TENANT%" }
+  ]
+}

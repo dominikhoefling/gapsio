@@ -6,6 +6,9 @@ a **patch** version only fixes bugs. Update with `./setup/Update-Gapsio.ps1 -Res
 
 ## [Unreleased]
 
+### Added
+- **Tenant baseline – new optional module `tenant` (`Tenant.ps1`, `CollectTenant`, `www/app.js`)**: 19 read-only Entra ID checks from the CIS Microsoft 365 Foundations Benchmark v5.0.0 and the CISA SCuBA Entra ID baseline (legacy authentication, MFA for all users and administrators, phishing-resistant MFA for administrators, risk policies, device code flow, user consent and admin consent workflow, app registration, tenant and security group creation, guest access and invitations, number of Global Administrators, Microsoft Authenticator, SMS/voice, report suspicious activity) with stable check IDs, references, evidence and Pass/Fail/Unknown – Unknown when a source cannot be read, never Pass. Report-only and disabled Conditional Access policies do not count. Microsoft Secure Score with 30-day trend, comparison averages and the open actions with the most points; controls marked *resolved through third party* (points without verification) give a Medium finding, *risk accepted* a Low one. Failed checks become *Baseline* findings mapped to ISO/IEC 27001:2022 A.5.15, A.5.17 (new) and A.8.5 and NIS2 Art. 21(2)(i) and (j). New portal view *Tenant baseline*, API route `tenant`, schedule `GAPSIO_SCHEDULE_TENANT` (daily 04:35 UTC). New feature `Tenant` (off by default) with `Policy.Read.All`, `RoleManagement.Read.Directory` and `SecurityEvents.Read.All`.
+
 ## [0.16.0] – 2026-12-25
 
 Adds *sign-in reality* to the access module – Conditional Access checked against successful Entra sign-ins – and fixes lost updates when two administrators save exceptions or assignments at the same time and CSV formula injection in portal exports. No new permissions required (sign-in reality uses the existing feature `Hunting` and needs Entra ID P2).
