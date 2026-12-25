@@ -52,6 +52,7 @@ feature off and running the install again removes the permissions it no longer n
 | Function App | Application Insights / Log Analytics in your resource group | Run logs, errors | Entra authentication (local auth disabled) |
 | Function App | `api.github.com` (optional, `GAPSIO_UPDATE_CHECK`) | Anonymous request for the latest release number – no tenant data | TLS; disable with `GAPSIO_UPDATE_CHECK=false` |
 | Function App | Your webhook (optional, `GAPSIO_NOTIFY_WEBHOOK`) | New findings: severity, category, title, device name – no exclusion values or command lines | HTTPS only |
+| Function App | Your webhook (optional, `GAPSIO_REPORT_WEBHOOK`) | Weekly report: counts per severity and module, up to five finding titles with assignee, risk acceptance titles and owners (counts only in the Community edition) | HTTPS only |
 
 The licence key is verified **offline** with a public key built into Gapsio. Nothing is sent anywhere to check it.
 
@@ -67,7 +68,7 @@ The licence key is verified **offline** with a public key built into Gapsio. Not
 | Tampered release package | `SHA256SUMS` verified by `Update-Gapsio.ps1`; build provenance attestation for public releases; packages built only by GitHub Actions from a tagged commit | Verify manually for first installs (see below) |
 | Vendor compromise | No vendor access, no auto-update, no telemetry, offline licence check | Review release notes and permission changes before updating |
 | Tampering with history | Snapshots can be stored immutably (`-EnableImmutability`); accepted risks have an append-only audit log | Lock the immutability policy if your audit requires it |
-| Data exfiltration via notifications | Only finding titles, severity and device names; HTTPS only; off by default | Point the webhook to your own Teams workflow / Power Automate |
+| Data exfiltration via notifications | Only finding titles, severity and device names (weekly report: counts, top titles, acceptance owners); HTTPS only; off by default | Point the webhook to your own Teams workflow / Power Automate |
 | Microsoft API changes | Errors become notices in the portal, a run never aborts; v1.0 first with beta fallback | Missing data is visible as notices – keep Gapsio current |
 
 ## Verifying a release

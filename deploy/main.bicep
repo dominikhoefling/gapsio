@@ -94,6 +94,17 @@ param notifyWebhook string = ''
 @allowed(['Critical', 'High', 'Medium', 'Low'])
 param notifyMinSeverity string = 'High'
 
+@description('Optional webhook for the weekly report (management summary). Empty = off; "notify" = use the notification webhook.')
+@secure()
+param reportWebhook string = ''
+
+@description('Language of the weekly report.')
+@allowed(['en', 'de'])
+param reportLang string = 'en'
+
+@description('Schedule of the weekly report (NCRONTAB, UTC). Default: Monday 06:30.')
+param scheduleReport string = '0 30 6 * * 1'
+
 @description('Optional Gapsio licence key (bound to this tenant). It can also be entered later in the portal.')
 @secure()
 param licenseKey string = ''
@@ -462,6 +473,9 @@ resource functionApp 'Microsoft.Web/sites@2024-04-01' = {
         { name: 'GAPSIO_UPDATE_CHECK', value: string(updateCheck) }
         { name: 'GAPSIO_NOTIFY_WEBHOOK', value: notifyWebhook }
         { name: 'GAPSIO_NOTIFY_MIN_SEVERITY', value: notifyMinSeverity }
+        { name: 'GAPSIO_REPORT_WEBHOOK', value: reportWebhook }
+        { name: 'GAPSIO_REPORT_LANG', value: reportLang }
+        { name: 'GAPSIO_REPORT_SCHEDULE', value: scheduleReport }
         { name: 'GAPSIO_LICENSE_KEY', value: licenseKey }
         { name: 'GAPSIO_SCHEDULE_AGENTS', value: scheduleAgents }
         { name: 'GAPSIO_ASSISTANT', value: enableAssistant ? 'true' : 'false' }

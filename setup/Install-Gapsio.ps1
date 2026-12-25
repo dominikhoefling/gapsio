@@ -116,6 +116,8 @@ param(
     [switch]$SkipFirstRun,
     [string]$NotifyWebhookUrl,
     [ValidateSet('Critical', 'High', 'Medium', 'Low')][string]$NotifyMinSeverity = 'High',
+    [string]$ReportWebhookUrl,
+    [ValidateSet('en', 'de')][string]$ReportLanguage = 'en',
     [ValidatePattern('^(GP1\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+)?$')][string]$LicenseKey,
     [switch]$DeviceInventory,
     [string]$DeviceInventoryGroupId,
@@ -232,13 +234,17 @@ if (-not $CustomDomain -and $existing.ContainsKey('functionapp')) {
     if ($CustomDomain) { Write-Ok "Custom domain: $CustomDomain (kept)" }
 }
 
-# Re-runs: keep the notification and retention settings unless they are passed explicitly (app settings are rewritten by the template)
+# Re-runs: keep the notification, report and retention settings unless they are passed explicitly (app settings are rewritten by the template)
+$reportSchedule = $null
 if ($existing.ContainsKey('functionapp')) {
     $cur = Invoke-Az -Arguments @('functionapp', 'config', 'appsettings', 'list', '-g', $ResourceGroup, '-n', $existing['functionapp'], '-o', 'json') -AllowFailure
     if ($cur) {
         $curMap = @{}; foreach ($x in @($cur | ConvertFrom-Json)) { $curMap[$x.name] = $x.value }
         if (-not $PSBoundParameters.ContainsKey('NotifyWebhookUrl') -and $curMap['GAPSIO_NOTIFY_WEBHOOK']) { $NotifyWebhookUrl = $curMap['GAPSIO_NOTIFY_WEBHOOK']; Write-Ok 'Notification webhook: kept' }
         if (-not $PSBoundParameters.ContainsKey('NotifyMinSeverity') -and $curMap['GAPSIO_NOTIFY_MIN_SEVERITY']) { $NotifyMinSeverity = $curMap['GAPSIO_NOTIFY_MIN_SEVERITY'] }
+        if (-not $PSBoundParameters.ContainsKey('ReportWebhookUrl') -and $curMap['GAPSIO_REPORT_WEBHOOK']) { $ReportWebhookUrl = $curMap['GAPSIO_REPORT_WEBHOOK']; Write-Ok 'Weekly report webhook: kept' }
+        if (-not $PSBoundParameters.ContainsKey('ReportLanguage') -and $curMap['GAPSIO_REPORT_LANG'] -in 'en', 'de') { $ReportLanguage = $curMap['GAPSIO_REPORT_LANG'] }
+        if ($curMap['GAPSIO_REPORT_SCHEDULE']) { $reportSchedule = $curMap['GAPSIO_REPORT_SCHEDULE'] }
         if (-not $PSBoundParameters.ContainsKey('LicenseKey') -and $curMap['GAPSIO_LICENSE_KEY']) { $LicenseKey = $curMap['GAPSIO_LICENSE_KEY'] }
         if (-not $PSBoundParameters.ContainsKey('Assistant') -and $curMap['GAPSIO_ASSISTANT'] -eq 'true') {
             $Assistant = $true
@@ -257,6 +263,7 @@ if ($existing.ContainsKey('functionapp')) {
 if (-not $SnapshotRetentionDays) { $SnapshotRetentionDays = $RetentionDays }
 if (-not $ChangeRetentionDays) { $ChangeRetentionDays = $RetentionDays }
 if ($NotifyWebhookUrl -and $NotifyWebhookUrl -notmatch '^https://') { throw '-NotifyWebhookUrl must be an https URL.' }
+if ($ReportWebhookUrl -and $ReportWebhookUrl -ne 'notify' -and $ReportWebhookUrl -notmatch '^https://') { throw '-ReportWebhookUrl must be an https URL or "notify" (use the notification webhook).' }
 
 function Deploy-Infrastructure {
     param([string]$SsoClientId = '')
@@ -268,6 +275,9 @@ function Deploy-Infrastructure {
         "features=$($endpointFeatures -join ',')", "dataAppId=$DataAppId", "notifyMinSeverity=$NotifyMinSeverity"
     )
     if ($NotifyWebhookUrl) { $params += "notifyWebhook=$NotifyWebhookUrl" }
+    if ($ReportWebhookUrl) { $params += "reportWebhook=$ReportWebhookUrl" }
+    $params += "reportLang=$ReportLanguage"
+    if ($reportSchedule) { $params += "scheduleReport=$reportSchedule" }
     $params += "enableAssistant=$($Assistant.IsPresent.ToString().ToLower())"
     if ($Assistant) {
         $params += "assistantDeployment=$AssistantDeployment"

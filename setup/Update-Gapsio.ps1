@@ -172,6 +172,11 @@ try {
     # ---------------------------------------------------------------- Deploy
     Write-Step "Deploying Gapsio $target"
     if (-not $PSCmdlet.ShouldProcess($fa.name, "Deploy Gapsio $target")) { return }
+    # Timer functions bind their schedule to an app setting; add settings introduced by newer releases so the code can start
+    if (-not $settings['GAPSIO_REPORT_SCHEDULE']) {
+        Invoke-Az -Arguments @('functionapp', 'config', 'appsettings', 'set', '-g', $ResourceGroup, '-n', $fa.name, '--settings', 'GAPSIO_REPORT_SCHEDULE=0 30 6 * * 1', '-o', 'none') -AllowFailure | Out-Null
+        Write-Ok 'Setting GAPSIO_REPORT_SCHEDULE added (weekly report, off until GAPSIO_REPORT_WEBHOOK is set)'
+    }
     $deployed = $false
     for ($i = 1; $i -le 4 -and -not $deployed; $i++) {
         $r = Invoke-Az -Arguments @('functionapp', 'deployment', 'source', 'config-zip', '-g', $ResourceGroup, '-n', $fa.name, '--src', $pkg, '-o', 'none') -AllowFailure
