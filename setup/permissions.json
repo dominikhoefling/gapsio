@@ -227,7 +227,7 @@
         {
           "resource": "graph",
           "value": "RoleManagement.Read.Directory",
-          "why": "Entra roles that bypass unified RBAC (Global/Security Administrator, Security Operator/Reader, Global Reader)"
+          "why": "Entra roles that bypass unified RBAC (Global/Security Administrator, Security Operator/Reader, Global Reader) and holders of highly privileged Entra roles for sign-in reality"
         },
         {
           "resource": "graph",
@@ -247,7 +247,7 @@
         {
           "resource": "graph",
           "value": "AuditLog.Read.All",
-          "why": "Sign-ins to the Defender portal – when a permission was last actually used"
+          "why": "Sign-ins to the Defender portal – when a permission was last actually used; sign-in reality: device code flow and MFA methods of privileged accounts (Entra ID P1)"
         },
         {
           "resource": "graph",

@@ -23,6 +23,26 @@ $script:GapsioEntraBypassRoles = @{
     '5d6b6bb7-de71-4623-b4af-96380a352509' = @{ name = 'Security Reader'; level = 'Low' }
     'f2ef992c-3afb-46b9-b7cf-a126ee74c451' = @{ name = 'Global Reader'; level = 'Low' }
 }
+# Highly privileged Entra roles (role template IDs from https://learn.microsoft.com/entra/identity/role-based-access-control/permissions-reference).
+# Only used to mark accounts as privileged in sign-in reality – the unified RBAC bypass above is separate.
+$script:GapsioPrivilegedEntraRoles = [ordered]@{
+    '62e90394-69f5-4237-9190-012177145e10' = 'Global Administrator'
+    'e8611ab8-c189-46e8-94e1-60213ab1f814' = 'Privileged Role Administrator'
+    '7be44c8a-adaf-4e2a-84d6-ab2649e08a13' = 'Privileged Authentication Administrator'
+    '194ae4cb-b126-40b2-bd5b-6091b380977d' = 'Security Administrator'
+    '5f2222b1-57c3-48ba-8ad5-d4759f1fde6f' = 'Security Operator'
+    'b1be1c3e-b65d-4f19-8427-f6fa0d97feb9' = 'Conditional Access Administrator'
+    '9b895d92-2cd3-44c7-9d02-a6ac2d5ea5c3' = 'Application Administrator'
+    '158c047a-c907-4556-b7ef-446551a6b5f7' = 'Cloud Application Administrator'
+    '29232cdf-9323-42fd-ade2-1d097af3e4de' = 'Exchange Administrator'
+    'f28a1f50-f6e7-4571-818b-6a12f2af6b6c' = 'SharePoint Administrator'
+    '3a2c62db-5318-420d-8d74-23affee5d9d5' = 'Intune Administrator'
+    'fe930be7-5e62-47db-91af-98c3a49a38b1' = 'User Administrator'
+    'c4e39bd9-1100-46d3-8c65-fb160da0071f' = 'Authentication Administrator'
+    '8ac3fc64-6eca-42ea-9e69-59f4c7b60eb2' = 'Hybrid Identity Administrator'
+    '729827e3-9c14-49f7-bb1b-9608f156bbb8' = 'Helpdesk Administrator'
+}
+$script:GapsioDirectoryRoleAssignments = @{}
 $script:GapsioXdrDataSources = @{
     'Mde' = 'Defender for Endpoint'; 'Mdo' = 'Defender for Office 365'; 'Mdi' = 'Defender for Identity'; 'Mda' = 'Defender for Cloud Apps'
     'Mdc' = 'Defender for Cloud'; 'Xdr' = 'Defender XDR'; 'Msem' = 'Exposure Management'; 'Mdvm' = 'Vulnerability Management'; 'Sentinel' = 'Microsoft Sentinel'
@@ -78,7 +98,26 @@ function Reset-GapsioAccessCache {
     $script:GapsioUsers = @{}
     $script:GapsioGroupMembers = @{}
     $script:GapsioGroupNames = @{}
+    $script:GapsioDirectoryRoleAssignments = @{}
     $script:GapsioMaxMembers = [int](Get-GapsioSetting -Name 'GAPSIO_MAX_GROUP_MEMBERS' -Default '10000')
+}
+
+function Get-GapsioDirectoryRoleAssignments {
+    <#
+    .SYNOPSIS
+    Active Entra role assignments of one role (roleManagement/directory/roleAssignments, principal expanded), cached per
+    run so the bypass table and the privileged set of sign-in reality read each role only once. Graph rejects
+    'roleDefinitionId in (...)' with several IDs, so every role is a call of its own. Returns { ok; items }.
+    #>
+    param([Parameter(Mandatory)][string]$RoleId)
+    if (-not $script:GapsioDirectoryRoleAssignments.ContainsKey($RoleId)) {
+        $ctx = 'Entra role assignments (RoleManagement.Read.Directory)'
+        $entry = [pscustomobject]@{ ok = $true; items = @() }
+        try { $entry.items = @(Invoke-GapsioGraph -All -Path "roleManagement/directory/roleAssignments?`$filter=roleDefinitionId eq '$RoleId'&`$expand=principal" | Where-Object { $_ }) }
+        catch { $entry.ok = $false; Add-GapsioWarning "${ctx}: $(Get-GapsioErrorText -Exception $_.Exception -Context $ctx)" }
+        $script:GapsioDirectoryRoleAssignments[$RoleId] = $entry
+    }
+    $script:GapsioDirectoryRoleAssignments[$RoleId]
 }
 
 function Get-GapsioGroupNameCached {
@@ -752,11 +791,194 @@ function Get-GapsioPermissionUsageFindings {
         })
 }
 
-#region Sign-in reality: Conditional Access versus successful Entra sign-ins (feature "hunting", Entra ID P2)
+#region Sign-in reality: Conditional Access versus successful Entra sign-ins (feature "hunting", Entra ID P2;
+# stage 2 – device code flow and the MFA methods of privileged accounts – from the Graph sign-in logs, Entra ID P1)
 # Client apps that use modern authentication; everything else in ClientAppUsed (IMAP4, POP3, Authenticated SMTP,
 # Exchange ActiveSync, Other clients …) is legacy authentication that cannot do MFA.
 $script:GapsioModernClientApps = @('Browser', 'Mobile Apps and Desktop clients')
 $script:GapsioSignInRowLimit = 5000
+# Graph sign-in logs (beta: authenticationProtocol and authenticationDetails do not exist in v1.0). Identity and access
+# reports allow 5 requests per 10 seconds per app and tenant; pages hold up to 1,000 sign-ins, newest first.
+$script:GapsioSignInLogCallsPer10s = 5
+$script:GapsioSignInLogCalls = [System.Collections.Generic.List[datetime]]::new()
+$script:GapsioSignInLogMaxPages = 5
+$script:GapsioSignInLogMaxPagesPerUser = 2
+$script:GapsioSignInLogMaxAccounts = 200
+$script:GapsioSignInLogSelect = 'id,createdDateTime,userId,userPrincipalName,appDisplayName,status,isInteractive,authenticationProtocol,authenticationDetails,authenticationMethodsUsed,location'
+# Phishing-resistant methods as in the built-in authentication strength "Phishing-resistant MFA": passkeys (FIDO2
+# security keys, device-bound and synced passkeys), Windows Hello for Business, platform credential for macOS and
+# certificate-based authentication (multifactor). Matched on the method names of the sign-in log.
+$script:GapsioPhishingResistantPattern = 'fido|passkey|windows hello|platform credential|platform sso'
+$script:GapsioCertificatePattern = 'x\.?509|certificate'
+# Steps whose MFA was satisfied by an earlier sign-in – the method is not visible in this sign-in.
+$script:GapsioCarriedMfaPattern = 'previously satisfied|satisfied by token|claim in (the )?token'
+
+function Get-GapsioPrivilegedAccounts {
+    <#
+    .SYNOPSIS
+    Users with an active, tenant-wide assignment of a highly privileged Entra role ($script:GapsioPrivilegedEntraRoles),
+    directly or through a role-assignable group (transitive members). Scoped assignments (administrative unit, single
+    app) do not count. Returns { ok; accounts } – accounts: object ID (lower case) -> { objectId; upn; displayName; roles }.
+    #>
+    $accounts = @{}; $ok = $true
+    foreach ($rid in $script:GapsioPrivilegedEntraRoles.Keys) {
+        $name = $script:GapsioPrivilegedEntraRoles[$rid]
+        $res = Get-GapsioDirectoryRoleAssignments -RoleId $rid
+        if (-not $res.ok) { $ok = $false; continue }
+        foreach ($a in @($res.items)) {
+            if (-not $a -or -not $a.principalId) { continue }
+            $scope = [string](Get-GapsioProp $a 'directoryScopeId')
+            if ($scope -and $scope -ne '/') { continue }
+            $p = Resolve-GapsioPrincipalInfo -Id ([string]$a.principalId) -Expanded (Get-GapsioProp $a 'principal')
+            $targets = switch ($p.type) {
+                'group' { @(Get-GapsioGroupUsers -GroupId $p.id | Where-Object { $_ } | ForEach-Object { [pscustomobject]@{ id = [string]$_.id; upn = [string]$_.userPrincipalName; displayName = [string]$_.displayName } }) }
+                'user' { @([pscustomobject]@{ id = [string]$p.id; upn = [string]$p.upn; displayName = [string]$p.displayName }) }
+                default { @() }
+            }
+            foreach ($t in $targets) {
+                $k = $t.id.ToLowerInvariant()
+                if (-not $accounts.ContainsKey($k)) { $accounts[$k] = [pscustomobject]@{ objectId = $k; upn = $t.upn.ToLowerInvariant(); displayName = $t.displayName; roles = [System.Collections.Generic.List[string]]::new() } }
+                if (-not $accounts[$k].roles.Contains($name)) { $accounts[$k].roles.Add($name) }
+            }
+        }
+    }
+    [pscustomobject]@{ ok = $ok; accounts = $accounts }
+}
+
+function Wait-GapsioSignInLogBudget {
+    $now = [DateTime]::UtcNow
+    $script:GapsioSignInLogCalls.RemoveAll({ param($t) $t -lt $now.AddSeconds(-10) }) | Out-Null
+    if ($script:GapsioSignInLogCalls.Count -ge $script:GapsioSignInLogCallsPer10s) {
+        $wait = [int][Math]::Ceiling((($script:GapsioSignInLogCalls[0].AddSeconds(11)) - $now).TotalSeconds)
+        if ($wait -gt 0) { Start-Sleep -Seconds $wait }
+        $script:GapsioSignInLogCalls.Clear()
+    }
+    $script:GapsioSignInLogCalls.Add([DateTime]::UtcNow)
+}
+
+function Read-GapsioSignInLog {
+    <#
+    .SYNOPSIS
+    Interactive user sign-ins from auditLogs/signIns (beta) for a $filter, at most -MaxPages pages of 1,000 (newest
+    first). Throws on errors (403 without Entra ID P1 or permission). Returns { items; truncated }.
+    #>
+    param([Parameter(Mandatory)][string]$Filter, [int]$MaxPages = 1)
+    $uri = "auditLogs/signIns?`$filter=$Filter&`$select=$($script:GapsioSignInLogSelect)&`$top=1000"
+    $items = [System.Collections.Generic.List[object]]::new(); $pages = 0
+    while ($uri -and $pages -lt $MaxPages) {
+        Wait-GapsioSignInLogBudget
+        $r = Invoke-GapsioGraph -Beta -Path $uri
+        $pages++
+        foreach ($i in @(Get-GapsioProp $r 'value')) { if ($i) { $items.Add($i) } }
+        $uri = Get-GapsioNextLink -Response $r
+    }
+    [pscustomobject]@{ items = $items.ToArray(); truncated = [bool]$uri }
+}
+
+function Get-GapsioSignInMethods {
+    <#
+    .SYNOPSIS
+    The authentication methods of one sign-in (succeeded steps of authenticationDetails, else authenticationMethodsUsed)
+    and whether the sign-in was phishing-resistant: $true, $false, or $null when the MFA came from an earlier sign-in
+    ("Previously satisfied") or no method is recorded. A certificate counts as phishing-resistant when no other
+    second factor was needed (certificate-based authentication, multifactor).
+    #>
+    param($SignIn)
+    $methods = @(foreach ($s in @(Get-GapsioProp $SignIn 'authenticationDetails')) {
+            if (-not $s -or (Get-GapsioProp $s 'succeeded') -eq $false) { continue }
+            $m = [string](Get-GapsioProp $s 'authenticationMethod'); if ($m) { $m }
+        })
+    if (-not $methods.Count) { $methods = @(Get-GapsioProp $SignIn 'authenticationMethodsUsed' | Where-Object { $_ } | ForEach-Object { [string]$_ }) }
+    $methods = @($methods | Select-Object -Unique)
+    $carried = [bool]@($methods | Where-Object { $_ -match $script:GapsioCarriedMfaPattern }).Count
+    $methods = @($methods | Where-Object { $_ -notmatch $script:GapsioCarriedMfaPattern })
+    if ($carried -or -not $methods.Count) { return [pscustomobject]@{ methods = $methods; phishingResistant = $null } }
+    $strong = [bool]@($methods | Where-Object { $_ -match $script:GapsioPhishingResistantPattern }).Count
+    $cert = [bool]@($methods | Where-Object { $_ -match $script:GapsioCertificatePattern }).Count
+    $otherFactors = @($methods | Where-Object { $_ -notmatch $script:GapsioPhishingResistantPattern -and $_ -notmatch $script:GapsioCertificatePattern -and $_ -ne 'Password' })
+    [pscustomobject]@{ methods = $methods; phishingResistant = ($strong -or ($cert -and -not $otherFactors.Count)) }
+}
+
+function Get-GapsioSignInLogReality {
+    <#
+    .SYNOPSIS
+    Sign-in reality, stage 2, from the Graph sign-in logs (AuditLog.Read.All, needs Entra ID P1), last -Days days:
+      deviceCode        – one row per account with successful device code flow sign-ins (kind 'devicecode', same
+                          shape as the rows of Get-GapsioSignInReality)
+      privilegedMethods – per privileged account: the methods of its successful interactive sign-ins and whether they
+                          were phishing-resistant ('yes', 'no', 'nosignin', 'unknown')
+    A failed read becomes a notice and the state 'unavailable' (methods then 'unknown'), never a failed run.
+    #>
+    param([int]$Days = 30, [hashtable]$Accounts = @{})
+    $since = [DateTime]::UtcNow.AddDays(-$Days).ToString('yyyy-MM-ddTHH:mm:ssZ')
+    $ctx = 'Sign-in reality (Entra sign-in logs, AuditLog.Read.All, needs Entra ID P1)'
+    $iso = { param($v) ConvertTo-GapsioIsoUtc $v }
+    $latest = { param($set) (@($set | ForEach-Object { & $iso (Get-GapsioProp $_ 'createdDateTime') } | Where-Object { $_ } | Sort-Object -Descending))[0] }
+    $succeeded = { param($s) $st = Get-GapsioProp $s 'status'; -not $st -or [int](Get-GapsioProp $st 'errorCode') -eq 0 }
+    $out = [ordered]@{ deviceCodeState = 'ok'; methodsState = 'ok'; deviceCodeTruncated = $false; deviceCode = @(); privilegedMethods = @() }
+    $denied = $false
+
+    try {
+        $dc = Read-GapsioSignInLog -Filter "createdDateTime ge $since and authenticationProtocol eq 'deviceCode'" -MaxPages $script:GapsioSignInLogMaxPages
+        $out.deviceCodeTruncated = $dc.truncated
+        if ($dc.truncated) { Add-GapsioWarning "${ctx}: more than $($script:GapsioSignInLogMaxPages * 1000) device code sign-ins – only the newest are evaluated." }
+        $ok = @($dc.items | Where-Object { (& $succeeded $_) -and (Get-GapsioProp $_ 'userId') })
+        $out.deviceCode = @(foreach ($g in @($ok | Group-Object { ([string]$_.userId).ToLowerInvariant() })) {
+                $a = @($g.Group); $oid = [string]$g.Name
+                $roles = if ($Accounts.ContainsKey($oid)) { @($Accounts[$oid].roles) } else { @() }
+                [pscustomobject][ordered]@{
+                    kind = 'devicecode'; upn = ([string]$a[0].userPrincipalName).ToLowerInvariant(); objectId = $oid; signIns = $a.Count; lastSeen = (& $latest $a)
+                    apps = @($a | ForEach-Object { [string](Get-GapsioProp $_ 'appDisplayName') } | Where-Object { $_ } | Sort-Object -Unique | Select-Object -First 5)
+                    clients = @()
+                    countries = @($a | ForEach-Object { [string](Get-GapsioProp (Get-GapsioProp $_ 'location') 'countryOrRegion') } | Where-Object { $_ } | Sort-Object -Unique | Select-Object -First 5)
+                    maxRisk = 0; privilegedRoles = $roles; privileged = [bool]$roles.Count
+                }
+            })
+    }
+    catch {
+        Add-GapsioWarning "${ctx}: $(Get-GapsioErrorText -Exception $_.Exception -Context $ctx)"
+        $out.deviceCodeState = 'unavailable'
+        $denied = ($_.Exception.Data['Status'] -eq 403 -or $_.Exception.Message -match '^HTTP 403\b')
+    }
+
+    $ids = @($Accounts.Keys | Sort-Object)
+    if (-not $ids.Count) { $out.methodsState = 'none' }
+    if ($ids.Count -gt $script:GapsioSignInLogMaxAccounts) { Add-GapsioWarning "${ctx}: $($ids.Count) privileged accounts – the sign-in methods of only the first $($script:GapsioSignInLogMaxAccounts) are read." }
+    if ($denied) { $out.methodsState = 'unavailable' }
+    $n = 0
+    $out.privilegedMethods = @(foreach ($oid in $ids) {
+            $acc = $Accounts[$oid]; $n++
+            $row = [ordered]@{
+                key = Get-GapsioHash "pm|$oid"; fp = $null; label = $acc.upn; state = 'unknown'
+                objectId = $oid; upn = $acc.upn; displayName = $acc.displayName; roles = @($acc.roles | Sort-Object); methods = @(); weakMethods = @(); weakApps = @()
+                phishingResistant = 'unknown'; signIns = 0; weakSignIns = 0; lastSignIn = $null; lastWeakSignIn = $null; truncated = $false
+            }
+            if ($out.methodsState -eq 'ok' -and $n -le $script:GapsioSignInLogMaxAccounts) {
+                try {
+                    $res = Read-GapsioSignInLog -Filter "userId eq '$oid' and createdDateTime ge $since and status/errorCode eq 0" -MaxPages $script:GapsioSignInLogMaxPagesPerUser
+                    $si = @($res.items | Where-Object { (& $succeeded $_) -and (Get-GapsioProp $_ 'isInteractive') -ne $false })
+                    $cls = @(foreach ($s in $si) { [pscustomobject]@{ signIn = $s; m = (Get-GapsioSignInMethods -SignIn $s) } })
+                    $weak = @($cls | Where-Object { $_.m.phishingResistant -eq $false })
+                    $strong = @($cls | Where-Object { $_.m.phishingResistant -eq $true })
+                    $row.methods = @($cls | ForEach-Object { $_.m.methods } | Where-Object { $_ } | Sort-Object -Unique)
+                    $row.weakMethods = @($weak | ForEach-Object { $_.m.methods } | Where-Object { $_ } | Sort-Object -Unique)
+                    $row.weakApps = @($weak | ForEach-Object { [string](Get-GapsioProp $_.signIn 'appDisplayName') } | Where-Object { $_ } | Sort-Object -Unique | Select-Object -First 5)
+                    $row.signIns = $si.Count; $row.weakSignIns = $weak.Count; $row.truncated = $res.truncated
+                    $row.lastSignIn = & $latest $si
+                    $row.lastWeakSignIn = & $latest @($weak | ForEach-Object { $_.signIn })
+                    $row.phishingResistant = if (-not $si.Count) { 'nosignin' } elseif ($weak.Count) { 'no' } elseif ($strong.Count) { 'yes' } else { 'unknown' }
+                }
+                catch {
+                    Add-GapsioWarning "${ctx}: $(Get-GapsioErrorText -Exception $_.Exception -Context $ctx)"
+                    $out.methodsState = 'unavailable'
+                }
+            }
+            $row.state = $row.phishingResistant
+            $row.fp = Get-GapsioHash "$($row.phishingResistant)|$($row.roles -join ',')|$($row.methods -join ',')"
+            [pscustomobject]$row
+        })
+    [pscustomobject]$out
+}
 
 function Get-GapsioSignInReality {
     <#
@@ -808,13 +1030,15 @@ EntraIdSignInEvents
 function Get-GapsioSignInFindings {
     <#
     .SYNOPSIS
-    Findings from Get-GapsioSignInReality: one per privileged account (Entra roles with level High) that signed in
-    without MFA or without any Conditional Access policy, plus one aggregated finding per kind.
+    Findings from Get-GapsioSignInReality and Get-GapsioSignInLogReality: one per privileged account (highly privileged
+    Entra roles) that signed in without MFA or without any Conditional Access policy, used the device code flow or
+    signed in with a method that is not phishing-resistant, plus one aggregated finding per kind.
     #>
-    param([object[]]$Rows, [int]$Days = 30)
+    param([object[]]$Rows, [int]$Days = 30, [object[]]$PrivilegedMethods = @())
     $f = [System.Collections.Generic.List[object]]::new()
     $rows = @($Rows | Where-Object { $_ })
-    if (-not $rows.Count) { return @() }
+    $pm = @($PrivilegedMethods | Where-Object { $_ })
+    if (-not $rows.Count -and -not $pm.Count) { return @() }
     $T = { param($en, $de) New-GapsioText -En $en -De $de }
     $top = { param($set) (@($set | Sort-Object @{ Expression = 'signIns'; Descending = $true }, upn | Select-Object -First 10 | ForEach-Object { "$($_.upn) ($($_.signIns))" })) -join ', ' }
     $sum = { param($set) [int](@($set | Measure-Object -Property signIns -Sum).Sum) }
@@ -862,15 +1086,44 @@ function Get-GapsioSignInFindings {
                     -Detail (& $T "$(& $sum $single) successful interactive sign-in(s) in $Days days for which Conditional Access required no MFA although the device was not compliant. Accounts: $(& $top $single)." "$(& $sum $single) erfolgreiche interaktive Anmeldung(en) in $Days Tagen, für die Conditional Access keine MFA verlangt hat, obwohl das Gerät nicht konform war. Konten: $(& $top $single).") `
                     -Recommendation (& $T 'Require MFA or a compliant device for all users and resources; check trusted-location and app exclusions that let these sign-ins through.' 'Für alle Benutzer und Ressourcen MFA oder ein konformes Gerät verlangen; Ausschlüsse für vertrauenswürdige Standorte und Apps prüfen, die diese Anmeldungen durchlassen.') -Subject 'signin|singlefactor' -StableKey))
     }
+
+    $dcRec = (& $T 'Block the device code flow with a Conditional Access policy (Conditions > Authentication flows > Device code flow, grant: Block) for all users and exclude only the devices that really need it, for example meeting room devices in a named location. Review the recent activity and sessions of the listed accounts.' 'Den Gerätecode-Flow per Conditional Access blockieren (Bedingungen > Authentifizierungsflows > Gerätecode-Flow, Gewähren: Blockieren) – für alle Benutzer, ausgenommen nur Geräte, die ihn wirklich brauchen, etwa Besprechungsraum-Geräte an einem benannten Standort. Die letzte Aktivität und die Sitzungen der genannten Konten prüfen.')
+    foreach ($r in @($rows | Where-Object { $_.kind -eq 'devicecode' -and $_.privileged })) {
+        $roles = (@($r.privilegedRoles | Sort-Object -Unique)) -join ', '
+        $apps = (@($r.apps)) -join ', '
+        $f.Add((New-GapsioFinding -Severity 'High' -Category 'SignIn' -Title (& $T "Privileged account signed in with the device code flow: $($r.upn)" "Privilegiertes Konto hat sich mit dem Gerätecode-Flow angemeldet: $($r.upn)") `
+                    -Detail (& $T "$($r.signIns) successful sign-in(s) with the device code flow in $Days days. Roles: $roles. Apps: $apps. Last: $($r.lastSeen). In device code phishing (for example Storm-2372) the attacker sends a code that the victim enters on the Microsoft sign-in page – the attacker then receives the tokens, MFA included." "$($r.signIns) erfolgreiche Anmeldung(en) mit dem Gerätecode-Flow in $Days Tagen. Rollen: $roles. Apps: $apps. Zuletzt: $($r.lastSeen). Beim Gerätecode-Phishing (zum Beispiel Storm-2372) schickt der Angreifer einen Code, den das Opfer auf der Microsoft-Anmeldeseite eingibt – der Angreifer erhält danach die Tokens, MFA eingeschlossen.") `
+                    -Recommendation $dcRec -Subject "signin|devicecode|$($r.objectId)" -StableKey))
+    }
+    $dcRest = @($rows | Where-Object { $_.kind -eq 'devicecode' -and -not $_.privileged })
+    if ($dcRest.Count) {
+        $apps = (@($dcRest | ForEach-Object { $_.apps } | Group-Object | Sort-Object @{ Expression = 'Count'; Descending = $true }, Name | Select-Object -First 10 | ForEach-Object { $_.Name })) -join ', '
+        $f.Add((New-GapsioFinding -Severity 'Medium' -Category 'SignIn' -Title (& $T "Device code flow used by $($dcRest.Count) account(s) in $Days days" "Gerätecode-Flow von $($dcRest.Count) Konto/Konten in $Days Tagen genutzt") `
+                    -Detail (& $T "$(& $sum $dcRest) successful sign-in(s) with the device code flow. Apps: $apps. Accounts: $(& $top $dcRest). Device code phishing is one of the most common current attacks on Microsoft 365 accounts; Microsoft recommends blocking the flow wherever possible." "$(& $sum $dcRest) erfolgreiche Anmeldung(en) mit dem Gerätecode-Flow. Apps: $apps. Konten: $(& $top $dcRest). Gerätecode-Phishing gehört derzeit zu den häufigsten Angriffen auf Microsoft-365-Konten; Microsoft empfiehlt, den Flow zu blockieren, wo immer es geht.") `
+                    -Recommendation $dcRec -Subject 'signin|devicecode' -StableKey))
+    }
+
+    foreach ($m in @($pm | Where-Object { $_.phishingResistant -eq 'no' })) {
+        $roles = (@($m.roles)) -join ', '
+        $weak = (@($m.weakMethods)) -join ', '
+        $apps = (@($m.weakApps)) -join ', '
+        $f.Add((New-GapsioFinding -Severity 'High' -Category 'SignIn' -Title (& $T "Privileged account signs in without phishing-resistant MFA: $($m.upn)" "Privilegiertes Konto meldet sich ohne phishing-resistente MFA an: $($m.upn)") `
+                    -Detail (& $T "$($m.weakSignIns) of $($m.signIns) successful interactive sign-in(s) in $Days days used methods that can be phished: $weak. Roles: $roles. Apps: $apps. Last: $($m.lastWeakSignIn). Adversary-in-the-middle kits relay passwords, push approvals and one-time codes in real time; only passkeys (FIDO2), Windows Hello for Business, platform credential for macOS and certificate-based authentication are bound to the real sign-in page." "$($m.weakSignIns) von $($m.signIns) erfolgreichen interaktiven Anmeldung(en) in $Days Tagen nutzten Methoden, die sich abfangen lassen: $weak. Rollen: $roles. Apps: $apps. Zuletzt: $($m.lastWeakSignIn). Adversary-in-the-Middle-Kits leiten Passwörter, Push-Bestätigungen und Einmalcodes in Echtzeit weiter; nur Passkeys (FIDO2), Windows Hello for Business, Plattform-Anmeldeinformationen für macOS und zertifikatbasierte Authentifizierung sind an die echte Anmeldeseite gebunden.") `
+                    -Recommendation (& $T 'Register a passkey (FIDO2 security key or passkey in Microsoft Authenticator) or Windows Hello for Business for this account and require the built-in authentication strength "Phishing-resistant MFA" for administrator roles with a Conditional Access policy.' 'Für dieses Konto einen Passkey (FIDO2-Sicherheitsschlüssel oder Passkey in Microsoft Authenticator) oder Windows Hello for Business registrieren und per Conditional Access für Administratorrollen die integrierte Authentifizierungsstärke „Phishing-resistente MFA“ verlangen.') `
+                    -Subject "signin|weakmfa|$($m.objectId)" -StableKey))
+    }
     @($f.ToArray())
 }
 
 function Get-GapsioSignInSummary {
-    param($Rows, [int]$Days = 30)
+    param($Rows, [int]$Days = 30, $Log)
     $state = if (-not (Test-GapsioFeature -Name 'hunting')) { 'off' } elseif ($null -eq $Rows) { 'unavailable' } else { 'ok' }
     $r = @($Rows | Where-Object { $_ })
     $acc = { param($k) @($r | Where-Object { $_.kind -eq $k }).Count }
     $si = { param($k) [int](@($r | Where-Object { $_.kind -eq $k } | Measure-Object -Property signIns -Sum).Sum) }
+    $dc = @($(if ($Log) { $Log.deviceCode }) | Where-Object { $_ })
+    $pm = @($(if ($Log) { $Log.privilegedMethods }) | Where-Object { $_ })
+    $pmCount = { param($v) @($pm | Where-Object { $_.phishingResistant -eq $v }).Count }
     [ordered]@{
         state = $state; days = $Days; truncated = ($r.Count -ge $script:GapsioSignInRowLimit)
         legacyAccounts = (& $acc 'legacy'); legacySignIns = (& $si 'legacy')
@@ -878,6 +1131,11 @@ function Get-GapsioSignInSummary {
         noCaAccounts = (& $acc 'noca'); noCaSignIns = (& $si 'noca')
         singleFactorAccounts = (& $acc 'singlefactor'); singleFactorSignIns = (& $si 'singlefactor')
         privilegedAccounts = @($r | Where-Object { $_.privileged -and $_.kind -in 'noca', 'singlefactor' } | Select-Object -ExpandProperty objectId -Unique).Count
+        deviceCodeState = $(if ($Log) { $Log.deviceCodeState } else { 'unavailable' }); deviceCodeTruncated = $(if ($Log) { [bool]$Log.deviceCodeTruncated } else { $false })
+        deviceCodeAccounts = $dc.Count; deviceCodeSignIns = [int](@($dc | Measure-Object -Property signIns -Sum).Sum); deviceCodePrivileged = @($dc | Where-Object { $_.privileged }).Count
+        methodsState = $(if ($Log) { $Log.methodsState } else { 'unavailable' })
+        privilegedTotal = $pm.Count; privilegedPhishingResistant = (& $pmCount 'yes'); privilegedNotPhishingResistant = (& $pmCount 'no')
+        privilegedNoSignIn = (& $pmCount 'nosignin'); privilegedUnknown = (& $pmCount 'unknown')
     }
 }
 #endregion
@@ -1045,10 +1303,7 @@ function Invoke-GapsioAccessCollection {
 
     #region Entra roles that bypass unified RBAC
     $bypass = [System.Collections.Generic.List[object]]::new()
-    # Graph rejects 'roleDefinitionId in (...)' with several IDs – query each role separately
-    $entra = @(foreach ($rid in ($script:GapsioEntraBypassRoles.Keys | Sort-Object)) {
-            Invoke-GapsioGraphSafe -All -Context 'Entra role assignments (RoleManagement.Read.Directory)' -Path "roleManagement/directory/roleAssignments?`$filter=roleDefinitionId eq '$rid'&`$expand=principal"
-        })
+    $entra = @(foreach ($rid in ($script:GapsioEntraBypassRoles.Keys | Sort-Object)) { @((Get-GapsioDirectoryRoleAssignments -RoleId $rid).items) })
     foreach ($a in @($entra)) {
         if (-not $a -or -not $script:GapsioEntraBypassRoles.ContainsKey([string]$a.roleDefinitionId)) { continue }
         $info = $script:GapsioEntraBypassRoles[[string]$a.roleDefinitionId]
@@ -1113,15 +1368,14 @@ function Invoke-GapsioAccessCollection {
     #endregion
 
     #region Sign-in reality (Conditional Access versus successful sign-ins)
+    # Privileged for sign-in reality only: active, tenant-wide assignments of the highly privileged Entra roles
+    $privAccounts = (Get-GapsioPrivilegedAccounts).accounts
     $privileged = @{}
-    foreach ($b in $bypass) {
-        if ($b.level -ne 'High' -or -not $b.principalId) { continue }
-        $k = ([string]$b.principalId).ToLowerInvariant()
-        if (-not $privileged.ContainsKey($k)) { $privileged[$k] = [System.Collections.Generic.List[string]]::new() }
-        if (-not $privileged[$k].Contains([string]$b.role)) { $privileged[$k].Add([string]$b.role) }
-    }
+    foreach ($k in $privAccounts.Keys) { $privileged[$k] = @($privAccounts[$k].roles) }
     $signInRows = Get-GapsioSignInReality -Days $signInDays -Privileged $privileged
-    $signIns = @($signInRows | Where-Object { $_ } | Sort-Object @{ Expression = { -not $_.privileged } }, kind, @{ Expression = 'signIns'; Descending = $true })
+    $signInLog = Get-GapsioSignInLogReality -Days $signInDays -Accounts $privAccounts
+    $signIns = @(@($signInRows) + @($signInLog.deviceCode) | Where-Object { $_ } | Sort-Object @{ Expression = { -not $_.privileged } }, kind, @{ Expression = 'signIns'; Descending = $true })
+    $privilegedMethods = @($signInLog.privilegedMethods | Where-Object { $_ } | Sort-Object @{ Expression = { @('no', 'unknown', 'nosignin', 'yes').IndexOf([string]$_.phishingResistant) } }, upn)
     #endregion
 
     #region Permission coverage: held versus used per person and permission
@@ -1136,7 +1390,7 @@ function Invoke-GapsioAccessCollection {
     $permSources = @($srcNames.Keys | Where-Object { [string](Get-GapsioProp $permResult.sources $_) -eq 'ok' } | ForEach-Object { $srcNames[$_] })
     #endregion
 
-    $findings = @(Get-GapsioAccessFindings -Entitlements $ents -Bypass @($bypass) -UnusedDays $unusedDays) + @(Get-GapsioPermissionUsageFindings -Coverage $coverage -Entitlements $ents -Days $signInDays) + @(Get-GapsioPlatformAccessFindings -ApiApps $apiApps -Reviews $reviews -GroupGrants $groupGrants -PimRules $pimRules) + @(Get-GapsioDefenderAuditFindings -Audit $audit) + @(Get-GapsioSignInFindings -Rows $signIns -Days $signInDays)
+    $findings = @(Get-GapsioAccessFindings -Entitlements $ents -Bypass @($bypass) -UnusedDays $unusedDays) + @(Get-GapsioPermissionUsageFindings -Coverage $coverage -Entitlements $ents -Days $signInDays) + @(Get-GapsioPlatformAccessFindings -ApiApps $apiApps -Reviews $reviews -GroupGrants $groupGrants -PimRules $pimRules) + @(Get-GapsioDefenderAuditFindings -Audit $audit) + @(Get-GapsioSignInFindings -Rows $signIns -Days $signInDays -PrivilegedMethods $privilegedMethods)
     $principals = @($ents | Select-Object -ExpandProperty principalId -Unique)
     $activeEnts = @($ents | Where-Object { $_.state -eq 'Active' })
     $snapshot = [ordered]@{
@@ -1181,13 +1435,14 @@ function Invoke-GapsioAccessCollection {
         permissionSources  = @($permSources)
         permissionSourceState = $permResult.sources
         permissionCoverage = $coverage
-        signInSummary      = (Get-GapsioSignInSummary -Rows $signInRows -Days $signInDays)
+        signInSummary      = (Get-GapsioSignInSummary -Rows $signInRows -Days $signInDays -Log $signInLog)
         signIns            = $signIns
+        privilegedMethods  = $privilegedMethods
         findings           = $findings
         warnings           = @(Get-GapsioWarnings)
     }
     foreach ($k in ($usage.Keys | Sort-Object)) { $snapshot.principalUsage[$k] = $usage[$k] }
-    $r = Save-GapsioSnapshot -Module 'access' -Snapshot $snapshot -Collections @('entitlements', 'bypass', 'audiences', 'apiApps', 'findings') -Started $started
+    $r = Save-GapsioSnapshot -Module 'access' -Snapshot $snapshot -Collections @('entitlements', 'bypass', 'audiences', 'apiApps', 'privilegedMethods', 'findings') -Started $started
     Write-Information "Gapsio access: done, $($r.changes) change(s), $($r.warnings) warning(s)." -InformationAction Continue
     $r
 }

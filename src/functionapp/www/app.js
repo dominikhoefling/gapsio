@@ -425,7 +425,7 @@
     'r.bypass': ['Full access outside unified RBAC', 'Vollzugriff außerhalb von Unified RBAC'],
     'r.bypass.lede': ['These Entra roles keep access to the whole Defender portal regardless of unified RBAC – they do not appear in the role table above.', 'Diese Entra-Rollen behalten Zugriff auf das gesamte Defender-Portal unabhängig von Unified RBAC – in der Rollentabelle oben erscheinen sie nicht.'],
     'si.title': ['Sign-in reality', 'Anmelde-Realität'],
-    'si.lede': ['Successful Entra sign-ins of the last {0} days that Conditional Access should have stopped: legacy authentication, risky sign-ins, interactive sign-ins without any policy and sign-ins without MFA from devices that are not compliant. Privileged accounts come first.', 'Erfolgreiche Entra-Anmeldungen der letzten {0} Tage, die Conditional Access hätte stoppen sollen: Legacy-Authentifizierung, riskante Anmeldungen, interaktive Anmeldungen ohne jede Richtlinie und Anmeldungen ohne MFA von nicht konformen Geräten. Privilegierte Konten stehen oben.'],
+    'si.lede': ['Successful Entra sign-ins of the last {0} days that Conditional Access should have stopped: legacy authentication, risky sign-ins, interactive sign-ins without any policy, sign-ins without MFA from devices that are not compliant and the device code flow. Privileged accounts come first.', 'Erfolgreiche Entra-Anmeldungen der letzten {0} Tage, die Conditional Access hätte stoppen sollen: Legacy-Authentifizierung, riskante Anmeldungen, interaktive Anmeldungen ohne jede Richtlinie, Anmeldungen ohne MFA von nicht konformen Geräten und der Gerätecode-Flow. Privilegierte Konten stehen oben.'],
     'si.summary': ['Legacy authentication: {0} account(s) · risky: {1} · no Conditional Access: {2} · no MFA, unmanaged device: {3} · privileged accounts affected: {4}', 'Legacy-Authentifizierung: {0} Konto/Konten · riskant: {1} · ohne Conditional Access: {2} · ohne MFA, nicht verwaltetes Gerät: {3} · betroffene privilegierte Konten: {4}'],
     'si.off': ['Needs the feature Advanced Hunting (ThreatHunting.Read.All).', 'Benötigt das Feature Advanced Hunting (ThreatHunting.Read.All).'],
     'si.unavailable': ['The table EntraIdSignInEvents could not be read – it needs Entra ID P2 (see notices below).', 'Die Tabelle EntraIdSignInEvents war nicht lesbar – sie setzt Entra ID P2 voraus (siehe Hinweise unten).'],
@@ -433,7 +433,17 @@
     'si.truncated': ['Only the 5,000 accounts with the most sign-ins are shown.', 'Es werden nur die 5.000 Konten mit den meisten Anmeldungen gezeigt.'],
     'si.none': ['No successful sign-in that bypassed Conditional Access – good.', 'Keine erfolgreiche Anmeldung an Conditional Access vorbei – gut.'],
     'si.kind': ['Pattern', 'Muster'], 'si.signIns': ['Sign-ins', 'Anmeldungen'], 'si.apps': ['Apps / clients', 'Apps / Clients'], 'si.countries': ['Countries', 'Länder'], 'si.onlyPriv': ['Only privileged accounts', 'Nur privilegierte Konten'], 'si.privileged': ['privileged', 'privilegiert'], 'si.last': ['Last sign-in', 'Letzte Anmeldung'],
-    'sik.legacy': ['Legacy authentication', 'Legacy-Authentifizierung'], 'sik.risky': ['Risky sign-in', 'Riskante Anmeldung'], 'sik.noca': ['No Conditional Access', 'Ohne Conditional Access'], 'sik.singlefactor': ['No MFA, unmanaged device', 'Ohne MFA, nicht verwaltetes Gerät'],
+    'sik.legacy': ['Legacy authentication', 'Legacy-Authentifizierung'], 'sik.risky': ['Risky sign-in', 'Riskante Anmeldung'], 'sik.noca': ['No Conditional Access', 'Ohne Conditional Access'], 'sik.singlefactor': ['No MFA, unmanaged device', 'Ohne MFA, nicht verwaltetes Gerät'], 'sik.devicecode': ['Device code flow', 'Gerätecode-Flow'],
+    'si.dc': ['Device code flow (Entra sign-in logs): {0} account(s) · {1} sign-in(s) · privileged: {2}', 'Gerätecode-Flow (Entra-Anmeldeprotokolle): {0} Konto/Konten · {1} Anmeldung(en) · privilegiert: {2}'],
+    'si.dcTruncated': ['Only the newest 5,000 device code sign-ins were evaluated.', 'Ausgewertet wurden nur die neuesten 5.000 Gerätecode-Anmeldungen.'],
+    'si.logUnavailable': ['The Entra sign-in logs could not be read – they need Entra ID P1 and AuditLog.Read.All (see notices below). Device code flow and sign-in methods are unknown.', 'Die Entra-Anmeldeprotokolle waren nicht lesbar – sie setzen Entra ID P1 und AuditLog.Read.All voraus (siehe Hinweise unten). Gerätecode-Flow und Anmeldemethoden sind unbekannt.'],
+    'si.pm.title': ['Privileged accounts: how they really sign in', 'Privilegierte Konten: wie sie sich wirklich anmelden'],
+    'si.pm.lede': ['Accounts with an active, tenant-wide assignment of a highly privileged Entra role and the methods of their successful interactive sign-ins in the last {0} days. Phishing-resistant: passkey (FIDO2), Windows Hello for Business, platform credential for macOS, certificate-based authentication.', 'Konten mit aktiver, mandantenweiter Zuweisung einer hoch privilegierten Entra-Rolle und die Methoden ihrer erfolgreichen interaktiven Anmeldungen der letzten {0} Tage. Phishing-resistent: Passkey (FIDO2), Windows Hello for Business, Plattform-Anmeldeinformationen für macOS, zertifikatbasierte Authentifizierung.'],
+    'si.pm.summary': ['{0} privileged account(s) · phishing-resistant only: {1} · not phishing-resistant: {2} · no sign-in: {3} · unknown: {4}', '{0} privilegierte(s) Konto/Konten · nur phishing-resistent: {1} · nicht phishing-resistent: {2} · keine Anmeldung: {3} · unbekannt: {4}'],
+    'si.pm.none': ['No account with an active, tenant-wide assignment of a highly privileged Entra role found.', 'Kein Konto mit aktiver, mandantenweiter Zuweisung einer hoch privilegierten Entra-Rolle gefunden.'],
+    'si.pm.roles': ['Roles', 'Rollen'], 'si.pm.methods': ['Methods used', 'Genutzte Methoden'], 'si.pm.pr': ['Phishing-resistant', 'Phishing-resistent'], 'si.pm.onlyWeak': ['Only not phishing-resistant', 'Nur nicht phishing-resistent'],
+    'si.pm.weak': ['not phishing-resistant: {0}', 'nicht phishing-resistent: {0}'],
+    'sipr.yes': ['Yes', 'Ja'], 'sipr.no': ['No', 'Nein'], 'sipr.nosignin': ['No sign-in', 'Keine Anmeldung'], 'sipr.unknown': ['Unknown', 'Unbekannt'],
     'r.level': ['Impact', 'Auswirkung'], 'lvl.High': ['Full access', 'Vollzugriff'], 'lvl.Low': ['Read all', 'Alles lesen'],
     'r.none': ['No unified RBAC assignments found. Is unified RBAC activated in the Defender portal (Permissions → Roles)?', 'Keine Unified-RBAC-Zuweisungen gefunden. Ist Unified RBAC im Defender-Portal aktiviert (Berechtigungen → Rollen)?'],
     'au.Used': ['used', 'genutzt'], 'au.Unused': ['never used', 'nie genutzt'], 'au.Unknown': ['no data yet', 'noch keine Daten'],
@@ -3490,13 +3500,17 @@
       main.append(h('h2', { id: 'signins' }, t('si.title')));
       const ss = ac.signInSummary;
       if (!ss) main.append(h('p', { class: 'muted small' }, t('si.rerun')));
-      else if (ss.state !== 'ok') main.append(h('p', { class: 'muted small' }, t(ss.state === 'off' ? 'si.off' : 'si.unavailable')));
       else {
+        // Stage 1 (hunting) and stage 2 (Graph sign-in logs) are available independently; older snapshots lack stage 2
+        const huntOk = ss.state === 'ok', stage2 = !!ss.deviceCodeState, dcOk = ss.deviceCodeState === 'ok';
         const si = arr(ac.signIns);
-        const kinds = ['legacy', 'risky', 'noca', 'singlefactor'];
-        main.append(h('p', { class: 'lede' }, t('si.lede', ss.days || 30)),
-          h('p', { class: 'muted small' }, t('si.summary', num(ss.legacyAccounts), num(ss.riskyAccounts), num(ss.noCaAccounts), num(ss.singleFactorAccounts), num(ss.privilegedAccounts)), ss.truncated ? [h('br'), t('si.truncated')] : null));
-        main.append(dataTable({
+        const kinds = ['devicecode', 'legacy', 'risky', 'noca', 'singlefactor'];
+        main.append(h('p', { class: 'lede' }, t('si.lede', ss.days || 30)));
+        if (huntOk) main.append(h('p', { class: 'muted small' }, t('si.summary', num(ss.legacyAccounts), num(ss.riskyAccounts), num(ss.noCaAccounts), num(ss.singleFactorAccounts), num(ss.privilegedAccounts)), ss.truncated ? [h('br'), t('si.truncated')] : null));
+        else main.append(h('p', { class: 'muted small' }, t(ss.state === 'off' ? 'si.off' : 'si.unavailable')));
+        if (dcOk) main.append(h('p', { class: 'muted small' }, t('si.dc', num(ss.deviceCodeAccounts), num(ss.deviceCodeSignIns), num(ss.deviceCodePrivileged)), ss.deviceCodeTruncated ? [h('br'), t('si.dcTruncated')] : null));
+        else if (stage2) main.append(h('p', { class: 'muted small' }, t('si.logUnavailable')));
+        if (huntOk || dcOk || si.length) main.append(dataTable({
           name: 'access-signins', rows: si,
           sort: (a, b) => Number(!!b.privileged) - Number(!!a.privileged) || kinds.indexOf(a.kind) - kinds.indexOf(b.kind) || (b.signIns || 0) - (a.signIns || 0),
           search: r => `${r.upn} ${arr(r.apps).join(' ')} ${arr(r.clients).join(' ')} ${arr(r.privilegedRoles).join(' ')}`,
@@ -3512,6 +3526,31 @@
             { title: t('si.last'), text: r => r.lastSeen ? fmtDay(r.lastSeen) : '–' }],
           empty: t('si.none')
         }));
+        if (stage2) {
+          const pm = arr(ac.privilegedMethods);
+          const prs = ['no', 'unknown', 'nosignin', 'yes'];
+          main.append(h('h3', null, t('si.pm.title')), h('p', { class: 'muted small' }, t('si.pm.lede', ss.days || 30)));
+          if (ss.methodsState === 'none') main.append(h('p', { class: 'muted small' }, t('si.pm.none')));
+          else {
+            main.append(h('p', { class: 'muted small' }, t('si.pm.summary', num(ss.privilegedTotal), num(ss.privilegedPhishingResistant), num(ss.privilegedNotPhishingResistant), num(ss.privilegedNoSignIn), num(ss.privilegedUnknown))));
+            main.append(dataTable({
+              name: 'access-signin-methods', rows: pm,
+              sort: (a, b) => prs.indexOf(a.phishingResistant) - prs.indexOf(b.phishingResistant) || String(a.upn).localeCompare(String(b.upn)),
+              search: r => `${r.upn} ${r.displayName || ''} ${arr(r.roles).join(' ')} ${arr(r.methods).join(' ')}`,
+              filters: [
+                { label: t('si.pm.pr'), options: prs.filter(k => pm.some(r => r.phishingResistant === k)), optionLabel: k => code('sipr', k), test: (r, v) => r.phishingResistant === v },
+                { type: 'check', label: t('si.pm.onlyWeak'), test: r => r.phishingResistant === 'no' }],
+              columns: [
+                { title: t('r.person'), cell: r => h('span', null, r.upn, r.displayName ? [h('br'), h('span', { class: 'muted small' }, r.displayName)] : null), text: r => r.upn },
+                { title: t('si.pm.roles'), cell: r => h('span', { class: 'small' }, arr(r.roles).join(', ')), text: r => arr(r.roles).join(', ') },
+                { title: t('si.pm.methods'), cell: r => h('span', { class: 'small' }, arr(r.methods).join(', ') || '–', arr(r.weakMethods).length ? [h('br'), h('span', { class: 'muted' }, t('si.pm.weak', arr(r.weakMethods).join(', ')))] : null), text: r => arr(r.methods).join(', ') },
+                { title: t('si.pm.pr'), cell: r => h('span', { class: r.phishingResistant === 'no' ? 'tag warn' : 'tag' }, code('sipr', r.phishingResistant)), text: r => code('sipr', r.phishingResistant) },
+                { title: t('si.signIns'), text: r => r.phishingResistant === 'unknown' && !r.signIns ? '–' : num(r.signIns) },
+                { title: t('si.last'), text: r => r.lastSignIn ? fmtDay(r.lastSignIn) : '–' }],
+              empty: t('si.pm.none')
+            }));
+          }
+        }
       }
       const aud = arr(ac.audiences);
       if (aud.length) {

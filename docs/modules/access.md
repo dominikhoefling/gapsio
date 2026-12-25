@@ -70,22 +70,90 @@ the first matching pattern only:
 | No Conditional Access | interactive member sign-in with `ConditionalAccessStatus == 2` (no policy applied) |
 | No MFA, unmanaged device | interactive member sign-in with `AuthenticationRequirement == singleFactorAuthentication` from a device that is not compliant |
 
-Accounts that hold Global Administrator, Security Administrator or Security Operator are marked *privileged* and listed
-first. The section shows one row per account and pattern with the number of sign-ins, apps, clients, countries and the
-last sign-in. Guests are excluded from the last two patterns; non-interactive sign-ins (token refresh) only count for
+Accounts with a highly privileged Entra role (see below) are marked *privileged* and listed first, with their roles.
+The section shows one row per account and pattern with the number of sign-ins, apps, clients, countries and the last
+sign-in. Guests are excluded from the last two patterns; non-interactive sign-ins (token refresh) only count for
 legacy authentication and risk. The query returns at most 5,000 accounts.
+
+### Stage 2: device code flow and phishing-resistant MFA (Entra sign-in logs)
+
+`EntraIdSignInEvents` has neither the authentication protocol nor the MFA method that was actually used (only
+`AuthenticationRequirement`). Both exist only in the Microsoft Graph sign-in logs
+([`auditLogs/signIns`](https://learn.microsoft.com/en-us/graph/api/signin-list?view=graph-rest-beta), **beta** –
+`authenticationProtocol` and `authenticationDetails` are not part of v1.0). Gapsio reads them with the existing
+permission `AuditLog.Read.All`; the sign-in logs **require Entra ID P1** (without it Graph answers 403).
+
+**Privileged accounts.** For sign-in reality, an account is privileged when it holds an **active, tenant-wide**
+assignment (`roleManagement/directory/roleAssignments`, `RoleManagement.Read.Directory`) of one of these roles –
+directly or as a member of a role-assignable group (transitive members, `GroupMember.Read.All`):
+
+| Role | Template ID |
+|---|---|
+| Global Administrator | `62e90394-69f5-4237-9190-012177145e10` |
+| Privileged Role Administrator | `e8611ab8-c189-46e8-94e1-60213ab1f814` |
+| Privileged Authentication Administrator | `7be44c8a-adaf-4e2a-84d6-ab2649e08a13` |
+| Security Administrator | `194ae4cb-b126-40b2-bd5b-6091b380977d` |
+| Security Operator | `5f2222b1-57c3-48ba-8ad5-d4759f1fde6f` |
+| Conditional Access Administrator | `b1be1c3e-b65d-4f19-8427-f6fa0d97feb9` |
+| Application Administrator | `9b895d92-2cd3-44c7-9d02-a6ac2d5ea5c3` |
+| Cloud Application Administrator | `158c047a-c907-4556-b7ef-446551a6b5f7` |
+| Exchange Administrator | `29232cdf-9323-42fd-ade2-1d097af3e4de` |
+| SharePoint Administrator | `f28a1f50-f6e7-4571-818b-6a12f2af6b6c` |
+| Intune Administrator | `3a2c62db-5318-420d-8d74-23affee5d9d5` |
+| User Administrator | `fe930be7-5e62-47db-91af-98c3a49a38b1` |
+| Authentication Administrator | `c4e39bd9-1100-46d3-8c65-fb160da0071f` |
+| Hybrid Identity Administrator | `8ac3fc64-6eca-42ea-9e69-59f4c7b60eb2` |
+| Helpdesk Administrator | `729827e3-9c14-49f7-bb1b-9608f156bbb8` |
+
+IDs from [Microsoft Entra built-in roles](https://learn.microsoft.com/en-us/entra/identity/role-based-access-control/permissions-reference).
+Assignments scoped to an administrative unit or a single application and PIM-eligible (not activated) assignments do
+not count. This wider set is used for sign-in reality only – the unified RBAC bypass list below is unchanged.
+
+**Device code flow.** Successful sign-ins with `authenticationProtocol eq 'deviceCode'` in the last 30 days, one row
+per account (pattern *Device code flow*) with apps and countries. Device code phishing is one of the most common current
+attacks: the attacker sends a device code, the victim enters it on the real Microsoft sign-in page and the attacker
+receives the tokens – MFA included (see Microsoft Threat Intelligence on
+[Storm-2372](https://www.microsoft.com/en-us/security/blog/2025/02/13/storm-2372-conducts-device-code-phishing-campaign/)).
+Microsoft recommends [blocking the device code flow](https://learn.microsoft.com/en-us/entra/identity/conditional-access/concept-authentication-flows)
+with Conditional Access wherever possible.
+
+**Privileged accounts: how they really sign in.** For each privileged account, Gapsio reads its successful interactive
+sign-ins of the last 30 days (`userId eq '…' and createdDateTime ge … and status/errorCode eq 0`) and the succeeded
+steps of `authenticationDetails[].authenticationMethod` (fallback `authenticationMethodsUsed`). A sign-in is
+*phishing-resistant* when it used a method of the built-in
+[authentication strength *Phishing-resistant MFA*](https://learn.microsoft.com/en-us/entra/identity/authentication/concept-authentication-strengths):
+passkey (FIDO2 security key, device-bound or synced passkey), Windows Hello for Business, platform credential for macOS
+or certificate-based authentication (multifactor – a certificate plus another second factor counts as not
+phishing-resistant). Push notifications, one-time codes, SMS, voice and password only are **not** phishing-resistant.
+Sign-ins whose MFA came from an earlier sign-in (*Previously satisfied*) are not classified. Per account the table
+shows roles, methods used, *Phishing-resistant* (Yes, No – at least one weak sign-in, No sign-in, Unknown) and the last
+sign-in.
+
+Graph allows 5 sign-in log requests per 10 seconds per tenant
+([throttling limits](https://learn.microsoft.com/en-us/graph/throttling-limits#identity-and-access-reports-service-limits));
+Gapsio paces its requests accordingly, reads at most 5 pages (5,000 sign-ins) for the device code flow and 2 pages per
+account, and evaluates at most 200 privileged accounts. Without Entra ID P1 (403) the run shows one notice, device code
+flow and methods become *unknown* – the run does not fail.
+
+**Licences:** stage 1 needs Entra ID P2 (`EntraIdSignInEvents`) and the feature `Hunting`; stage 2 needs Entra ID P1
+(sign-in logs). Each stage works without the other.
 
 ## Findings (category *Sign-in*)
 
 | Severity | Finding |
 |---|---|
-| High | Privileged account signs in without MFA – one finding per account with a Global/Security Administrator or Security Operator role and successful interactive sign-ins without any Conditional Access policy or without an MFA requirement |
+| High | Privileged account signs in without MFA – one finding per privileged account with successful interactive sign-ins without any Conditional Access policy or without an MFA requirement |
+| High | Privileged account signed in with the device code flow – one finding per privileged account, with roles and apps |
+| High | Privileged account signs in without phishing-resistant MFA – one finding per privileged account with at least one successful interactive sign-in using a method that is not phishing-resistant, listing the methods, roles and apps |
 | High | Legacy authentication succeeded – one finding with the clients and the accounts with the most sign-ins |
 | High | Risky sign-ins succeeded – sign-ins rated medium or high risk that were let through |
+| Medium | Device code flow used – one finding for all other accounts with apps and accounts |
 | Medium | Accounts signed in without any Conditional Access policy |
 | Medium | Accounts signed in without MFA from devices that are not compliant |
 
-The aggregated findings keep their key when the numbers change, so a risk acceptance or an assignment stays attached.
+The aggregated findings and the device code and phishing-resistant findings per account keep their key when the
+numbers or methods change, so a risk acceptance or an assignment stays attached. Changes of the privileged accounts'
+methods appear in the change history (collection `privilegedMethods`).
 In the [compliance mapping](../compliance.md) they count for ISO/IEC 27001:2022 A.5.15 and A.8.5 and NIS2 Art. 21(2)(j).
 
 ## Findings (category *Least privilege*)
