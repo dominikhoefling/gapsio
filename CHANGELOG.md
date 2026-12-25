@@ -6,6 +6,9 @@ a **patch** version only fixes bugs. Update with `./setup/Update-Gapsio.ps1 -Res
 
 ## [Unreleased]
 
+### Added
+- **Endpoint – exploitable vulnerabilities (`Endpoint.ps1`, `www/app.js`)**: CVEs from Defender Vulnerability Management (Advanced Hunting `DeviceTvmSoftwareVulnerabilities` + `DeviceTvmSoftwareVulnerabilitiesKB`, feature `Hunting`) correlated with the protection state Gapsio found per device (Tamper Protection, antivirus/real-time, passive mode, EDR in block mode, cloud protection, ASR below target, high-risk local exclusions) and internet exposure. Transparent priority score; High finding for an exploit on a weakened or internet-facing device, Medium for an exploitable CVE unpatched for `GAPSIO_CVE_AGE_DAYS` (30) days; new category *Vulnerability* mapped to ISO/IEC 27001:2022 A.8.8 and NIS2 Art. 21(2)(e). New portal view *Endpoint → Exploitable vulnerabilities* with CSV export and the device's CVEs on the device page; settings `GAPSIO_CVE_LIMIT`, `GAPSIO_CVE_AGE_DAYS`, `GAPSIO_CVE_FINDINGS`. Without the tables the view shows *not available* and the run carries a notice. No new permissions.
+
 ## [0.16.0] – 2026-12-25
 
 Adds *sign-in reality* to the access module – Conditional Access checked against successful Entra sign-ins – and fixes lost updates when two administrators save exceptions or assignments at the same time and CSV formula injection in portal exports. No new permissions required (sign-in reality uses the existing feature `Hunting` and needs Entra ID P2).

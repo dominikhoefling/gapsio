@@ -46,6 +46,11 @@ description: Transparent documentation of Microsoft Graph beta endpoints, Linux 
   conflicts involving assignment filters are flagged so they can be verified against the filter rules.
 - **Attack disruption**: the device discovery mode, the remediation level of device groups and the exclusions from
   automated response have no API. Gapsio lists them as "not measurable" and names the portal page.
+- **Exploitable vulnerabilities** need the Defender Vulnerability Management tables (Defender for Endpoint P2 or
+  Defender Vulnerability Management); without them the view is not available. "Exploit available" is Microsoft's
+  `IsExploitAvailable` – no external catalogue such as CISA KEV is downloaded (no outbound calls). Only the
+  `GAPSIO_CVE_LIMIT` CVEs with the highest risk are listed, 50 devices per CVE and 20 CVEs per device are kept;
+  critical/exposed assets from the Exposure Management graph are not used, only `DeviceInfo` asset value.
 - **Custom detection rules**: Microsoft no longer returns the run history through the API; alert counts per rule are
   matched by alert title and are missing for rules with a dynamic title.
 - **Device control**: only Intune policies are visible (not Group Policy); USB mounts come from Defender's media

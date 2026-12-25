@@ -40,13 +40,13 @@ if (-not $principal.ok) { Send-Response -Status $principal.status -Body $princip
 
 $route = ([string]$Request.Params.segments).Trim('/').ToLowerInvariant()
 $method = ([string]$Request.Method).ToUpperInvariant()
-$adminRoutes = @('endpoint', 'devices', 'device', 'coverage', 'agents', 'access', 'licensing', 'officepreview', 'purviewpreview', 'digest', 'assistant', 'changes', 'runs', 'baseline', 'controls', 'run', 'acceptances', 'acceptances/revoke', 'acceptances/log', 'assignments', 'assignments/clear', 'directory/search', 'license')
+$adminRoutes = @('endpoint', 'devices', 'device', 'coverage', 'vulnerabilities', 'agents', 'access', 'licensing', 'officepreview', 'purviewpreview', 'digest', 'assistant', 'changes', 'runs', 'baseline', 'controls', 'run', 'acceptances', 'acceptances/revoke', 'acceptances/log', 'assignments', 'assignments/clear', 'directory/search', 'license')
 if ($route -in $adminRoutes -and -not $principal.isAdmin) {
     Send-Response -Status 403 -Body 'This view requires the Gapsio.Admin role.'
     return
 }
 $modules = Get-GapsioModules
-$routeModule = switch -Regex ($route) { '^endpoint$|^baseline$|^devices?$|^coverage$' { 'endpoint' } '^agents$' { 'agents' } '^access(/me)?$' { 'access' } '^licensing$' { 'licensing' } '^officepreview$' { 'officepreview' } '^purviewpreview$' { 'purviewpreview' } '^digest$' { 'digest' } default { $null } }
+$routeModule = switch -Regex ($route) { '^endpoint$|^baseline$|^devices?$|^coverage$|^vulnerabilities$' { 'endpoint' } '^agents$' { 'agents' } '^access(/me)?$' { 'access' } '^licensing$' { 'licensing' } '^officepreview$' { 'officepreview' } '^purviewpreview$' { 'purviewpreview' } '^digest$' { 'digest' } default { $null } }
 if ($routeModule -and $modules -notcontains $routeModule) {
     Send-Response -Status 404 -Body "The module '$routeModule' is not enabled in this installation."
     return
@@ -86,7 +86,7 @@ try {
                 })
         }
         'endpoint' { Send-Snapshot -Name 'endpoint-latest.json' }
-        { $_ -in 'devices', 'coverage' } {
+        { $_ -in 'devices', 'coverage', 'vulnerabilities' } {
             # Paged collections: ?page=N returns one stored page as-is; devices additionally support server-side search.
             $pageQ = [string]$Request.Query.page
             # A request with a search or list parameter (the portal's server-side list always sends size) is a search; a bare
@@ -100,7 +100,7 @@ try {
                 $t = Get-GapsioPage -Module 'endpoint' -Name $route -Page ([int]$pageQ) -Raw
                 Send-Response -Status 200 -Body ($(if ($t) { $t } else { '[]' })) -RawJson; return
             }
-            if ($route -eq 'coverage') { Send-Response -Status 400 -Body 'Parameter page is required.'; return }
+            if ($route -ne 'devices') { Send-Response -Status 400 -Body 'Parameter page is required.'; return }
             $size = 200; if ([string]$Request.Query.size -match '^\d{1,4}$') { $size = [Math]::Min(1000, [Math]::Max(1, [int]$Request.Query.size)) }
             $pg = 0; if ($pageQ -match '^\d+$') { $pg = [int]$pageQ }
             $res = Search-GapsioDevices -Query ([string]$Request.Query.q) -Os ([string]$Request.Query.os) -Group ([string]$Request.Query.group) -IssuesOnly:([string]$Request.Query.issues -eq '1') `

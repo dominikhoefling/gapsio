@@ -244,6 +244,23 @@
     'dvc.note': ['Device control is supported on Windows 10/11 and macOS, not on servers. Policy events are only written for policies with an audit entry, and Microsoft caps them at 300 per device and day. Device control configured by Group Policy is not visible here.', 'Device Control wird auf Windows 10/11 und macOS unterstützt, nicht auf Servern. Richtlinien-Ereignisse entstehen nur bei Richtlinien mit Audit-Eintrag, und Microsoft begrenzt sie auf 300 pro Gerät und Tag. Per Gruppenrichtlinie konfiguriertes Device Control ist hier nicht sichtbar.'],
     'dis.lede': ['Automatic attack disruption contains compromised users and devices within minutes – if its prerequisites are met. Gapsio checks what can be verified and names what Microsoft only shows in the portal, so nothing is assumed.', 'Automatic Attack Disruption dämmt kompromittierte Benutzer und Geräte binnen Minuten ein – wenn die Voraussetzungen stimmen. Gapsio prüft, was sich prüfen lässt, und benennt, was Microsoft nur im Portal zeigt, damit nichts unterstellt wird.'],
     'dis.fact.gaps': ['gaps found', 'Lücken gefunden'], 'dis.fact.ok': ['checks passed', 'Prüfungen bestanden'], 'dis.fact.manual': ['to check in the portal', 'im Portal zu prüfen'], 'dis.fact.events': ['disruption events (30 days)', 'Disruption-Ereignisse (30 Tage)'],
+    'v.vulnerabilities': ['Exploitable vulnerabilities', 'Ausnutzbare Schwachstellen'],
+    'vr.lede': ['Defender Vulnerability Management already lists every CVE. This view shows where it matters most: CVEs with a public exploit on devices whose Defender protection Gapsio found weakened, or that are reachable from the internet. Sorted by priority.', 'Defender Vulnerability Management listet bereits jede CVE. Diese Ansicht zeigt, wo es am meisten zählt: CVEs mit öffentlichem Exploit auf Geräten, deren Defender-Schutz Gapsio geschwächt vorgefunden hat oder die aus dem Internet erreichbar sind. Nach Priorität sortiert.'],
+    'vr.fact.cves': ['CVEs (CVSS ≥ 7 or exploit)', 'CVEs (CVSS ≥ 7 oder Exploit)'], 'vr.fact.exploitable': ['with public exploit', 'mit öffentlichem Exploit'], 'vr.fact.devices': ['devices affected (listed CVEs)', 'betroffene Geräte (gelistete CVEs)'],
+    'vr.fact.weakened': ['of them with weakened protection', 'davon mit geschwächtem Schutz'], 'vr.fact.high': ['High findings', 'High-Befunde'],
+    'vr.col.cve': ['CVE', 'CVE'], 'vr.col.cvss': ['CVSS', 'CVSS'], 'vr.col.exploit': ['Exploit', 'Exploit'], 'vr.col.devices': ['Devices', 'Geräte'], 'vr.col.weakened': ['Weakened', 'Geschwächt'],
+    'vr.col.inet': ['Internet-facing', 'Aus dem Internet erreichbar'], 'vr.col.update': ['Recommended update', 'Empfohlenes Update'], 'vr.col.priority': ['Priority', 'Priorität'], 'vr.col.finding': ['Finding', 'Befund'],
+    'vr.col.software': ['Software', 'Software'], 'vr.col.published': ['Published', 'Veröffentlicht'], 'vr.col.tags': ['Tags', 'Tags'], 'vr.col.reasons': ['Weakened protection', 'Geschwächter Schutz'],
+    'vr.noUpdate': ['none listed', 'keins gelistet'], 'vr.onlyExploit': ['Only with exploit', 'Nur mit Exploit'], 'vr.onlyFinding': ['Only with finding', 'Nur mit Befund'],
+    'vr.none': ['No exploitable or critical/high vulnerability found.', 'Keine ausnutzbare oder kritische/hohe Schwachstelle gefunden.'],
+    'vr.truncated': ['Only the {0} CVEs with the highest risk are listed (GAPSIO_CVE_LIMIT); {1} in total match.', 'Nur die {0} CVEs mit dem höchsten Risiko sind gelistet (GAPSIO_CVE_LIMIT); insgesamt passen {1}.'],
+    'vr.uncorrelated': ['The devices per CVE could not be read in this run – the correlation with the device protection state is missing (see warnings).', 'Die Geräte pro CVE konnten in diesem Lauf nicht gelesen werden – der Abgleich mit dem Geräteschutz fehlt (siehe Warnungen).'],
+    'vr.state.off': ['Needs the Hunting feature (ThreatHunting.Read.All).', 'Benötigt das Feature Hunting (ThreatHunting.Read.All).'],
+    'vr.state.unavailable': ['Not available: the Defender Vulnerability Management tables (DeviceTvmSoftwareVulnerabilities, DeviceTvmSoftwareVulnerabilitiesKB) could not be read. They exist only with Defender Vulnerability Management or Defender for Endpoint P2 – see the warnings of the run.', 'Nicht verfügbar: Die Tabellen von Defender Vulnerability Management (DeviceTvmSoftwareVulnerabilities, DeviceTvmSoftwareVulnerabilitiesKB) konnten nicht gelesen werden. Es gibt sie nur mit Defender Vulnerability Management oder Defender for Endpoint P2 – siehe Warnungen des Laufs.'],
+    'vr.note': ['Priority 0–100: exploit available +40; CVSS ≥ 9 +20 (≥ 7 +10); internet-facing device +15; device with weakened protection +15; high asset value +10. Weakened = Tamper Protection off, antivirus or real-time protection off, passive mode, EDR in block mode off, cloud protection off, ASR rules below target, high-risk local exclusions. No external exploit catalogue (e.g. CISA KEV) is used – “exploit available” comes from Microsoft.', 'Priorität 0–100: Exploit verfügbar +40; CVSS ≥ 9 +20 (≥ 7 +10); Gerät aus dem Internet erreichbar +15; Gerät mit geschwächtem Schutz +15; hoher Asset-Wert +10. Geschwächt = Tamper Protection aus, Virenschutz oder Echtzeitschutz aus, passiver Modus, EDR im Blockmodus aus, Cloud-Schutz aus, ASR-Regeln unter Ziel, riskante lokale Ausschlüsse. Es wird kein externer Exploit-Katalog (z. B. CISA KEV) genutzt – „Exploit verfügbar“ stammt von Microsoft.'],
+    'vr.dv.title': ['Vulnerabilities on this device', 'Schwachstellen auf diesem Gerät'], 'vr.dv.more': ['Top 20 by priority. All CVEs: Defender portal → device → Discovered vulnerabilities.', 'Top 20 nach Priorität. Alle CVEs: Defender-Portal → Gerät → Erkannte Schwachstellen.'],
+    'vr.r.TamperOff': ['Tamper Protection off', 'Tamper Protection aus'], 'vr.r.AvOff': ['antivirus or real-time protection off', 'Virenschutz oder Echtzeitschutz aus'], 'vr.r.Passive': ['passive mode', 'passiver Modus'],
+    'vr.r.EdrBlockOff': ['EDR in block mode off', 'EDR im Blockmodus aus'], 'vr.r.CloudOff': ['cloud protection off', 'Cloud-Schutz aus'], 'vr.r.AsrBelow': ['ASR rules below target', 'ASR-Regeln unter Ziel'], 'vr.r.HighRiskExclusions': ['high-risk local exclusions', 'riskante lokale Ausschlüsse'],
     'diss.Gap': ['gap', 'Lücke'], 'diss.OK': ['OK', 'OK'], 'diss.Review': ['review', 'prüfen'], 'diss.NotMeasurable': ['not measurable', 'nicht messbar'],
     'dis.col.check': ['Prerequisite', 'Voraussetzung'], 'dis.col.result': ['Result', 'Ergebnis'], 'dis.col.where': ['Where to check', 'Wo prüfen'], 'dis.col.action': ['Action', 'Aktion'], 'dis.col.report': ['Outcome', 'Ausgang'],
     'dis.events': ['What disruption did (30 days)', 'Was Disruption getan hat (30 Tage)'], 'dis.events.lede': ['Outcomes of containment on the devices: blocked sign-ins, SMB and RPC access of contained users. The actions themselves are in the Action center.', 'Auswirkungen der Eindämmung auf den Geräten: blockierte Anmeldungen, SMB- und RPC-Zugriffe eingedämmter Benutzer. Die Aktionen selbst stehen im Action Center.'],
@@ -674,7 +691,7 @@
     'coll.findings': ['Finding', 'Befund'], 'coll.entitlements': ['Permission', 'Recht'], 'coll.audiences': ['Open package', 'Offenes Paket'], 'coll.bypass': ['Entra bypass role', 'Entra-Bypass-Rolle'], 'coll.agents': ['Agent', 'Agent'],
     'coll.blueprints': ['Blueprint', 'Blueprint'], 'coll.policies': ['CA policy', 'CA-Richtlinie'], 'coll.coverage': ['Coverage', 'Abdeckung'],
     // categories, coverage, usage
-    'cat.Coverage': ['Coverage', 'Abdeckung'], 'cat.Hygiene': ['Hygiene', 'Hygiene'], 'cat.Dependency': ['Dependency', 'Abhängigkeit'], 'cat.Updates': ['Updates', 'Updates'], 'cat.Inventory': ['Inventory', 'Inventar'], 'cat.Fleet': ['Fleet', 'Flotte'], 'cat.LeastPrivilege': ['Least privilege', 'Least Privilege'], 'cat.SignIn': ['Sign-in', 'Anmeldung'], 'cat.Response': ['Response', 'Response'], 'cat.Platform': ['macOS / Linux', 'macOS / Linux'],
+    'cat.Coverage': ['Coverage', 'Abdeckung'], 'cat.Hygiene': ['Hygiene', 'Hygiene'], 'cat.Dependency': ['Dependency', 'Abhängigkeit'], 'cat.Updates': ['Updates', 'Updates'], 'cat.Inventory': ['Inventory', 'Inventar'], 'cat.Fleet': ['Fleet', 'Flotte'], 'cat.LeastPrivilege': ['Least privilege', 'Least Privilege'], 'cat.SignIn': ['Sign-in', 'Anmeldung'], 'cat.Response': ['Response', 'Response'], 'cat.Platform': ['macOS / Linux', 'macOS / Linux'], 'cat.Vulnerability': ['Vulnerability', 'Schwachstelle'],
     'cov.NotOnboarded': ['Not onboarded (Intune device)', 'Nicht onboarded (Intune-Gerät)'], 'cov.CanBeOnboarded': ['Discovered, can be onboarded', 'Erkannt, kann onboarded werden'],
     'cov.SensorInactive': ['Sensor inactive', 'Sensor inaktiv'], 'cov.Misconfigured': ['Sensor misconfigured', 'Sensor falsch konfiguriert'],
     'cov.ImpairedCommunications': ['Impaired communications', 'Eingeschränkte Kommunikation'], 'cov.NoSensorData': ['No sensor data', 'Keine Sensordaten'], 'cov.SensorIssue': ['Sensor problem', 'Sensorproblem'],
@@ -1254,6 +1271,7 @@
         ep.coverage = await loadPages('coverage', ep.coveragePages, maxPages);
         ep.coverageTruncated = Number(ep.coveragePages.pages) > maxPages;
       }
+      if (!ep.vulnerabilities && ep.vulnerabilitiesPages) ep.vulnerabilities = await loadPages('vulnerabilities', ep.vulnerabilitiesPages, 10);
       if (window.GAPSIO_DEMO && /[?&]large\b/.test(location.search) && ep.devices && ep.deviceStats) {
         // Demo of the large-fleet view: the list comes from the emulated paged API
         state.demoDevices = ep.devices;
@@ -2115,6 +2133,18 @@
             { title: t('dv.target'), text: r => r.rule.minimum ? `${code('asr', r.rule.minimum)} → ${code('asr', r.rule.recommended || r.rule.minimum)}` : '–' },
             { title: t('dv.effective'), cell: r => modeCell(r.mode), text: r => r.mode === 'n/a' ? t('na') : code('asr', r.mode) }]
         }));
+      }
+
+      if (arr(d.cves).length) {
+        main.append(h('h2', null, h('a', { href: '#/vulnerabilities' }, t('vr.dv.title'))), dataTable({
+          name: `vulnerabilities-${d.deviceName}`, rows: arr(d.cves), sort: (a, b) => (b.priority - a.priority), search: r => `${r.cveId} ${r.update || ''}`,
+          columns: [
+            { title: t('vr.col.priority'), text: r => num(r.priority) },
+            { title: t('vr.col.cve'), text: r => r.cveId },
+            { title: t('vr.col.cvss'), text: r => r.cvss === null || r.cvss === undefined ? '–' : `${r.cvss}${r.severity ? ` · ${r.severity}` : ''}` },
+            { title: t('vr.col.exploit'), cell: r => r.exploit ? h('span', { class: 'state bad' }, t('yes')) : h('span', { class: 'muted' }, t('no')), text: r => r.exploit ? t('yes') : t('no') },
+            { title: t('vr.col.update'), cell: r => r.update ? h('span', { class: 'mono small' }, r.update) : h('span', { class: 'muted small' }, t('vr.noUpdate')), text: r => r.update || '' }]
+        }), h('p', { class: 'muted small' }, t('vr.dv.more')));
       }
 
       const locals = arr(ep.localExclusions).filter(x => x.deviceId === d.deviceId);
@@ -3036,6 +3066,49 @@
       main.append(h('p', { class: 'muted small' }, t('dvc.note')));
     },
 
+    async vulnerabilities(main) {
+      main.append(h('h1', null, t('v.vulnerabilities')), h('p', { class: 'lede' }, t('vr.lede')));
+      let ep; try { ep = await loadEndpoint(); } catch (e) { main.append(noData(e, 'endpoint')); return; }
+      const s = ep.summary && ep.summary.vulnerabilities;
+      if (!s) { main.append(h('div', { class: 'empty' }, t('posture.rerun'))); return; }
+      if (s.state !== 'ok') { main.append(h('div', { class: 'empty' }, t(s.state === 'off' ? 'vr.state.off' : 'vr.state.unavailable'))); return; }
+      const rows = arr(ep.vulnerabilities);
+      const fact = (b, x) => h('div', { class: 'fact' }, h('b', null, b), h('span', null, x));
+      main.append(h('div', { class: 'facts' },
+        fact(num(s.cves), t('vr.fact.cves')), fact(num(s.exploitable), t('vr.fact.exploitable')), fact(num(s.devicesAffected), t('vr.fact.devices')),
+        fact(num(s.weakenedDevices), t('vr.fact.weakened')), fact(num(s.high), t('vr.fact.high'))));
+      if (s.truncated) main.append(h('p', { class: 'muted small' }, t('vr.truncated', num(s.limit), num(s.cves))));
+      if (!s.correlated && rows.length) main.append(h('div', { class: 'warnings' }, t('vr.uncorrelated')));
+      const reasonText = (codes) => arr(codes).map(c => code('vr.r', c)).join(', ');
+      const devList = (r) => arr(r.affected).map(a => h('li', null, deviceLink(a.deviceId, a.deviceName),
+        arr(a.weakenedReasons).length ? [' – ', h('span', { class: 'state bad' }, reasonText(a.weakenedReasons))] : null,
+        a.internetFacing ? [' ', h('span', { class: 'tag warn' }, t('vr.col.inet'))] : null));
+      main.append(dataTable({
+        name: 'exploitable-vulnerabilities', rows, sort: (a, b) => (b.priority - a.priority) || ((b.cvss || 0) - (a.cvss || 0)),
+        search: r => `${r.cveId} ${arr(r.software).join(' ')} ${r.update || ''} ${arr(r.affected).map(a => a.deviceName).join(' ')}`,
+        filters: [
+          { label: t('vr.col.finding'), options: ['High', 'Medium'], optionLabel: v => code('sev', v), test: (r, v) => r.findingSeverity === v },
+          { type: 'check', label: t('vr.onlyExploit'), test: r => r.exploit === true }],
+        columns: [
+          { title: t('vr.col.priority'), cell: r => h('span', null, h('b', null, num(r.priority)), r.findingSeverity ? [' ', sevCell(r.findingSeverity)] : null), text: r => String(r.priority) },
+          { title: t('vr.col.cve'), cell: r => h('span', null, h('a', { href: `https://security.microsoft.com/vulnerabilities/vulnerability/${encodeURIComponent(r.cveId)}/overview`, target: '_blank', rel: 'noopener noreferrer', onclick: (e) => e.stopPropagation() }, r.cveId), arr(r.software).length ? [h('br'), h('span', { class: 'muted small' }, arr(r.software).join('; '))] : null), text: r => r.cveId },
+          { title: t('vr.col.cvss'), cell: r => h('span', null, r.cvss === null || r.cvss === undefined ? '–' : String(r.cvss), r.severity ? [h('br'), h('span', { class: 'muted small' }, r.severity)] : null), text: r => r.cvss === null || r.cvss === undefined ? '' : String(r.cvss) },
+          { title: t('vr.col.exploit'), cell: r => r.exploit ? h('span', { class: 'state bad' }, t('yes')) : h('span', { class: 'muted' }, t('no')), text: r => r.exploit ? t('yes') : t('no') },
+          { title: t('vr.col.devices'), text: r => num(r.devices) },
+          { title: t('vr.col.weakened'), cell: r => r.weakenedDevices ? h('span', { class: 'state bad', title: reasonText(r.weakenedReasons) }, num(r.weakenedDevices)) : h('span', { class: 'muted' }, '0'), text: r => String(r.weakenedDevices || 0) },
+          { title: t('vr.col.inet'), cell: r => r.internetFacingDevices ? h('span', { class: 'state warn' }, num(r.internetFacingDevices)) : h('span', { class: 'muted' }, '0'), text: r => String(r.internetFacingDevices || 0) },
+          { title: t('vr.col.update'), cell: r => r.update ? h('span', { class: 'mono small' }, r.update) : h('span', { class: 'muted small' }, t('vr.noUpdate')), text: r => r.update || '' }],
+        detail: r => h('div', null, dl([
+          [t('vr.col.published'), r.publishedDate ? `${fmtDay(r.publishedDate)}${r.ageDays !== null && r.ageDays !== undefined ? ` (${r.ageDays} d)` : ''}` : null],
+          [t('vr.col.software'), arr(r.software).length ? list(arr(r.software)) : null],
+          [t('vr.col.tags'), arr(r.cveTags).length ? arr(r.cveTags).join(', ') : null],
+          [t('vr.col.reasons'), arr(r.weakenedReasons).length ? reasonText(r.weakenedReasons) : null],
+          [t('f.device'), arr(r.affected).length ? h('ul', { class: 'plain small' }, devList(r), r.devices > arr(r.affected).length ? h('li', { class: 'muted' }, '…') : null) : null]])),
+        empty: t('vr.none')
+      }));
+      main.append(h('p', { class: 'muted small' }, t('vr.note')));
+    },
+
     async disruption(main) {
       main.append(h('h1', null, t('v.disruption')), h('p', { class: 'lede' }, t('dis.lede')));
       let ep; try { ep = await loadEndpoint(); } catch (e) { main.append(noData(e, 'endpoint')); return; }
@@ -3849,7 +3922,7 @@
   };
 
   const NAV = [
-    { group: 'nav.endpoint', admin: true, items: ['overview', 'findings', 'exclusions', 'asr', 'devices', 'baseline', 'conflicts', 'devicecontrol', 'disruption', 'detections'] },
+    { group: 'nav.endpoint', admin: true, items: ['overview', 'findings', 'exclusions', 'asr', 'devices', 'vulnerabilities', 'baseline', 'conflicts', 'devicecontrol', 'disruption', 'detections'] },
     { group: 'nav.office', admin: true, module: 'officepreview', items: ['officepreview', 'officeantiphish', 'officepolicymap', 'officechanges', 'officequarantine', 'officeteams', 'officeworkloads'] },
     { group: 'nav.purview', admin: true, module: 'purviewpreview', items: ['purview', 'purviewdevices', 'purviewlicensing', 'purviewaccess', 'purviewhunting'] },
     { group: 'nav.agents', admin: true, module: 'agents', items: ['agents', 'agentca'] },

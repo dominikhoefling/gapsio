@@ -22,7 +22,8 @@ stays free, see the [open-core promise](docs/manifesto.md).
 - **Endpoint** – exclusions from every source for Windows, macOS and Linux (Intune, local on devices, allow indicators),
   exclusions that also blind EDR, ASR rules per device and device group, MDAV baseline with drift, combined findings,
   a page per device, Defender coverage gaps and exclusions without any activity in 30 days, update channels and
-  devices that are unhealthy on several fronts
+  devices that are unhealthy on several fronts, and exploitable CVEs (Defender Vulnerability Management) on devices whose
+  protection is weakened or that face the internet
 - **Beyond configuration** – policy conflicts across the fleet (the same setting reaching a device with different
   values), USB storage in use without device control, what can be verified of the attack disruption prerequisites,
   and custom detection rules that Defender switched off (optional feature `Detections`)

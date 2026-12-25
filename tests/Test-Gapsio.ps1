@@ -380,6 +380,19 @@ $hunting = @{
     )
     Wsl = @([pscustomobject]@{ DeviceId = 'd-win1'; Wsl = 1; Plugin = 0 })
     BrowserExtensions = @([pscustomobject]@{ ExtensionId = 'abcdefghijklmnop'; ExtensionName = 'Free VPN Unlimited'; Risk = 'High'; Devices = 2; Ids = '["d-win1","d-win2"]'; Browsers = '["Edge","Chrome"]'; Vendor = 'Unknown Vendor' })
+    # Defender Vulnerability Management: the mock returns all rows (the query takes limit + 1, so 4 rows with a limit of 3 = truncated)
+    Cves = @(
+        [pscustomobject]@{ CveId = 'CVE-2099-0001'; Devices = 1; Software = '["microsoft windows_11 10.0.26100"]'; Update = 'KB5099001'; Tags = @('["ZeroDay"]'); Severity = 'Critical'; Cvss = 9.8; Exploit = 1; Published = (T 60); TotalCves = 5; TotalExploitable = 3 },
+        [pscustomobject]@{ CveId = 'CVE-2099-0002'; Devices = 1; Software = @('microsoft iis 10.0'); Update = ''; Tags = @(); Severity = 'High'; Cvss = 8.1; Exploit = 1; Published = (T 5); TotalCves = 5; TotalExploitable = 3 },
+        [pscustomobject]@{ CveId = 'CVE-2099-0004'; Devices = 1; Software = '["openssl openssl 3.0.2"]'; Update = 'openssl 3.0.15'; Tags = @(); Severity = 'High'; Cvss = 8.8; Exploit = 1; Published = (T 90); TotalCves = 5; TotalExploitable = 3 },
+        [pscustomobject]@{ CveId = 'CVE-2099-0003'; Devices = 2; Software = '["openssl openssl 3.0.2"]'; Update = 'openssl 3.0.15'; Tags = @(); Severity = 'High'; Cvss = 7.5; Exploit = 0; Published = (T 200); TotalCves = 5; TotalExploitable = 3 }
+    )
+    CveDevices = @(
+        [pscustomobject]@{ DeviceId = 'd-win1'; Cves = '["CVE-2099-0001"]' },
+        [pscustomobject]@{ DeviceId = 'd-win3'; Cves = @('CVE-2099-0002') },
+        [pscustomobject]@{ DeviceId = 'd-lnx1'; Cves = '["CVE-2099-0004","CVE-2099-0003"]' },
+        [pscustomobject]@{ DeviceId = 'd-mac1'; Cves = '["CVE-2099-0003"]' }
+    )
     ThreatActions = @([pscustomobject]@{ DeviceId = 'd-win1'; Name = 'WIN-01'; RegistryKey = 'HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Microsoft\Windows Defender\Threats\ThreatIdDefaultAction'; RegistryValueName = '2147519003'; RegistryValueData = '6'; Timestamp = (T 2); InitiatingProcessFileName = 'reg.exe' })
     ThirdPartyAv = @(
         [pscustomobject]@{ DeviceId = 'd-win1'; Products = '["CrowdStrike Falcon Sensor"]' },
@@ -717,6 +730,8 @@ $queue = [System.Collections.Generic.List[string]]::new()
             elseif ($q -match '^AgentsInfo') { $script:Hunt.AgentsInfo }
             elseif ($q -match '// GapsioOffice:(\w+)') { $ok = $Matches[1]; if ($script:Hunt.OfficeFail -contains $ok) { throw (New-GapsioHttpException -Status 400 -Message "Failed to resolve table for $ok") }; if ($script:Hunt.OfficeMissing -contains $ok) { throw (New-GapsioHttpException -Status 400 -Message 'HTTP 400 for POST https://graph.microsoft.com/v1.0/security/runHuntingQuery :: {"error":{"code":"BadRequest","message":"''where'' operator: Failed to resolve table expression named ''[\"MessageEvents\"]'' in the database. Fix semantic errors in your query."}}') }; $script:Hunt.Office[$ok] }
             elseif ($q -match '// GapsioSignIns') { if ($script:Hunt.SignInsMissing) { throw (New-GapsioHttpException -Status 400 -Message "Failed to resolve table expression named 'EntraIdSignInEvents'") }; $script:Hunt.SignIns }
+            elseif ($q -match '// GapsioCveDevices') { $script:Hunt.CveDevices }
+            elseif ($q -match '// GapsioCves') { if ($script:Hunt.CvesMissing) { throw (New-GapsioHttpException -Status 400 -Message 'HTTP 400 for POST https://graph.microsoft.com/v1.0/security/runHuntingQuery :: {"error":{"code":"BadRequest","message":"''join'' operator: Failed to resolve table expression named ''[\"DeviceTvmSoftwareVulnerabilitiesKB\"]'' in the database. Fix semantic errors in your query."}}') }; $script:Hunt.Cves }
             elseif ($q -match '// GapsioUsbMounts') { $script:Hunt.UsbMounts }
             elseif ($q -match '// GapsioDeviceControl') { $script:Hunt.DeviceControl }
             elseif ($q -match '// GapsioMdi') { if ($script:Hunt.MdiMissing) { throw "Failed to resolve table expression named 'IdentityDirectoryEvents'" }; $script:Hunt.Mdi }
@@ -873,7 +888,7 @@ Write-Host '== End-to-end: endpoint' -ForegroundColor Cyan
 # Device collections are stored in pages (large fleets); this reassembles the snapshot as the older inline format for the assertions.
 function Get-EpSnapshot {
     $s = $blobs['state/endpoint-latest.json'] | ConvertFrom-Json -Depth 64
-    foreach ($c in 'devices', 'coverage') {
+    foreach ($c in 'devices', 'coverage', 'vulnerabilities') {
         $items = & $mod { param($n, $s) Get-GapsioPagedCollection -Module 'endpoint' -Name $n -Snapshot $s } $c $s
         $s | Add-Member -NotePropertyName $c -NotePropertyValue @($items) -Force
     }
@@ -1049,6 +1064,28 @@ Assert (@($pe | Where-Object { $_.platform -eq 'Windows' -and $_.assigned -eq $t
 
 # Posture checks (Posture.ps1): policy conflicts, device control, attack disruption readiness, detection rules
 $epf = @($ep.findings)
+# Exploitable vulnerabilities correlated with the device protection state
+$vs = $ep.summary.vulnerabilities; $vl = @($ep.vulnerabilities)
+function Cve { param($id) @($vl | Where-Object { $_.cveId -eq $id })[0] }
+Assert ($vs.state -eq 'ok' -and $vs.correlated -and $vs.cves -eq 5 -and $vs.exploitable -eq 3 -and $vs.listed -eq 4 -and -not $vs.truncated -and $vs.devicesAffected -eq 4) "Vulnerability summary: $($vs | ConvertTo-Json -Compress)"
+Assert ($blobs.ContainsKey('state/endpoint-vulnerabilities/0000.json') -and $ep.vulnerabilitiesPages.count -eq 4 -and $null -eq ($blobs['state/endpoint-latest.json'] | ConvertFrom-Json -Depth 64).vulnerabilities) 'Vulnerabilities are paged like devices'
+$c1 = Cve 'CVE-2099-0001'
+Assert ($c1.findingSeverity -eq 'High' -and $c1.weakenedDevices -eq 1 -and @($c1.weakenedReasons) -contains 'TamperOff' -and $c1.affected[0].deviceName -eq 'WIN-01' -and $c1.priority -eq 75 -and @($c1.cveTags) -contains 'ZeroDay' -and $c1.update -eq 'KB5099001') "Exploit on a device with Tamper Protection off: High, priority 75 ($($c1 | ConvertTo-Json -Compress -Depth 5))"
+$c2 = Cve 'CVE-2099-0002'
+Assert ($c2.findingSeverity -eq 'High' -and $c2.internetFacingDevices -eq 1 -and $c2.highValueDevices -eq 1 -and $null -eq $c2.update -and $c2.ageDays -eq 5) "Exploit on an internet-facing high-value server: High although only 5 days old ($($c2 | ConvertTo-Json -Compress -Depth 5))"
+$c3 = Cve 'CVE-2099-0003'
+Assert (-not $c3.exploit -and $null -eq $c3.findingSeverity -and $c3.priority -lt 40) 'Not exploitable: listed, but no finding'
+$c4 = Cve 'CVE-2099-0004'
+Assert ($vl[0].priority -ge $vl[1].priority -and $vl[-1].cveId -eq 'CVE-2099-0003') 'Vulnerabilities sorted by priority'
+$vf = @($epf | Where-Object { $_.category -eq 'Vulnerability' })
+$vf1 = @($vf | Where-Object { $_.subject -eq 'vuln|CVE-2099-0001' })[0]
+Assert ($vf1 -and $vf1.severity -eq 'High' -and $vf1.title.en -eq 'Exploitable CVE-2099-0001 on devices with weakened protection' -and $vf1.detail.en -match 'WIN-01 \(Tamper Protection off' -and $vf1.detail.de -match 'Tamper Protection aus' -and $vf1.recommendation.en -match '^Install KB5099001' -and $vf1.deviceCount -eq 1 -and $vf1.key -eq (& $mod { Get-GapsioHash 'find|Vulnerability|vuln|CVE-2099-0001|' })) "High finding for CVE-2099-0001 with device, reason, update and a CVE-based key ($($vf1.detail.en))"
+$vf2 = @($vf | Where-Object { $_.subject -eq 'vuln|CVE-2099-0002' })[0]
+Assert ($vf2 -and $vf2.severity -eq 'High' -and $vf2.detail.en -match 'Internet-facing: SRV-01\.' -and $vf2.recommendation.en -match 'lists no security update') 'High finding for the internet-facing exploit without a listed update'
+Assert (@($vf | Where-Object { $_.subject -eq 'vuln|CVE-2099-0003' }).Count -eq 0) 'No finding for the CVE without exploit'
+Assert ($c4.findingSeverity -eq 'Medium' -and @($vf | Where-Object { $_.subject -eq 'vuln|CVE-2099-0004' -and $_.severity -eq 'Medium' -and $_.title.en -match 'unpatched for 90 days' }).Count -eq 1) "Exploit older than 30 days on a device without weakened protection: Medium ($($c4 | ConvertTo-Json -Compress -Depth 5))"
+$w1 = @($ep.devices | Where-Object { $_.deviceName -eq 'WIN-01' })[0]; $w2 = @($ep.devices | Where-Object { $_.deviceName -eq 'WIN-02' })[0]
+Assert ($w1.exploitableCves -eq 1 -and $w1.cves[0].cveId -eq 'CVE-2099-0001' -and $w2.exploitableCves -eq 0 -and @($w2.cves).Count -eq 0) 'Device records carry their listed CVEs'
 $pc = @($ep.policyConflicts)
 Assert ($pc.Count -eq 2 -and $ep.summary.policyConflicts -eq 2) "Two settings in conflict (same devices, different values), found $($pc.Count)"
 $c1 = @($pc | Where-Object { $_.setting -eq 'avgcpuloadfactor' })[0]
@@ -2385,6 +2422,33 @@ Write-Host '== Posture checks (unit)' -ForegroundColor Cyan
         & $A (@($r.checks | Where-Object id -eq 'mdi')[0].status -eq 'Review' -and @(Get-GapsioWarnings | Where-Object { $_ -match 'IdentityDirectoryEvents' }).Count -eq 0) 'Missing Defender for Identity table: "review", not a run warning'
     }
     finally { $script:Hunt.MdiMissing = $false }
+    # Exploitable vulnerabilities: missing tables, truncation, bounded findings, feature off
+    $vdevs = Get-GapsioDeviceStates
+    $w0 = @(Get-GapsioWarnings).Count
+    $script:Hunt.CvesMissing = $true
+    try {
+        $vx = Get-GapsioVulnerabilityFacts -Devices $vdevs
+        & $A ($vx.state -eq 'unavailable' -and $vx.reason -eq 'TableMissing' -and @($vx.items).Count -eq 0 -and @(Get-GapsioVulnerabilityFindings -Facts $vx).Count -eq 0 -and @(Get-GapsioWarnings)[-1] -match 'table DeviceTvmSoftwareVulnerabilitiesKB does not exist in this tenant' -and @(Get-GapsioWarnings).Count -eq $w0 + 1) 'Vulnerability tables missing: unavailable with a calm notice, no finding, no failure'
+    }
+    finally { $script:Hunt.CvesMissing = $false }
+    $savedLimit = $env:GAPSIO_CVE_LIMIT; $savedMax = $env:GAPSIO_CVE_FINDINGS
+    try {
+        $env:GAPSIO_CVE_LIMIT = '3'
+        $vx = Get-GapsioVulnerabilityFacts -Devices $vdevs
+        & $A ($vx.state -eq 'ok' -and $vx.truncated -and @($vx.items).Count -eq 3 -and $vx.limit -eq 3 -and $vx.totalCves -eq 5) 'More rows than GAPSIO_CVE_LIMIT: list cut and marked truncated'
+        & $A ((@($script:HuntQueries | Where-Object { $_ -match '// GapsioCves' })[-1]) -match 'take 4' -and (@($script:HuntQueries | Where-Object { $_ -match '// GapsioCveDevices' })[-1]) -match 'dynamic\(\["CVE-2099-0001", "CVE-2099-0002", "CVE-2099-0004"\]\)') 'Query takes limit + 1; device query asks only for the listed CVEs'
+        $env:GAPSIO_CVE_LIMIT = $null; $env:GAPSIO_CVE_FINDINGS = '1'
+        $vf = @(Get-GapsioVulnerabilityFindings -Facts (Get-GapsioVulnerabilityFacts -Devices $vdevs))
+        & $A ($vf.Count -eq 3 -and $vf[0].subject -eq 'vuln|CVE-2099-0001' -and @($vf | Where-Object { $_.subject -eq 'vuln|high-tail' -and $_.title.en -match '^1 further' -and $_.detail.en -match 'CVE-2099-0002' }).Count -eq 1 -and @($vf | Where-Object { $_.subject -eq 'vuln|medium-tail' }).Count -eq 1) 'Findings bounded by GAPSIO_CVE_FINDINGS: the long tail is aggregated per severity'
+    }
+    finally { $env:GAPSIO_CVE_LIMIT = $savedLimit; $env:GAPSIO_CVE_FINDINGS = $savedMax }
+    $saved = $env:GAPSIO_FEATURES
+    try {
+        $env:GAPSIO_FEATURES = 'indicators'
+        $vx = Get-GapsioVulnerabilityFacts -Devices $vdevs
+        & $A ($vx.state -eq 'off' -and $vx.reason -eq 'NoHunting' -and @(Get-GapsioVulnerabilityFindings -Facts $vx).Count -eq 0) 'Vulnerabilities without the Hunting feature: off, nothing claimed'
+    }
+    finally { $env:GAPSIO_FEATURES = $saved }
     # A device that only the configuration assessment still lists (no DeviceInfo in the lookback) is "not reporting"
     $savedTvm = $script:Hunt.Tvm
     $script:Hunt.Tvm = @($savedTvm) + [pscustomobject]@{ DeviceId = 'd-old1'; DeviceName = 'OLD-01'; OSPlatform = 'Windows11'; ConfigurationId = 'scid-91'; IsApplicable = $true; IsCompliant = $false }

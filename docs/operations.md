@@ -43,6 +43,9 @@ Set by the install script; change them in the Function App configuration or via 
 | `GAPSIO_UPDATE_REPOSITORY` | – | Different GitHub repository for the update check (e.g. an internal mirror) |
 | `GAPSIO_MAX_GROUP_MEMBERS` | `10000` | Cap when resolving group members (Access module) |
 | `GAPSIO_PAGE_SIZE` | `2000` | Devices per stored page (`state/endpoint-devices/NNNN.json`) |
+| `GAPSIO_CVE_LIMIT` | `200` | Exploitable vulnerabilities: CVEs listed per run, highest risk first (1–1000; [endpoint](modules/endpoint.md#exploitable-vulnerabilities)) |
+| `GAPSIO_CVE_AGE_DAYS` | `30` | Exploitable vulnerabilities: age after which an exploitable CVE without weakened or internet-facing devices becomes a Medium finding |
+| `GAPSIO_CVE_FINDINGS` | `25` | Exploitable vulnerabilities: CVEs with an individual finding; the rest is aggregated per severity |
 | `GAPSIO_FINDING_ROLLUP` | `200` | Above this many devices, identical per-device findings are rolled up into one finding with the device count |
 | `GAPSIO_DIGEST_SERVICES` | – | Regular expression for more services in the [change digest](modules/digest.md), e.g. `Microsoft Teams\|SharePoint` |
 | `GAPSIO_ASSISTANT` | `false` | Portal assistant on/off (`-Assistant`, [installation](installation.md#optional-portal-assistant)) |
@@ -88,7 +91,7 @@ Missing data does not abort a run; it shows up as a notice in the portal.
 | Container | Content |
 |---|---|
 | `state` | Current state per module, change history, run log, update info, exceptions, assignments and their audit log, licence key entered in the portal, local exclusion history (`endpoint-localstate.json`), Office policy histories (`office-*-history.json`, 400 days) and the assistant's knowledge index (`assistant-index.json`, documentation only) |
-| `state/endpoint-devices/`, `state/endpoint-coverage/` | Device and coverage lists in pages of `GAPSIO_PAGE_SIZE` entries, with a tab-separated search index (`endpoint-devices.tsv`) and a fingerprint list for drift detection |
+| `state/endpoint-devices/`, `state/endpoint-coverage/`, `state/endpoint-vulnerabilities/` | Device, coverage and vulnerability lists in pages of `GAPSIO_PAGE_SIZE` entries, with a tab-separated search index (`endpoint-devices.tsv`) and a fingerprint list for drift detection |
 | `snapshots` | Dated snapshots of every run (optionally immutable) |
 | `config` | Your custom baseline (`mdav-baseline.json`) and control mapping (`control-mapping.json`) |
 

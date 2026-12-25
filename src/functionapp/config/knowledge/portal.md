@@ -19,7 +19,7 @@ App Service Authentication (Entra ID).
 
 | Area | Views |
 |---|---|
-| Endpoint | Overview, Findings, Exclusions (policy, local, indicators, EDR), ASR rules (rules, device groups, devices, exclusions), Devices, Baseline, Policy conflicts, Device control, Attack disruption, Detection rules |
+| Endpoint | Overview, Findings, Exclusions (policy, local, indicators, EDR), ASR rules (rules, device groups, devices, exclusions), Devices, Exploitable vulnerabilities, Baseline, Policy conflicts, Device control, Attack disruption, Detection rules |
 | Office 365 (MDO) | Office overview, Anti-phish & drift, Policy map, Policy changes (400d), Quarantine releases, Teams protection, SharePoint & cross-workload ([module](modules/office-preview.md)) |
 | Purview DLP (preview) | Purview overview (`AlertInfo` + `BehaviorInfo`), Capable & silent devices, Purview licensing, Compliance roles, Hunting probes ([module](modules/purview-preview.md)) |
 | AI agents | Agents (cloud / local), MCP servers, Conditional Access ([module](modules/agents.md)) |

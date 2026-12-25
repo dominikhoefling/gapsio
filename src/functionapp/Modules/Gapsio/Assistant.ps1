@@ -19,6 +19,7 @@ $script:GapsioAssistantViews = @(
     @{ view = 'exclusions'; module = 'endpoint'; en = 'Defender AV exclusions from Intune policies, local registry/mdatp and allow indicators; usage (unused), scope' }
     @{ view = 'asr'; module = 'endpoint'; en = 'Attack surface reduction rules: target vs effective mode per rule and device' }
     @{ view = 'devices'; module = 'endpoint'; en = 'Device list with search (?q=name), issues, OS, groups; device detail (#/device?id=)' }
+    @{ view = 'vulnerabilities'; module = 'endpoint'; en = 'Exploitable vulnerabilities (CVEs from Defender Vulnerability Management) on devices with weakened protection or internet exposure, sorted by priority' }
     @{ view = 'baseline'; module = 'endpoint'; en = 'MDAV baseline comparison (what you want vs what Intune configures)' }
     @{ view = 'conflicts'; module = 'endpoint'; en = 'Policy conflicts: the same setting with different values from two or more Intune policies' }
     @{ view = 'devicecontrol'; module = 'endpoint'; en = 'Device control: USB storage in use versus device control policies' }

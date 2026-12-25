@@ -41,6 +41,7 @@ function New-GapsioDevice {
         troubleshooting30d = 0; troubleshootingActive = $false; troubleshootingLast = $null; tampering30d = 0; tamperingLast = $null
         thirdPartyAv = @(); osBuild = $null; connectivityType = $null; wsl = $null; wslPlugin = $null
         quickScanDays = $null; fullScanDays = $null; fullScanNever = $null; avPlatformRing = $null; avSignatureRing = $null; avEngineRing = $null
+        exploitableCves = $null; cves = @()   # listed CVEs on this device (Get-GapsioVulnerabilityFacts); $null = not evaluated
     }
 }
 
@@ -3103,6 +3104,232 @@ function Merge-GapsioDeviceFindings {
     @($out | Sort-Object { $script:GapsioSeverityOrder[$_.severity] }, category, { Get-GapsioProp $_.title 'en' })
 }
 
+#region Exploitable vulnerabilities on weakened devices (Defender Vulnerability Management + own device state)
+# Reason codes for weakened protection on a device. Texts are translated here (findings) and in the portal (vr.*).
+$script:GapsioWeaknessText = [ordered]@{
+    TamperOff          = @('Tamper Protection off', 'Tamper Protection aus')
+    AvOff              = @('antivirus or real-time protection off', 'Virenschutz oder Echtzeitschutz aus')
+    Passive            = @('Defender Antivirus in passive mode', 'Defender Antivirus im passiven Modus')
+    EdrBlockOff        = @('EDR in block mode off', 'EDR im Blockmodus aus')
+    CloudOff           = @('cloud protection off', 'Cloud-Schutz aus')
+    AsrBelow           = @('ASR rules below the target mode', 'ASR-Regeln unter dem Zielmodus')
+    HighRiskExclusions = @('high-risk local exclusions', 'riskante lokale Ausschlüsse')
+}
+
+function Get-GapsioDeviceWeakness {
+    <#
+    .SYNOPSIS
+    Reason codes why Gapsio considers the protection of a device weakened (from the device record built by this run;
+    call after Get-GapsioEndpointFindings, which sets localExclusionsHighRisk).
+    #>
+    param($Device)
+    $c = $Device.checks
+    $get = { param($k) if ($c -and $c.Contains($k)) { [string]$c[$k] } else { '' } }
+    @(
+        if ((& $get 'TamperProtection') -eq 'BAD') { 'TamperOff' }
+        if ((& $get 'AntivirusEnabled') -eq 'BAD' -or (& $get 'RealtimeProtection') -eq 'BAD') { 'AvOff' }
+        if ([string]$Device.avMode -in '1', '2') { 'Passive' }
+        if ((& $get 'EdrBlockMode') -eq 'BAD') { 'EdrBlockOff' }
+        if ((& $get 'CloudProtection') -eq 'BAD') { 'CloudOff' }
+        if ([int]$Device.asrBelowMinimum -gt 0) { 'AsrBelow' }
+        if ([int]$Device.localExclusionsHighRisk -gt 0) { 'HighRiskExclusions' }
+    )
+}
+
+function ConvertTo-GapsioHuntingArray {
+    # Dynamic hunting columns arrive as arrays or as JSON text depending on the API path.
+    param($Value)
+    if ($null -eq $Value) { return @() }
+    if ($Value -is [string]) { if (-not $Value.Trim()) { return @() }; try { $Value = $Value | ConvertFrom-Json } catch { return @($Value) } }
+    @($Value | Where-Object { $null -ne $_ } | ForEach-Object { [string]$_ })
+}
+
+function Get-GapsioVulnerabilityFacts {
+    <#
+    .SYNOPSIS
+    Exploitable or critical/high CVEs from Defender Vulnerability Management (DeviceTvmSoftwareVulnerabilities joined
+    with DeviceTvmSoftwareVulnerabilitiesKB), correlated with the protection state Gapsio found on each device.
+    Feature 'hunting' (ThreatHunting.Read.All). The tables exist only with Defender Vulnerability Management / Defender
+    for Endpoint P2 – without them the result is state 'unavailable' with a notice, not a failed run.
+    Priority score 0–100: exploit available +40; CVSS ≥ 9 +20 (≥ 7 +10); ≥ 1 internet-facing device +15;
+    ≥ 1 device with weakened protection +15; ≥ 1 high-value device +10.
+    #>
+    param([hashtable]$Devices)
+    $limit = 200; $l = Get-GapsioSetting -Name 'GAPSIO_CVE_LIMIT' -Default '200'; if ($l -match '^\d+$') { $limit = [Math]::Min(1000, [Math]::Max(1, [int]$l)) }
+    $ageDays = 30; $a = Get-GapsioSetting -Name 'GAPSIO_CVE_AGE_DAYS' -Default '30'; if ($a -match '^\d+$') { $ageDays = [int]$a }
+    $out = [ordered]@{ state = 'off'; reason = $null; correlated = $false; limit = $limit; ageDays = $ageDays; totalCves = 0; totalExploitable = 0; truncated = $false; items = @() }
+    if (-not (Test-GapsioFeature -Name 'hunting')) { $out.reason = 'NoHunting'; return [pscustomobject]$out }
+
+    $qCves = @"
+// GapsioCves
+let kb = DeviceTvmSoftwareVulnerabilitiesKB
+| summarize arg_max(LastModifiedTime, CvssScore, IsExploitAvailable, PublishedDate) by CveId;
+let per = materialize(DeviceTvmSoftwareVulnerabilities
+| join kind=inner kb on CveId
+| extend Cvss = todouble(CvssScore), Exploit = iff(tobool(IsExploitAvailable), 1, 0)
+| where Exploit == 1 or Cvss >= 7 or VulnerabilitySeverityLevel in~ ("Critical", "High")
+| summarize Devices = dcount(DeviceId), Software = make_set(strcat(SoftwareVendor, " ", SoftwareName, " ", SoftwareVersion), 5),
+    Update = take_anyif(RecommendedSecurityUpdate, isnotempty(RecommendedSecurityUpdate)), Tags = make_set(tostring(CveTags), 5),
+    Severity = take_any(VulnerabilitySeverityLevel), Cvss = max(Cvss), Exploit = max(Exploit), Published = min(PublishedDate) by CveId);
+per
+| extend TotalCves = toscalar(per | count), TotalExploitable = toscalar(per | where Exploit == 1 | count)
+| order by Exploit desc, Cvss desc, Devices desc, CveId asc
+| take $($limit + 1)
+"@
+    $before = @(Get-GapsioWarnings).Count
+    $rows = @(Invoke-GapsioHuntingSafe -Query $qCves -Context 'Advanced Hunting exploitable vulnerabilities (needs Defender Vulnerability Management)' -NoShard | Where-Object { $null -ne $_ })
+    if (@(Get-GapsioWarnings).Count -gt $before) {
+        $out.state = 'unavailable'
+        $out.reason = $(if ((@(Get-GapsioWarnings)[-1]) -match 'does not exist in this tenant') { 'TableMissing' } else { 'QueryFailed' })
+        return [pscustomobject]$out
+    }
+    $out.state = 'ok'
+    if ($rows.Count -gt $limit) { $out.truncated = $true; $rows = @($rows | Select-Object -First $limit) }
+    if ($rows.Count) { $out.totalCves = [int]$rows[0].TotalCves; $out.totalExploitable = [int]$rows[0].TotalExploitable }
+    $now = [DateTime]::UtcNow
+
+    # Which devices carry the listed CVEs (sharded: one row per device)
+    $byCve = @{}
+    if ($rows.Count) {
+        $ids = (@($rows | ForEach-Object { '"' + ([string]$_.CveId -replace '[^A-Za-z0-9\-_.]', '') + '"' }) -join ', ')
+        $qDev = @"
+// GapsioCveDevices
+let ids = dynamic([$ids]);
+DeviceTvmSoftwareVulnerabilities
+| where CveId in (ids)
+| summarize Cves = make_set(CveId, $($limit + 1)) by DeviceId
+"@
+        $before = @(Get-GapsioWarnings).Count
+        $devRows = @(Invoke-GapsioHuntingSafe -Query $qDev -Context 'Advanced Hunting devices per vulnerability' | Where-Object { $null -ne $_ })
+        $out.correlated = @(Get-GapsioWarnings).Count -eq $before
+        foreach ($r in $devRows) {
+            $id = [string]$r.DeviceId
+            foreach ($c in (ConvertTo-GapsioHuntingArray $r.Cves)) { if (-not $byCve.ContainsKey($c)) { $byCve[$c] = [System.Collections.Generic.List[string]]::new() }; $byCve[$c].Add($id) }
+        }
+    }
+
+    $weakCache = @{}
+    $items = foreach ($r in $rows) {
+        $cve = [string]$r.CveId
+        $cvss = $null; if ([string]$r.Cvss -match '^\d') { $cvss = [Math]::Round([double]$r.Cvss, 1) }
+        $exploit = [int]$r.Exploit -eq 1 -or [string]$r.Exploit -eq 'True'
+        $pub = $null; $age = $null
+        if ([string]$r.Published) { try { $p = ConvertTo-GapsioUtc ([string]$r.Published); $pub = $p.ToString('yyyy-MM-dd'); $age = [int][Math]::Floor(($now - $p).TotalDays) } catch { } }
+        $tags = @(foreach ($t in (ConvertTo-GapsioHuntingArray $r.Tags)) { ConvertTo-GapsioHuntingArray $t }) | Where-Object { $_ } | Sort-Object -Unique
+        $affected = @(foreach ($id in @($(if ($byCve.ContainsKey($cve)) { $byCve[$cve] }) | Sort-Object -Unique)) {
+                $d = if ($Devices -and $Devices.ContainsKey($id)) { $Devices[$id] } else { $null }
+                if (-not $weakCache.ContainsKey($id)) { $weakCache[$id] = @($(if ($d) { Get-GapsioDeviceWeakness -Device $d })) }
+                [pscustomobject]@{
+                    deviceId = $id; deviceName = $(if ($d) { [string]$d.deviceName } else { $id })
+                    weakenedReasons = @($weakCache[$id]); internetFacing = [bool]($d -and $d.internetFacing -eq $true); highValue = [bool]($d -and [string]$d.assetValue -eq 'High')
+                }
+            }) | Sort-Object @{ Expression = { $_.weakenedReasons.Count -gt 0 -or $_.internetFacing }; Descending = $true }, deviceName
+        $weak = @($affected | Where-Object { $_.weakenedReasons.Count })
+        $inet = @($affected | Where-Object { $_.internetFacing })
+        $hv = @($affected | Where-Object { $_.highValue })
+        $prio = $(if ($exploit) { 40 } else { 0 }) + $(if ($cvss -ge 9) { 20 } elseif ($cvss -ge 7) { 10 } else { 0 }) +
+        $(if ($inet.Count) { 15 } else { 0 }) + $(if ($weak.Count) { 15 } else { 0 }) + $(if ($hv.Count) { 10 } else { 0 })
+        $sev = [string]$r.Severity
+        $findingSev = $null
+        if ($exploit -and ($inet.Count -or $weak.Count)) { $findingSev = 'High' }
+        elseif ($exploit -and ($cvss -ge 7 -or $sev -in 'Critical', 'High') -and $null -ne $age -and $age -ge $ageDays) { $findingSev = 'Medium' }
+        $update = [string]$r.Update
+        $state = "exploit=$exploit; devices=$([int]$r.Devices); weakened=$($weak.Count); internetFacing=$($inet.Count); finding=$findingSev"
+        [pscustomobject]@{
+            key = Get-GapsioHash "vuln|$cve"; fp = Get-GapsioHash $state; label = $cve; state = $state
+            cveId = $cve; cvss = $cvss; severity = $sev; exploit = $exploit; publishedDate = $pub; ageDays = $age
+            update = $(if ($update) { $update } else { $null }); software = @(ConvertTo-GapsioHuntingArray $r.Software | ForEach-Object { $_.Trim() } | Where-Object { $_ }); cveTags = @($tags)
+            devices = [int]$r.Devices; listedDevices = $affected.Count; weakenedDevices = $weak.Count; internetFacingDevices = $inet.Count; highValueDevices = $hv.Count
+            weakenedReasons = @($weak | ForEach-Object { $_.weakenedReasons } | Sort-Object -Unique)
+            affected = @($affected | Select-Object -First 50); priority = $prio; findingSeverity = $findingSev
+        }
+    }
+    $out.items = @($items | Sort-Object @{ Expression = 'priority'; Descending = $true }, @{ Expression = { [double]$_.cvss }; Descending = $true }, cveId)
+    [pscustomobject]$out
+}
+
+function Set-GapsioDeviceVulnerabilities {
+    # Per-device view of the listed CVEs (device detail page): exploitable count and the top 20 by priority.
+    param([hashtable]$Devices, $Facts)
+    if (-not $Facts -or $Facts.state -ne 'ok' -or -not $Facts.correlated) { return }
+    $per = @{}
+    foreach ($v in @($Facts.items)) {
+        foreach ($a in @($v.affected)) { if (-not $per.ContainsKey($a.deviceId)) { $per[$a.deviceId] = [System.Collections.Generic.List[object]]::new() }; $per[$a.deviceId].Add($v) }
+    }
+    foreach ($d in $Devices.Values) {
+        $list = if ($per.ContainsKey($d.deviceId)) { @($per[$d.deviceId]) } else { @() }
+        $d.exploitableCves = @($list | Where-Object { $_.exploit }).Count
+        $d.cves = @($list | Select-Object -First 20 | ForEach-Object { [pscustomobject]@{ cveId = $_.cveId; cvss = $_.cvss; severity = $_.severity; exploit = $_.exploit; update = $_.update; priority = $_.priority } })
+    }
+}
+
+function Get-GapsioVulnerabilityFindings {
+    <#
+    .SYNOPSIS
+    Category 'Vulnerability'. High: exploit available AND (internet-facing OR weakened protection) on ≥ 1 device.
+    Medium: exploit available, CVSS ≥ 7 or severity Critical/High, published ≥ GAPSIO_CVE_AGE_DAYS ago, no weakened or
+    internet-facing device. Not exploitable: no finding (Defender Vulnerability Management already lists those).
+    At most GAPSIO_CVE_FINDINGS (default 25) individual findings; the rest is one aggregated finding per severity.
+    #>
+    param($Facts)
+    if (-not $Facts -or $Facts.state -ne 'ok') { return @() }
+    $f = [System.Collections.Generic.List[object]]::new()
+    $T = { param($en, $de) New-GapsioText -En $en -De $de }
+    $max = 25; $m = Get-GapsioSetting -Name 'GAPSIO_CVE_FINDINGS' -Default '25'; if ($m -match '^\d+$') { $max = [int]$m }
+    $names = { param($list) $n = @($list | Sort-Object); $s = ($n | Select-Object -First 10) -join ', '; if ($n.Count -gt 10) { $s += ', …' }; $s }
+    $reasonText = { param($codes, $i) (@($codes | ForEach-Object { if ($script:GapsioWeaknessText.Contains($_)) { $script:GapsioWeaknessText[$_][$i] } else { $_ } }) -join ', ') }
+    $hits = @($Facts.items | Where-Object { $_.findingSeverity } | Sort-Object @{ Expression = { if ($_.findingSeverity -eq 'High') { 0 } else { 1 } } }, @{ Expression = 'priority'; Descending = $true }, cveId)
+    $single = @($hits | Select-Object -First $max)
+    $tail = @($hits | Select-Object -Skip $max)
+    foreach ($v in $single) {
+        $all = @($v.affected | ForEach-Object { $_.deviceName })
+        $weak = @($v.affected | Where-Object { $_.weakenedReasons.Count })
+        $inet = @($v.affected | Where-Object { $_.internetFacing } | ForEach-Object { $_.deviceName })
+        $score = "CVSS $(if ($null -ne $v.cvss) { $v.cvss } else { '–' })$(if ($v.severity) { ", $($v.severity)" })"
+        $sw = $(if (@($v.software).Count) { @($v.software) -join '; ' } else { '–' })
+        $weakEn = (@($weak | Select-Object -First 10 | ForEach-Object { "$($_.deviceName) ($(& $reasonText $_.weakenedReasons 0))" }) -join '; ') + $(if ($weak.Count -gt 10) { '; …' } else { '' })
+        $weakDe = (@($weak | Select-Object -First 10 | ForEach-Object { "$($_.deviceName) ($(& $reasonText $_.weakenedReasons 1))" }) -join '; ') + $(if ($weak.Count -gt 10) { '; …' } else { '' })
+        $devText = $(if ($all.Count) { & $names $all } else { '–' })
+        if ($v.findingSeverity -eq 'High') {
+            $title = if ($weak.Count) { & $T "Exploitable $($v.cveId) on devices with weakened protection" "Ausnutzbare $($v.cveId) auf Geräten mit geschwächtem Schutz" }
+            else { & $T "Exploitable $($v.cveId) on internet-facing devices" "Ausnutzbare $($v.cveId) auf aus dem Internet erreichbaren Geräten" }
+            $detail = & $T "$($v.cveId) ($score) has a public exploit and affects $($v.devices) device(s): $devText. Software: $sw.$(if ($weak.Count) { " Protection weakened on $($weak.Count) of them: $weakEn." })$(if ($inet.Count) { " Internet-facing: $(& $names $inet)." }) An exploit against a device whose Defender protection is weakened or that is reachable from the internet is the most likely way in." `
+                "$($v.cveId) ($score) hat einen öffentlichen Exploit und betrifft $($v.devices) Gerät(e): $devText. Software: $sw.$(if ($weak.Count) { " Davon mit geschwächtem Schutz: $($weak.Count) – $weakDe." })$(if ($inet.Count) { " Aus dem Internet erreichbar: $(& $names $inet)." }) Ein Exploit gegen ein Gerät mit geschwächtem Defender-Schutz oder mit Erreichbarkeit aus dem Internet ist der wahrscheinlichste Weg hinein."
+        }
+        else {
+            $title = & $T "Exploitable $($v.cveId) unpatched for $($v.ageDays) days" "Ausnutzbare $($v.cveId) seit $($v.ageDays) Tagen ungepatcht"
+            $detail = & $T "$($v.cveId) ($score, published $($v.publishedDate)) has a public exploit and affects $($v.devices) device(s): $devText. Software: $sw. Protection on these devices is not weakened and none is internet-facing, but the patch is overdue." `
+                "$($v.cveId) ($score, veröffentlicht $($v.publishedDate)) hat einen öffentlichen Exploit und betrifft $($v.devices) Gerät(e): $devText. Software: $sw. Der Schutz dieser Geräte ist nicht geschwächt und keines ist aus dem Internet erreichbar, aber der Patch ist überfällig."
+        }
+        $fixEn = $(if ($v.update) { "Install $($v.update) on the affected devices" } else { 'Defender Vulnerability Management lists no security update – update or remove the affected software or apply the vendor mitigation' })
+        $fixDe = $(if ($v.update) { "$($v.update) auf den betroffenen Geräten installieren" } else { 'Defender Vulnerability Management nennt kein Sicherheitsupdate – betroffene Software aktualisieren oder entfernen oder die Hersteller-Mitigation anwenden' })
+        $rec = & $T "$fixEn (Defender portal → Vulnerability management → Weaknesses → $($v.cveId)).$(if ($weak.Count) { ' Until then restore the protection on the weakened devices (see the device pages in Gapsio).' })" `
+            "$fixDe (Defender-Portal → Schwachstellenmanagement → Schwachstellen → $($v.cveId)).$(if ($weak.Count) { ' Bis dahin den Schutz auf den geschwächten Geräten wiederherstellen (siehe Geräteseiten in Gapsio).' })"
+        $x = New-GapsioFinding -Severity $v.findingSeverity -Category 'Vulnerability' -Title $title -Detail $detail -Recommendation $rec -Subject "vuln|$($v.cveId)" -StableKey
+        $x | Add-Member -NotePropertyName deviceCount -NotePropertyValue $v.devices
+        $x | Add-Member -NotePropertyName deviceSample -NotePropertyValue @($all | Sort-Object | Select-Object -First 10)
+        $f.Add($x)
+    }
+    foreach ($sev in 'High', 'Medium') {
+        $rest = @($tail | Where-Object { $_.findingSeverity -eq $sev })
+        if (-not $rest.Count) { continue }
+        $cves = @($rest | ForEach-Object { $_.cveId })
+        $devs = @($rest | ForEach-Object { $_.affected } | ForEach-Object { $_.deviceName } | Sort-Object -Unique)
+        $cveText = ($cves | Select-Object -First 10) -join ', '; if ($cves.Count -gt 10) { $cveText += ', …' }
+        $title = if ($sev -eq 'High') { & $T "$($rest.Count) further exploitable vulnerabilities on weakened or internet-facing devices" "$($rest.Count) weitere ausnutzbare Schwachstellen auf geschwächten oder aus dem Internet erreichbaren Geräten" }
+        else { & $T "$($rest.Count) further exploitable vulnerabilities unpatched for $($Facts.ageDays)+ days" "$($rest.Count) weitere ausnutzbare Schwachstellen seit $($Facts.ageDays)+ Tagen ungepatcht" }
+        $x = New-GapsioFinding -Severity $sev -Category 'Vulnerability' -Title $title `
+            -Detail (& $T "Beyond the $max individually listed vulnerabilities: $cveText. Devices: $(& $names $devs)." "Über die $max einzeln aufgeführten Schwachstellen hinaus: $cveText. Geräte: $(& $names $devs).") `
+            -Recommendation (& $T 'Work through the list in Endpoint → Exploitable vulnerabilities (sorted by priority) and install the recommended updates.' 'Die Liste unter Endpoint → Ausnutzbare Schwachstellen (nach Priorität sortiert) abarbeiten und die empfohlenen Updates installieren.') `
+            -Subject "vuln|$($sev.ToLowerInvariant())-tail" -StableKey
+        $x | Add-Member -NotePropertyName deviceCount -NotePropertyValue $devs.Count
+        $x | Add-Member -NotePropertyName deviceSample -NotePropertyValue @($devs | Select-Object -First 10)
+        $f.Add($x)
+    }
+    @($f)
+}
+#endregion
+
 function Invoke-GapsioEndpointCollection {
     <#
     .SYNOPSIS
@@ -3155,6 +3382,14 @@ function Invoke-GapsioEndpointCollection {
         @(Get-GapsioResponseFindings -Facts $response -WindowsDevices @($devices.Values | Where-Object { $_.os -eq 'Windows' }).Count) +
         @(Get-GapsioFleetFindings -Devices $devices -Facts $fleet) + @(Get-GapsioHygieneFindings -Devices $devices -Facts $hygiene -Asr $asr) + @(Get-GapsioMtdFindings -Facts $mtd -Devices $devices) +
         @(Get-GapsioPolicyConflictFindings -Conflicts $conflicts) + @(Get-GapsioDeviceControlFindings -DeviceControl $deviceControl) + @(Get-GapsioDisruptionFindings -Readiness $disruption) + @(Get-GapsioDetectionRuleFindings -Detections $detections) + @(Get-GapsioMultiAdminApprovalFindings -Maa $maa -HasDefenderPolicies ([bool](@($pol.SettingValues).Count -gt 0)))
+    # After Get-GapsioEndpointFindings on purpose: the correlation needs localExclusionsHighRisk per device
+    $vulns = $null
+    try {
+        $vulns = Get-GapsioVulnerabilityFacts -Devices $devices
+        Set-GapsioDeviceVulnerabilities -Devices $devices -Facts $vulns
+        $findings = @($findings) + @(Get-GapsioVulnerabilityFindings -Facts $vulns)
+    }
+    catch { Add-GapsioWarning "Exploitable vulnerabilities: $($_.Exception.Message)" }
     Set-GapsioStaleFindings -Findings $findings -Devices $devices
     $findings = @(Merge-GapsioDeviceFindings -Findings $findings)
 
@@ -3208,6 +3443,17 @@ function Invoke-GapsioEndpointCollection {
             disruptionGaps         = $(if ($disruption) { [int]$disruption.summary.gaps } else { $null })
             detectionRules         = $(if ($detections -and $detections.status -eq 'ok') { @($detections.rules).Count } else { $null })
             detectionRulesOff      = $(if ($detections -and $detections.status -eq 'ok') { @($detections.rules | Where-Object { $_.status -ne 'enabled' }).Count } else { $null })
+            vulnerabilities        = $(if ($vulns) {
+                    $vi = @($vulns.items)
+                    [ordered]@{
+                        state = $vulns.state; reason = $vulns.reason; correlated = $vulns.correlated; cves = $vulns.totalCves; exploitable = $vulns.totalExploitable
+                        listed = $vi.Count; truncated = $vulns.truncated; limit = $vulns.limit; ageDays = $vulns.ageDays
+                        devicesAffected = @($vi | ForEach-Object { $_.affected } | ForEach-Object { $_.deviceId } | Sort-Object -Unique).Count
+                        weakenedDevices = @($vi | ForEach-Object { $_.affected } | Where-Object { $_.weakenedReasons.Count } | ForEach-Object { $_.deviceId } | Sort-Object -Unique).Count
+                        internetFacingDevices = @($vi | Where-Object { $_.exploit } | ForEach-Object { $_.affected } | Where-Object { $_.internetFacing } | ForEach-Object { $_.deviceId } | Sort-Object -Unique).Count
+                        high = @($vi | Where-Object { $_.findingSeverity -eq 'High' }).Count; medium = @($vi | Where-Object { $_.findingSeverity -eq 'Medium' }).Count
+                    }
+                } else { [ordered]@{ state = 'error'; reason = 'QueryFailed' } })
             fleet                  = [ordered]@{
                 internetFacingHigh    = @($deviceList | Where-Object { $_.internetFacing -eq $true -and $_.exposure -eq 'High' }).Count
                 troubleshootingActive = @($deviceList | Where-Object { $_.troubleshootingActive }).Count
@@ -3241,6 +3487,7 @@ function Invoke-GapsioEndpointCollection {
         detectionRules       = @($(if ($detections) { $detections.rules } else { @() }))
         detectionRulesStatus = $(if ($detections) { $detections.status } else { 'off' })
         multiAdminApproval   = $maa
+        vulnerabilities      = @($(if ($vulns) { $vulns.items } else { @() }))
         findings             = @($findings)
         seenDefenderSettings = $seen
         warnings             = @(Get-GapsioWarnings)
@@ -3248,7 +3495,7 @@ function Invoke-GapsioEndpointCollection {
 
     Set-GapsioBlob -Container 'state' -Name 'endpoint-localstate.json' -Object @($local)
     $r = Save-GapsioSnapshot -Module 'endpoint' -Snapshot $snapshot -Collections @('policyExclusions', 'localExclusions', 'indicators', 'devices', 'coverage', 'baseline', 'asrRules', 'asrGroups', 'policyConflicts', 'detectionRules', 'findings') -Started $started `
-        -Paged @('devices', 'coverage') -Index @{ devices = $script:GapsioDeviceIndexColumns; coverage = @('deviceId', 'deviceName', 'status', 'os', 'source', 'user', 'lastSeen', 'aadDeviceId', 'intuneDeviceId') }
+        -Paged @('devices', 'coverage', 'vulnerabilities') -Index @{ devices = $script:GapsioDeviceIndexColumns; coverage = @('deviceId', 'deviceName', 'status', 'os', 'source', 'user', 'lastSeen', 'aadDeviceId', 'intuneDeviceId'); vulnerabilities = @('cveId', 'cvss', 'severity', 'exploit', 'devices', 'weakenedDevices', 'internetFacingDevices', 'priority', 'findingSeverity') }
     Write-Information "Gapsio endpoint: done, $($r.changes) change(s), $($r.warnings) warning(s)." -InformationAction Continue
     $r
 }
