@@ -6,7 +6,9 @@ description: Step-by-step quick start to deploy Gapsio into your Azure subscript
 # Quick start
 
 This installs Gapsio with the default features (Endpoint with Advanced Hunting, allow indicators and coverage gaps, AI agents) into a
-new resource group. It takes about 10 minutes.
+new resource group. It takes about 10 minutes; the first complete picture is available after up to 24 hours (see
+[First run](#install)). Gapsio runs as the free [Community edition](licensing.md) until you enter a licence key, and
+the Azure resources it creates usually cost a few euros per month ([operations](operations.md)).
 
 ## What you need
 

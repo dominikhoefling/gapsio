@@ -48,6 +48,10 @@ Expand-Archive gapsio.zip -DestinationPath . -Force; cd gapsio
 ./setup/Install-Gapsio.ps1 -ResourceGroup rg-gapsio -Location westeurope
 ```
 
+Prefer the Azure portal? [![Deploy to Azure](https://aka.ms/deploytoazurebutton)](https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2Fdominikhoefling%2Fgapsio%2Fmain%2Fdeploy%2Fazuredeploy.json)
+creates the Azure resources; run `Install-Gapsio.ps1` afterwards for the Entra permissions – see
+[Deploy to Azure button](docs/installation.md#deploy-to-azure-button).
+
 Large organisations: the identity team can create the app registrations up front
 (`setup/New-GapsioAppRegistrations.ps1`), the Azure team only attaches them – see
 [separation of duties](docs/separation-of-duties.md).
