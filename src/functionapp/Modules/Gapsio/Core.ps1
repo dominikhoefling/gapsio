@@ -11,6 +11,13 @@ $script:GapsioDefaultRepository = 'dominikhoefling/gapsio'
 #region Configuration & warnings
 function Get-GapsioSetting {
     param([Parameter(Mandatory)][string]$Name, [string]$Default)
+    # MSP fleet: inside a customer tenant context the tenant ID is the customer's, so tokens, licence checks, snapshots
+    # and every module follow the context without knowing about it. A licence key from the app settings belongs to the
+    # home tenant and is not offered to customer tenants (each customer tenant stores its own key in the portal).
+    if ($script:GapsioTenantContext) {
+        if ($Name -eq 'GAPSIO_TENANT_ID') { return $script:GapsioTenantContext.id }
+        if ($Name -eq 'GAPSIO_LICENSE_KEY') { return $Default }
+    }
     $v = [Environment]::GetEnvironmentVariable($Name)
     if ([string]::IsNullOrWhiteSpace($v)) { return $Default }
     $v
@@ -25,8 +32,148 @@ function Get-GapsioModules {
     modules are optional.
     #>
     $raw = Get-GapsioSetting -Name 'GAPSIO_MODULES' -Default 'endpoint,agents'
-    @($raw -split '[,; ]+' | ForEach-Object { $_.Trim().ToLowerInvariant() } | Where-Object { $_ -in 'endpoint', 'agents', 'access', 'licensing', 'officepreview', 'purviewpreview', 'digest' } | Select-Object -Unique)
+    $all = @($raw -split '[,; ]+' | ForEach-Object { $_.Trim().ToLowerInvariant() } | Where-Object { $_ -in 'endpoint', 'agents', 'access', 'licensing', 'officepreview', 'purviewpreview', 'digest' } | Select-Object -Unique)
+    # A customer tenant can be limited to a subset of the installation's modules (GAPSIO_TENANTS: tid=Name|endpoint,agents)
+    $ctx = $script:GapsioTenantContext
+    if ($ctx -and @($ctx.modules).Count) { return @($all | Where-Object { $ctx.modules -contains $_ }) }
+    $all
 }
+
+#region Tenants (MSP fleet)
+$script:GapsioTenantContext = $null
+
+function Get-GapsioHomeTenantId {
+    # The tenant the installation runs in (independent of a customer tenant context).
+    [Environment]::GetEnvironmentVariable('GAPSIO_TENANT_ID')
+}
+
+$script:GapsioTenantWarned = [System.Collections.Generic.HashSet[string]]::new()
+
+function Get-GapsioTenants {
+    <#
+    .SYNOPSIS
+    Customer tenants of an MSP installation from the app setting GAPSIO_TENANTS. Entries are separated by ';' or line
+    breaks: <tenant-id>=<display name>[|<module>,<module>]. The module list limits the tenant to a subset of
+    GAPSIO_MODULES. The home tenant, duplicates and entries without a valid tenant ID are ignored (with a warning).
+    #>
+    $raw = [Environment]::GetEnvironmentVariable('GAPSIO_TENANTS')
+    if ([string]::IsNullOrWhiteSpace($raw)) { return @() }
+    $homeId = [string](Get-GapsioHomeTenantId)
+    $seen = @{}
+    $out = [System.Collections.Generic.List[object]]::new()
+    foreach ($entry in ($raw -split '[;\r\n]+')) {
+        $e = $entry.Trim()
+        if (-not $e) { continue }
+        $idPart, $rest = $e -split '=', 2
+        $guid = [guid]::Empty
+        if (-not [guid]::TryParse($idPart.Trim(), [ref]$guid)) {
+            # Parsed on every request: warn once per runspace and entry, not on every call
+            if (-not $script:GapsioTenantWarned.Contains($e)) { $null = $script:GapsioTenantWarned.Add($e); Write-Warning "GAPSIO_TENANTS: '$idPart' is not a tenant ID – entry skipped." }
+            continue
+        }
+        $id = $guid.ToString()
+        if ($id -eq $homeId.ToLowerInvariant() -or $seen.ContainsKey($id)) { continue }
+        $seen[$id] = $true
+        $namePart, $modPart = ([string]$rest) -split '\|', 2
+        $name = ([string]$namePart).Trim(); if (-not $name) { $name = $id }
+        $mods = @(([string]$modPart) -split '[,\s]+' | ForEach-Object { $_.Trim().ToLowerInvariant() } | Where-Object { $_ })
+        $out.Add([pscustomobject]@{ id = $id; name = $name; modules = $mods })
+    }
+    @($out.ToArray())
+}
+
+function Get-GapsioTenantContext { $script:GapsioTenantContext }
+
+function Set-GapsioTenantContext {
+    <#
+    .SYNOPSIS
+    Switches the module to a customer tenant of GAPSIO_TENANTS (or back to the home tenant with an empty ID or the home
+    tenant's ID). Customer tenants are read through the multi-tenant data-access app (GAPSIO_DATA_APP_ID) that the
+    managed identity signs in to without a secret; their state and snapshots live under tenants/<tenant-id>/.
+    #>
+    param([AllowEmptyString()][AllowNull()][string]$TenantId)
+    if ([string]::IsNullOrWhiteSpace($TenantId) -or $TenantId.Trim() -ieq [string](Get-GapsioHomeTenantId)) { $script:GapsioTenantContext = $null; return $null }
+    $t = @(Get-GapsioTenants) | Where-Object { $_.id -ieq $TenantId.Trim() } | Select-Object -First 1
+    if (-not $t) { throw [System.ArgumentException]::new("Tenant '$TenantId' is not configured in GAPSIO_TENANTS.") }
+    if (-not [Environment]::GetEnvironmentVariable('GAPSIO_DATA_APP_ID')) { throw [System.InvalidOperationException]::new('Customer tenants need the multi-tenant data-access app (GAPSIO_DATA_APP_ID). See docs/msp.md.') }
+    $script:GapsioTenantContext = $t
+    $t
+}
+
+function Get-GapsioTenantLabel {
+    # Display name of the current tenant for notifications and reports ($null in the home tenant without GAPSIO_TENANT_NAME).
+    if ($script:GapsioTenantContext) { return $script:GapsioTenantContext.name }
+    [Environment]::GetEnvironmentVariable('GAPSIO_TENANT_NAME')
+}
+
+function Start-GapsioFleetRuns {
+    <#
+    .SYNOPSIS
+    Queues a run of a module for every customer tenant that has the module enabled. Each tenant then runs in its own
+    function execution (own timeout, own retry), so one slow or failing customer does not hold up the others.
+    Returns the number of queued runs.
+    #>
+    param([Parameter(Mandatory)][string]$Module, [string]$RequestedBy = 'schedule')
+    if ($script:GapsioTenantContext) { return 0 }
+    $tenants = @(Get-GapsioTenants)
+    if (-not $tenants.Count) { return 0 }
+    if (-not [Environment]::GetEnvironmentVariable('GAPSIO_DATA_APP_ID')) { Write-Warning 'GAPSIO_TENANTS is set, but GAPSIO_DATA_APP_ID is not – customer tenants are skipped.'; return 0 }
+    $global = Get-GapsioModules
+    $n = 0
+    foreach ($t in $tenants) {
+        $mods = if (@($t.modules).Count) { @($global | Where-Object { $t.modules -contains $_ }) } else { $global }
+        if ($Module -ne 'all' -and $mods -notcontains $Module) { continue }
+        try {
+            Add-GapsioQueueMessage -Text (ConvertTo-Json -Compress -InputObject @{ module = $Module; tenant = $t.id; requestedBy = $RequestedBy; at = [DateTime]::UtcNow.ToString('o') })
+            $n++
+        }
+        catch { Write-Warning "Run for tenant $($t.name) could not be queued: $($_.Exception.Message)" }
+    }
+    $n
+}
+
+function Get-GapsioFleetStatus {
+    <#
+    .SYNOPSIS
+    One row per tenant (home tenant first) for the MSP overview: open findings of the latest run per module, when each
+    module last ran, stale modules (no run within GAPSIO_FLEET_STALE_HOURS, default 48) and the tenant's licence.
+    Reads only the small run index and licence of each tenant, never the full snapshots.
+    #>
+    $staleHours = [int](Get-GapsioSetting -Name 'GAPSIO_FLEET_STALE_HOURS' -Default '48')
+    $now = [DateTime]::UtcNow
+    $prev = $script:GapsioTenantContext
+    $list = @([pscustomobject]@{ id = [string](Get-GapsioHomeTenantId); name = $(if ($n = [Environment]::GetEnvironmentVariable('GAPSIO_TENANT_NAME')) { $n } else { $null }); modules = @(); home = $true }) +
+    @(Get-GapsioTenants | ForEach-Object { $_ | Add-Member -NotePropertyName home -NotePropertyValue $false -PassThru -Force })
+    $rows = [System.Collections.Generic.List[object]]::new()
+    try {
+        foreach ($t in $list) {
+            $row = [ordered]@{ id = $t.id; name = $t.name; home = $t.home; modules = @(); findings = [ordered]@{ Critical = 0; High = 0; Medium = 0; Low = 0 }
+                lastRun = $null; stale = @(); runs = @(); warnings = 0; license = $null; error = $null }
+            try {
+                $script:GapsioTenantContext = if ($t.home) { $null } else { $t }
+                $mods = @(Get-GapsioModules)
+                $row.modules = $mods
+                $runs = @(Get-GapsioBlob -Container 'state' -Name 'runs.json' | Where-Object { $_ })
+                foreach ($m in $mods) {
+                    $r = $runs | Where-Object { $_.module -eq $m } | Select-Object -First 1
+                    $at = $null; if ($r) { try { $at = ConvertTo-GapsioUtc $r.at } catch { $at = $null } }
+                    if (-not $at -or $at -lt $now.AddHours(-$staleHours)) { $row.stale += $m }
+                    if (-not $r) { continue }
+                    foreach ($s in 'Critical', 'High', 'Medium', 'Low') { $row.findings[$s] += [int](Get-GapsioProp $r.findings $s) }
+                    $row.warnings += [int]$r.warnings
+                    $row.runs += [ordered]@{ module = $m; at = $r.at; changes = $r.changes; findings = $r.findings; warnings = $r.warnings }
+                    if ($at -and (-not $row.lastRun -or $at -gt (ConvertTo-GapsioUtc $row.lastRun))) { $row.lastRun = $at.ToString('o') }
+                }
+                try { $l = Get-GapsioLicense; $row.license = [ordered]@{ status = $l.status; plan = $l.plan; customer = $l.customer; expires = $l.expires; daysLeft = $l.daysLeft } } catch { $row.license = $null }
+            }
+            catch { $row.error = $_.Exception.Message }
+            $rows.Add([pscustomobject]$row)
+        }
+    }
+    finally { $script:GapsioTenantContext = $prev }
+    [pscustomobject]@{ generatedAt = $now.ToString('o'); staleHours = $staleHours; tenants = @($rows.ToArray()) }
+}
+#endregion
 
 function Test-GapsioFeature {
     <#
@@ -108,16 +255,19 @@ function Get-GapsioToken {
     Gets a token of the (user-assigned) managed identity for a resource. No secret, no certificate.
     #>
     param([Parameter(Mandatory)][string]$Resource)
-    $cached = $script:GapsioTokens[$Resource]
-    if ($cached -and $cached.ExpiresOn -gt [DateTime]::UtcNow.AddMinutes(5)) { return $cached.Token }
-
     # Optional: a pre-created data-access app registration (GAPSIO_DATA_APP_ID). The managed identity signs in to it via
     # workload identity federation (no secret). Storage and Azure OpenAI (Azure RBAC) always use the managed identity directly.
+    # Data-app tokens are cached per tenant: an MSP installation reads several customer tenants with the same app.
     $dataApp = Get-GapsioSetting -Name 'GAPSIO_DATA_APP_ID'
-    if ($dataApp -and $Resource -notmatch 'storage\.azure\.com|AzureADTokenExchange|cognitiveservices\.azure\.com') {
+    $viaApp = $dataApp -and $Resource -notmatch 'storage\.azure\.com|AzureADTokenExchange|cognitiveservices\.azure\.com'
+    $tenant = Get-GapsioSetting -Name 'GAPSIO_TENANT_ID'
+    $cacheKey = if ($viaApp) { "$tenant|$Resource" } else { $Resource }
+    $cached = $script:GapsioTokens[$cacheKey]
+    if ($cached -and $cached.ExpiresOn -gt [DateTime]::UtcNow.AddMinutes(5)) { return $cached.Token }
+
+    if ($viaApp) {
         $assertion = Get-GapsioToken -Resource 'api://AzureADTokenExchange'
         $loginHost = Get-GapsioSetting -Name 'GAPSIO_LOGIN_HOST' -Default 'login.microsoftonline.com'
-        $tenant = Get-GapsioSetting -Name 'GAPSIO_TENANT_ID'
         $r = Invoke-RestMethod -Method Post -Uri "https://$loginHost/$tenant/oauth2/v2.0/token" -ContentType 'application/x-www-form-urlencoded' -Body @{
             client_id             = $dataApp
             scope                 = "$($Resource.TrimEnd('/'))/.default"
@@ -125,7 +275,7 @@ function Get-GapsioToken {
             client_assertion_type = 'urn:ietf:params:oauth:client-assertion-type:jwt-bearer'
             client_assertion      = $assertion
         }
-        $script:GapsioTokens[$Resource] = @{ Token = $r.access_token; ExpiresOn = [DateTime]::UtcNow.AddSeconds([Math]::Min([int]$r.expires_in, 3600)) }
+        $script:GapsioTokens[$cacheKey] = @{ Token = $r.access_token; ExpiresOn = [DateTime]::UtcNow.AddSeconds([Math]::Min([int]$r.expires_in, 3600)) }
         return $r.access_token
     }
 
@@ -463,6 +613,11 @@ function Get-GapsioStorageAccount {
 
 function Get-GapsioBlobUri {
     param([string]$Container, [string]$Name)
+    # Customer tenants of an MSP installation keep their state and snapshots under tenants/<tenant-id>/ in the same
+    # containers. Shared: the update check (state/release.json) and the config container (custom baseline, control mapping).
+    if ($script:GapsioTenantContext -and $Container -in 'state', 'snapshots' -and -not ($Container -eq 'state' -and $Name -eq 'release.json')) {
+        $Name = "tenants/$($script:GapsioTenantContext.id)/$Name"
+    }
     $suffix = Get-GapsioSetting -Name 'GAPSIO_STORAGE_SUFFIX' -Default 'core.windows.net'
     "https://$(Get-GapsioStorageAccount).blob.$suffix/$Container/$Name"
 }
@@ -1301,17 +1456,20 @@ function Send-GapsioNotification {
     if (-not $new.Count) { return $null }
     $assigned = @{}; foreach ($a in Get-GapsioAssignments) { if ($a.assignee) { $assigned[[string]$a.key] = $a.assignee } }
     $who = { param($f) $a = $assigned[[string]$f.key]; if ($a) { if ($a.mail) { "$($a.displayName) <$($a.mail)>" } else { [string]$a.displayName } } else { $null } }
-    $portal = if ($env:WEBSITE_HOSTNAME) { "https://$($env:WEBSITE_HOSTNAME)/#/findings" } else { $null }
+    # MSP fleet: name the customer tenant and open the portal directly in it
+    $ctx = Get-GapsioTenantContext
+    $portal = if ($env:WEBSITE_HOSTNAME) { "https://$($env:WEBSITE_HOSTNAME)/$(if ($ctx) { "?tenant=$($ctx.id)" })#/findings" } else { $null }
     $lines = @($new | Select-Object -First 15 | ForEach-Object { "**$($_.severity)** · $(Get-GapsioProp $_.title 'en')$(if ($_.deviceName) { " · $($_.deviceName)" })$(if ($w = & $who $_) { " · → $w" })" })
     if ($new.Count -gt 15) { $lines += "… and $($new.Count - 15) more" }
-    $title = "Gapsio: $($new.Count) new finding(s) ($Module)"
+    $label = Get-GapsioTenantLabel
+    $title = "Gapsio$(if ($label) { " · $label" }): $($new.Count) new finding(s) ($Module)"
     $body = @(@{ type = 'TextBlock'; text = $title; weight = 'Bolder'; size = 'Medium'; wrap = $true }) + @($lines | ForEach-Object { @{ type = 'TextBlock'; text = $_; wrap = $true; spacing = 'Small' } })
     $card = @{ '$schema' = 'http://adaptivecards.io/schemas/adaptive-card.json'; type = 'AdaptiveCard'; version = '1.4'; body = $body }
     if ($portal) { $card.actions = @(@{ type = 'Action.OpenUrl'; title = 'Open Gapsio'; url = $portal }) }
     $payload = [ordered]@{
         type = 'message'; attachments = @(@{ contentType = 'application/vnd.microsoft.card.adaptive'; content = $card })
         # Plain fields for Power Automate or other receivers
-        gapsio = [ordered]@{ module = $Module; title = $title; portal = $portal; findings = @($new | ForEach-Object { [ordered]@{ severity = $_.severity; category = $_.category; title = (Get-GapsioProp $_.title 'en'); device = $_.deviceName; key = $_.key; assignee = $assigned[[string]$_.key] } }) }
+        gapsio = [ordered]@{ module = $Module; title = $title; portal = $portal; tenantId = (Get-GapsioSetting -Name 'GAPSIO_TENANT_ID'); tenantName = $label; findings = @($new | ForEach-Object { [ordered]@{ severity = $_.severity; category = $_.category; title = (Get-GapsioProp $_.title 'en'); device = $_.deviceName; key = $_.key; assignee = $assigned[[string]$_.key] } }) }
     }
     try {
         Invoke-RestMethod -Method Post -Uri $url -ContentType 'application/json; charset=utf-8' -Body (ConvertTo-Json -InputObject $payload -Depth 12 -Compress) -TimeoutSec 20 | Out-Null

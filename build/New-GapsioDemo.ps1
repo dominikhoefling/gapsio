@@ -110,6 +110,20 @@ $tree = $data | ConvertTo-Json -Depth 64 -Compress | ConvertFrom-Json -AsHashtab
 $mapper = Protect-GapsioDemoData -Data $tree -DenyTerms $DenyTerms -KeepGuids $keep
 $tree.me.upn = 'demo@contoso.example'; $tree.me.displayName = 'Demo account (Contoso)'
 $tree.license = [ordered]@{ status = 'Valid'; licenseId = 'GP-DEMO'; customer = 'Contoso (Demo)'; plan = 'Annual'; tenantId = $tree.me.tenantId; issued = [DateTime]::UtcNow.AddMonths(-2).ToString('yyyy-MM-dd'); expires = $tree.me.license.expires; daysLeft = 300; source = 'Portal'; setBy = 'demo@contoso.example'; setAt = [DateTime]::UtcNow.AddMonths(-2).ToString('o') }
+# Demo: MSP fleet with three fictitious customer tenants (switching is not simulated – the demo has one data set)
+$tree.me.tenants = @([ordered]@{ id = $tree.me.tenantId; name = 'Contoso (MSP)'; home = $true },
+    [ordered]@{ id = 'fabrikam.example'; name = 'Fabrikam GmbH'; home = $false },
+    [ordered]@{ id = 'northwind.example'; name = 'Northwind Traders'; home = $false },
+    [ordered]@{ id = 'tailspin.example'; name = 'Tailspin Toys'; home = $false })
+$homeRuns = @($tree.runs | Where-Object { $_ -and $_.findings } | Group-Object { $_.module } | ForEach-Object { $_.Group[0] })
+$homeSev = [ordered]@{}; foreach ($s in 'Critical', 'High', 'Medium', 'Low') { $homeSev[$s] = [int](($homeRuns | ForEach-Object { [int]$_.findings[$s] } | Measure-Object -Sum).Sum) }
+$ago = { param($h) [DateTime]::UtcNow.AddHours(-$h).ToString('o') }
+$lic = { param($plan, $days) [ordered]@{ status = 'Valid'; plan = $plan; expires = [DateTime]::UtcNow.AddDays($days).ToString('yyyy-MM-dd'); daysLeft = $days } }
+$tree.fleet = [ordered]@{ generatedAt = [DateTime]::UtcNow.ToString('o'); staleHours = 48; tenants = @(
+        [ordered]@{ id = $tree.me.tenantId; name = 'Contoso (MSP)'; home = $true; findings = $homeSev; lastRun = (& $ago 3); stale = @(); warnings = 0; license = $tree.license; error = $null }
+        [ordered]@{ id = 'fabrikam.example'; name = 'Fabrikam GmbH'; home = $false; findings = [ordered]@{ Critical = 2; High = 9; Medium = 21; Low = 14 }; lastRun = (& $ago 5); stale = @(); warnings = 0; license = (& $lic 'Partner' 214); error = $null }
+        [ordered]@{ id = 'northwind.example'; name = 'Northwind Traders'; home = $false; findings = [ordered]@{ Critical = 0; High = 4; Medium = 12; Low = 7 }; lastRun = (& $ago 61); stale = @('access'); warnings = 1; license = (& $lic 'Partner' 23); error = $null }
+        [ordered]@{ id = 'tailspin.example'; name = 'Tailspin Toys'; home = $false; findings = [ordered]@{ Critical = 1; High = 3; Medium = 8; Low = 2 }; lastRun = (& $ago 4); stale = @(); warnings = 0; license = [ordered]@{ status = 'None' }; error = $null }) }
 $json = $tree | ConvertTo-Json -Depth 64 -Compress
 $leaks = @(Test-GapsioDemoLeaks -Json $json -Mapper $mapper -DenyTerms $DenyTerms)
 if ($leaks.Count) { Remove-Item $tmp -Recurse -Force; throw "Demo data not clean – nothing written:`n  $($leaks -join "`n  ")" }

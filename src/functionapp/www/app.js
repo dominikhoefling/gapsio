@@ -30,6 +30,7 @@
     'run.started': ['Run started.', 'Lauf gestartet.'], 'run.failed': ['Start failed: {0}', 'Start fehlgeschlagen: {0}'],
     'run.403': ['Start failed (403 from Azure): sign-in rejected the request. Reload the page (Ctrl+F5) and try again.', 'Start fehlgeschlagen (403 von Azure): Die Anmeldung hat die Anfrage abgelehnt. Seite neu laden (Strg+F5) und erneut versuchen.'],
     'demo.run': ['Demo: runs are not possible here.', 'Demo: Läufe sind hier nicht möglich.'],
+    'demo.tenant': ['Demo: in an installation this opens the customer tenant – all views, reports and the licence then apply to it.', 'Demo: In einer Installation öffnet das den Kunden-Tenant – alle Ansichten, Berichte und die Lizenz gelten dann für ihn.'],
     'nodata.admin': ['There is no data for this area yet.', 'Für diesen Bereich liegen noch keine Daten vor.'],
     'nodata.user': ['There is no data for this area yet. Data is updated daily.', 'Für diesen Bereich liegen noch keine Daten vor. Die Daten werden täglich aktualisiert.'],
     'load.failed': ['Data could not be loaded: {0}', 'Daten konnten nicht geladen werden: {0}'], 'unknown.error': ['unknown error', 'unbekannter Fehler'],
@@ -446,6 +447,15 @@
     'ch.chart': ['Changes per day', 'Änderungen pro Tag'], 'ch.day': ['Day', 'Tag'], 'ch.chart.hint': ['Hover a day for details, click it to filter the table.', 'Mouse-over zeigt Details zum Tag, ein Klick filtert die Tabelle.'],
     'ch.areas': ['By area', 'Nach Bereich'],
     'v.license': ['Licence', 'Lizenz'],
+    'nav.fleet': ['Customers (MSP)', 'Kunden (MSP)'], 'v.fleet': ['All tenants', 'Alle Tenants'], 'tenant': ['Tenant', 'Tenant'], 'tenant.home': ['Own tenant', 'Eigener Tenant'],
+    'tenant.switched': ['Switched to {0}.', 'Gewechselt zu {0}.'], 'tenant.reset': ['The selected tenant is no longer configured – back to the own tenant.', 'Der gewählte Tenant ist nicht mehr eingerichtet – zurück zum eigenen Tenant.'],
+    'fl.lede': ['Every tenant this installation reads, with the open findings of its latest runs. Open a tenant to work in it – all views, reports and licence settings then apply to that tenant.', 'Alle Tenants, die diese Installation liest, mit den offenen Befunden ihrer letzten Läufe. Öffnen Sie einen Tenant, um darin zu arbeiten – alle Ansichten, Berichte und Lizenzeinstellungen gelten dann für diesen Tenant.'],
+    'fl.tenants': ['Tenants', 'Tenants'], 'fl.critical': ['with critical findings', 'mit kritischen Befunden'], 'fl.stale': ['with stale data', 'mit veralteten Daten'], 'fl.unlicensed': ['without a valid licence', 'ohne gültige Lizenz'],
+    'fl.c.name': ['Tenant', 'Tenant'], 'fl.c.open': ['Open findings', 'Offene Befunde'], 'fl.c.last': ['Last run', 'Letzter Lauf'], 'fl.c.status': ['Data', 'Daten'], 'fl.c.lic': ['Licence', 'Lizenz'],
+    'fl.ok': ['Current', 'Aktuell'], 'fl.stale.mods': ['Stale: {0}', 'Veraltet: {0}'], 'fl.never': ['Never run', 'Noch nie gelaufen'], 'fl.open': ['Open', 'Öffnen'],
+    'fl.run.all': ['Run all tenants', 'Alle Tenants ausführen'], 'fl.run.queued': ['Runs queued for {0} tenant(s).', 'Läufe für {0} Tenant(s) eingereiht.'], 'fl.error': ['Not readable: {0}', 'Nicht lesbar: {0}'],
+    'fl.stale.help': ['A module counts as stale when it has not completed a run within {0} hours (GAPSIO_FLEET_STALE_HOURS).', 'Ein Modul gilt als veraltet, wenn es binnen {0} Stunden keinen Lauf abgeschlossen hat (GAPSIO_FLEET_STALE_HOURS).'],
+    'fl.none': ['No tenants configured.', 'Keine Tenants eingerichtet.'],
     'lic.lede': ['Gapsio checks the licence offline – it never calls home. Without a valid licence Gapsio runs as Community edition: all checks run, summaries and charts are complete, but every list shows only its first {0} entries in clear – the rest is masked on the server. The assistant needs a licence.', 'Gapsio prüft die Lizenz offline – es wird nichts nach Hause gemeldet. Ohne gültige Lizenz läuft Gapsio als Community-Edition: alle Prüfungen laufen, Zusammenfassungen und Diagramme sind vollständig, aber jede Liste zeigt nur die ersten {0} Einträge im Klartext – der Rest wird serverseitig maskiert. Der Assistent braucht eine Lizenz.'],
     'lic.assistant': ['The assistant is switched on in this installation but needs a licence: it summarises the whole tenant and cannot be limited to the first entries. It appears in the portal as soon as a valid licence key is entered.', 'Der Assistent ist in dieser Installation eingeschaltet, braucht aber eine Lizenz: Er fasst den ganzen Tenant zusammen und lässt sich nicht auf die ersten Einträge begrenzen. Er erscheint im Portal, sobald ein gültiger Lizenzschlüssel eingetragen ist.'],
     'lic.community.rows': ['Community edition: {0} of {1} entries shown in clear, the rest is masked.', 'Community-Edition: {0} von {1} Einträgen im Klartext, der Rest ist maskiert.'],
@@ -825,6 +835,38 @@
     toast._t = setTimeout(() => el.classList.remove('show'), 4500);
   }
 
+  // ---------- MSP fleet: selected customer tenant (per browser tab) ----------
+  const fleet = { tenant: '' };
+  try { fleet.tenant = sessionStorage.getItem('gapsio-tenant') || ''; } catch { fleet.tenant = ''; }
+  const tenants = () => arr(state.me && state.me.tenants);
+  const hasFleet = () => !!(state.me && state.me.isAdmin && tenants().length > 1);
+  const tenantName = (x) => (x && (x.home ? (x.name || t('tenant.home')) : x.name)) || (x && x.id) || '';
+  function setTenantSelection(id) {
+    fleet.tenant = id || '';
+    try { if (fleet.tenant) sessionStorage.setItem('gapsio-tenant', fleet.tenant); else sessionStorage.removeItem('gapsio-tenant'); } catch { /* storage not available */ }
+  }
+  function resetData() {
+    state.endpoint = state.agents = state.access = state.licensing = state.mine = state.officePreview = state.purview = state.digest = null;
+    state.runs = state.acceptances = state.assignments = null; state.changes = {};
+  }
+  async function switchTenant(id, view) {
+    const home = tenants().find(x => x.home);
+    // The demo has one data set: show what would happen instead of pretending to switch
+    if (window.GAPSIO_DEMO && !(home && id === home.id)) { const sel = $('.tenant-switch select'); if (sel) sel.value = state.me.tenantId; toast(t('demo.tenant')); return; }
+    setTenantSelection(home && id === home.id ? '' : id);
+    resetData();
+    try { state.me = await api('me'); } catch (e) { toast(t('error', e.message)); return; }
+    syncTenant();
+    renderChrome();
+    const target = tenants().find(x => x.id === (fleet.tenant || (home && home.id)));
+    if (view && location.hash !== view) location.hash = view; else await route();
+    if (target) toast(t('tenant.switched', tenantName(target)));
+  }
+  /** After api('me'): drop a selection the server did not accept (tenant removed from GAPSIO_TENANTS, not an admin). */
+  function syncTenant() {
+    if (fleet.tenant && (!hasFleet() || !state.me || state.me.tenantId !== fleet.tenant)) { setTenantSelection(''); toast(t('tenant.reset')); }
+  }
+
   async function api(path, opts = {}) {
     // Demo mode (dist/demo): data comes from demo-data.js instead of the API.
     if (window.GAPSIO_DEMO) {
@@ -837,7 +879,9 @@
       if (key in d) return d[key];
       const e = new Error('No data'); e.status = 404; throw e;
     }
-    const res = await fetch(`api/${path}`, { ...opts, credentials: 'same-origin', referrerPolicy: 'same-origin', headers: { 'X-Gapsio': '1', ...(opts.headers || {}) } });
+    // The fleet overview and "run all tenants" always act from the home tenant
+    const tenantHeader = fleet.tenant && path.split('?')[0] !== 'fleet' && !/[?&]fleet=1\b/.test(path) ? { 'X-Gapsio-Tenant': fleet.tenant } : {};
+    const res = await fetch(`api/${path}`, { ...opts, credentials: 'same-origin', referrerPolicy: 'same-origin', headers: { 'X-Gapsio': '1', ...tenantHeader, ...(opts.headers || {}) } });
     if (res.status === 401) { location.href = '/.auth/login/aad?post_login_redirect_uri=' + encodeURIComponent(location.pathname + location.hash); throw new Error(t('not.signed.in')); }
     let body = null;
     try { body = await res.json(); } catch { body = null; }
@@ -3772,6 +3816,47 @@
       const wb = warningsBlock(dg.warnings); if (wb) main.append(wb);
     },
 
+    async fleet(main) {
+      main.append(h('h1', null, t('v.fleet')), h('p', { class: 'lede' }, t('fl.lede')));
+      let f; try { f = await api('fleet'); } catch (e) { main.append(noData(e, 'all')); return; }
+      const rows = arr(f.tenants);
+      const unlicensed = rows.filter(r => !r.license || !['Valid', 'ExpiringSoon'].includes(r.license.status));
+      const tile = (n, label, cls) => h('div', { class: `fleet-kpi${cls && n ? ` ${cls}` : ''}` }, h('b', null, num(n)), h('span', null, label));
+      main.append(h('div', { class: 'fleet-kpis' },
+        tile(rows.length, t('fl.tenants')),
+        tile(rows.filter(r => r.findings && r.findings.Critical > 0).length, t('fl.critical'), 'bad'),
+        tile(rows.filter(r => arr(r.stale).length || r.error).length, t('fl.stale'), 'warn'),
+        tile(unlicensed.length, t('fl.unlicensed'), 'warn')),
+        h('div', { class: 'toolbar' }, h('span', { class: 'spacer' }),
+          h('button', { type: 'button', class: 'primary', onclick: async (e) => {
+            const btn = e.currentTarget; btn.disabled = true;
+            try { const r = await api('run?module=all&fleet=1', { method: 'POST' }); toast(window.GAPSIO_DEMO ? r.message : t('fl.run.queued', num(r.tenants || 1))); }
+            catch (err) { toast(t('run.failed', err.message)); }
+            finally { setTimeout(() => { btn.disabled = false; }, 4000); }
+          } }, t('fl.run.all'))));
+      const sevBadges = (c) => h('span', { class: 'fleet-sev' }, SEV.map(s => h('span', { class: `sev sev-${s}${c && c[s] ? '' : ' zero'}`, title: code('sev', s) }, num(c && c[s]))));
+      const dataCell = (r) => r.error ? h('span', { class: 'state bad', title: r.error }, t('fl.error', r.error))
+        : !r.lastRun ? h('span', { class: 'state warn' }, t('fl.never'))
+          : arr(r.stale).length ? h('span', { class: 'state warn', title: t('fl.stale.help', f.staleHours || 48) }, t('fl.stale.mods', arr(r.stale).join(', ')))
+            : h('span', { class: 'state good' }, t('fl.ok'));
+      const licCell = (r) => !r.license ? h('span', { class: 'muted' }, '–') : h('span', { class: `state ${r.license.status === 'Valid' ? 'good' : r.license.status === 'ExpiringSoon' ? 'warn' : 'bad'}` }, licenseShort(r.license));
+      const score = (r) => r.findings ? r.findings.Critical * 1e6 + r.findings.High * 1e3 + r.findings.Medium : 0;
+      main.append(dataTable({
+        name: 'gapsio-tenants', rows,
+        search: (r) => `${tenantName(r)} ${r.id}`,
+        sort: (a, b) => score(b) - score(a) || tenantName(a).localeCompare(tenantName(b)),
+        columns: [
+          { title: t('fl.c.name'), cell: (r) => h('span', null, h('strong', null, tenantName(r)), h('br'), h('span', { class: 'mono muted' }, r.id)), text: (r) => tenantName(r) },
+          { title: t('fl.c.open'), cell: (r) => sevBadges(r.findings), csv: (r) => SEV.map(s => `${s} ${(r.findings && r.findings[s]) || 0}`).join(', ') },
+          { title: t('fl.c.last'), cell: (r) => r.lastRun ? fmtDate(r.lastRun) : '–', csv: (r) => r.lastRun || '' },
+          { title: t('fl.c.status'), cell: dataCell, csv: (r) => r.error ? `error: ${r.error}` : arr(r.stale).join(' ') || 'current' },
+          { title: t('fl.c.lic'), cell: licCell, csv: (r) => r.license ? r.license.status : '' },
+          { title: '', cell: (r) => h('button', { type: 'button', onclick: (e) => { e.stopPropagation(); switchTenant(r.id, '#/overview'); } }, t('fl.open')), csv: () => '' }
+        ],
+        empty: t('fl.none')
+      }));
+    },
+
     async license(main) {
       main.append(h('h1', null, t('v.license')), h('p', { class: 'lede' }, t('lic.lede', num(communityRows() || 10))));
       if (state.me && state.me.assistantNeedsLicense) main.append(h('div', { class: 'card' }, t('lic.assistant')));
@@ -3849,6 +3934,7 @@
   };
 
   const NAV = [
+    { group: 'nav.fleet', admin: true, fleet: true, items: ['fleet'] },
     { group: 'nav.endpoint', admin: true, items: ['overview', 'findings', 'exclusions', 'asr', 'devices', 'baseline', 'conflicts', 'devicecontrol', 'disruption', 'detections'] },
     { group: 'nav.office', admin: true, module: 'officepreview', items: ['officepreview', 'officeantiphish', 'officepolicymap', 'officechanges', 'officequarantine', 'officeteams', 'officeworkloads'] },
     { group: 'nav.purview', admin: true, module: 'purviewpreview', items: ['purview', 'purviewdevices', 'purviewlicensing', 'purviewaccess', 'purviewhunting'] },
@@ -3875,7 +3961,7 @@
   function renderNav() {
     const isAdmin = state.me && state.me.isAdmin;
     const active = navGroupOf(state.view);
-    const groups = NAV.filter(g => (isAdmin || !g.admin) && (!g.module || hasMod(g.module)));
+    const groups = NAV.filter(g => (isAdmin || !g.admin) && (!g.module || hasMod(g.module)) && (!g.fleet || hasFleet()));
     $('#nav').replaceChildren(...groups.map(g => {
       const open = g.group === active || !navCollapsed[g.group];
       const btn = h('button', { type: 'button', class: 'nav-group-title', 'aria-expanded': String(open), onclick: () => { navCollapsed[g.group] = open; try { localStorage.setItem('gapsio-nav', JSON.stringify(navCollapsed)); } catch { /* ignore */ } renderNav(); } },
@@ -3925,9 +4011,15 @@
     const langSel = h('select', { 'aria-label': t('language'), onchange: (e) => setLang(e.target.value) }, Object.entries(LANGS).map(([k, v]) => { const o = h('option', { value: k }, v); if (k === lang) o.selected = true; return o; }));
     const actions = $('#actions');
     actions.replaceChildren(h('label', { class: 'lang-switch' }, t('language'), langSel));
+    if (hasFleet()) {
+      const current = state.me.tenantId;
+      const tenantSel = h('select', { 'aria-label': t('tenant'), onchange: (e) => switchTenant(e.target.value) },
+        tenants().map(x => { const o = h('option', { value: x.id }, tenantName(x)); if (x.id === current) o.selected = true; return o; }));
+      actions.prepend(h('label', { class: 'lang-switch tenant-switch' }, t('tenant'), tenantSel));
+    }
     if (isAdmin) {
       actions.append(
-        h('button', { type: 'button', onclick: async () => { state.endpoint = state.agents = state.access = state.licensing = state.mine = state.officePreview = state.purview = state.digest = null; state.changes = {}; await route(); toast(t('reloaded')); } }, t('reload')),
+        h('button', { type: 'button', onclick: async () => { resetData(); await route(); toast(t('reloaded')); } }, t('reload')),
         h('button', { type: 'button', class: 'primary', onclick: (e) => runNow('all', e.currentTarget) }, t('run.now')));
     }
   }
@@ -4011,7 +4103,7 @@
     const isAdmin = state.me && state.me.isAdmin;
     const fallback = isAdmin ? 'overview' : (hasMod('access') ? 'mine' : 'noaccess');
     let view = name || fallback;
-    if (!views[view] || (!isAdmin && view !== 'mine') || (VIEW_MODULE[view] && !hasMod(VIEW_MODULE[view]))) view = fallback;
+    if (!views[view] || (!isAdmin && view !== 'mine') || (VIEW_MODULE[view] && !hasMod(VIEW_MODULE[view])) || (view === 'fleet' && !hasFleet())) view = fallback;
     state.view = view;
     renderNav();
     closeDrawer();
@@ -4028,8 +4120,12 @@
   async function init() {
     document.documentElement.lang = lang;
     $('#meta').textContent = t('loading');
+    // Deep link from a notification of a customer tenant: /?tenant=<id>#/findings
+    const linked = new URLSearchParams(location.search).get('tenant');
+    if (linked && /^[0-9a-f-]{36}$/i.test(linked)) { setTenantSelection(linked.toLowerCase()); history.replaceState(null, '', location.pathname + location.hash); }
     try { state.me = await api('me'); }
     catch (e) { $('#main').replaceChildren(h('div', { class: 'empty' }, t('signin.failed', e.message))); return; }
+    syncTenant();
     renderChrome();
     window.addEventListener('hashchange', route);
     window.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeDrawer(); });

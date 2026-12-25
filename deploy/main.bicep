@@ -90,6 +90,12 @@ param updateCheck bool = true
 @secure()
 param notifyWebhook string = ''
 
+@description('MSP fleet: customer tenants read through the multi-tenant data-access app (dataAppId), separated by semicolons: <tenant-id>=<name>[|<module>,<module>]. Managed by setup/Add-GapsioTenant.ps1.')
+param customerTenants string = ''
+
+@description('Display name of the home tenant in the MSP overview and in notifications (optional).')
+param tenantName string = ''
+
 @description('Minimum severity of new findings that trigger a notification.')
 @allowed(['Critical', 'High', 'Medium', 'Low'])
 param notifyMinSeverity string = 'High'
@@ -459,6 +465,8 @@ resource functionApp 'Microsoft.Web/sites@2024-04-01' = {
         { name: 'GAPSIO_MODULES', value: modules }
         { name: 'GAPSIO_FEATURES', value: features }
         { name: 'GAPSIO_DATA_APP_ID', value: dataAppId }
+        { name: 'GAPSIO_TENANTS', value: customerTenants }
+        { name: 'GAPSIO_TENANT_NAME', value: tenantName }
         { name: 'GAPSIO_UPDATE_CHECK', value: string(updateCheck) }
         { name: 'GAPSIO_NOTIFY_WEBHOOK', value: notifyWebhook }
         { name: 'GAPSIO_NOTIFY_MIN_SEVERITY', value: notifyMinSeverity }

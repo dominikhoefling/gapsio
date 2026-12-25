@@ -29,7 +29,8 @@ function Invoke-GapsioCollection {
             'digest' { $results += Invoke-GapsioDigestCollection }
         }
     }
-    if ($todo -contains 'endpoint') { try { Update-GapsioReleaseInfo | Out-Null } catch { Write-Warning "Update check: $($_.Exception.Message)" } }
+    # The update check is shared by all tenants of an MSP installation: only the home tenant's run does it
+    if ($todo -contains 'endpoint' -and -not (Get-GapsioTenantContext)) { try { Update-GapsioReleaseInfo | Out-Null } catch { Write-Warning "Update check: $($_.Exception.Message)" } }
     # Build the assistant's knowledge index with the run, so the first question does not have to wait for it
     if ($todo -contains 'endpoint' -and (Test-GapsioAssistant)) { try { Update-GapsioAssistantIndex | Out-Null } catch { Write-Warning "Assistant knowledge index: $($_.Exception.Message)" } }
     $results

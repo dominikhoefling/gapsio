@@ -6,6 +6,9 @@ a **patch** version only fixes bugs. Update with `./setup/Update-Gapsio.ps1 -Res
 
 ## [Unreleased]
 
+### Added
+- **MSP fleet – many tenants, one installation (`Core.ps1`, `Api/run.ps1`, `RunOnDemand`, `Collect*`, `www/app.js`, `setup/Add-GapsioTenant.ps1`, `deploy/main.bicep`)**: partners read several customer tenants with one installation. The data-access app becomes multi-tenant (still no secret: the managed identity signs in with its federated credential), each customer gives read-only admin consent to the permissions of the selected features, and data is stored separately under `state|snapshots/tenants/<tenant-id>/`. Every collection timer queues one run per customer tenant; the portal gets a **Fleet** view (open findings by severity, last run, stale modules, licence per tenant, *Run all tenants*) and a tenant switcher for `Gapsio.Admin` users (header `X-Gapsio-Tenant`, validated against `GAPSIO_TENANTS` on every request). Notifications name the tenant and link to it. New app settings `GAPSIO_TENANTS`, `GAPSIO_TENANT_NAME`, `GAPSIO_FLEET_STALE_HOURS` (kept by `Install-Gapsio.ps1`), new setup script `Add-GapsioTenant.ps1` (add/remove, consent link, `-ConsentOnly` for the customer's administrator). No new permissions; see [MSP fleet](docs/msp.md).
+
 ## [0.16.0] – 2026-12-25
 
 Adds *sign-in reality* to the access module – Conditional Access checked against successful Entra sign-ins – and fixes lost updates when two administrators save exceptions or assignments at the same time and CSV formula injection in portal exports. No new permissions required (sign-in reality uses the existing feature `Hunting` and needs Entra ID P2).

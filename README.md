@@ -38,6 +38,8 @@ stays free, see the [open-core promise](docs/manifesto.md).
 - **Change digest** (optional) – the tenant's message center posts about Defender, Intune, Entra and Purview, sorted by what needs action first; deadlines and major changes become findings you can assign
 - **Third-party AV/EDR** – devices running CrowdStrike, SentinelOne & co. alongside an active Defender Antivirus
 - **History** – dated snapshots and drift between runs, accepted risks with audit log, notifications to Teams, CSV export; portal in English and German
+- **MSP fleet** (optional) – one installation for many customer tenants: read-only admin consent per customer, separate storage per tenant, a fleet overview and tenant switcher, still no secrets ([docs/msp.md](docs/msp.md))
+
 
 ## Quick start (Azure Cloud Shell, PowerShell)
 

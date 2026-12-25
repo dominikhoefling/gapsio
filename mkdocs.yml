@@ -72,6 +72,7 @@ nav:
       - Portal: portal.md
       - Customising the baseline: baseline.md
       - Operations and settings: operations.md
+      - MSP fleet (many tenants): msp.md
       - Licence: licensing.md
       - The open-core promise: manifesto.md
       - Support: support.md

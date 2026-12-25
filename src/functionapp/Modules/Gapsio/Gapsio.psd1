@@ -8,7 +8,7 @@
     Description       = 'Gapsio core: data collection and analysis for Microsoft Defender, AI agents (Entra Agent ID, local agents) and Entra/Intune RBAC.'
     PowerShellVersion = '7.2'
     FunctionsToExport = @(
-        'Get-GapsioSetting', 'Reset-GapsioWarnings', 'Add-GapsioWarning', 'Get-GapsioWarnings',
+        'Get-GapsioSetting', 'Get-GapsioHomeTenantId', 'Get-GapsioTenants', 'Get-GapsioTenantContext', 'Set-GapsioTenantContext', 'Get-GapsioTenantLabel', 'Start-GapsioFleetRuns', 'Get-GapsioFleetStatus', 'Reset-GapsioWarnings', 'Add-GapsioWarning', 'Get-GapsioWarnings',
         'Get-GapsioToken', 'Invoke-GapsioRest', 'Invoke-GapsioGraph', 'Invoke-GapsioGraphSafe', 'Invoke-GapsioGraphV1First', 'Invoke-GapsioHunting',
         'Get-GapsioBlob', 'Get-GapsioBlobText', 'Set-GapsioBlob', 'Remove-GapsioBlob', 'Add-GapsioQueueMessage', 'Get-GapsioPage', 'Get-GapsioPagedMeta', 'Get-GapsioPagedCollection', 'Get-GapsioPagedIndex', 'Get-GapsioPagedIndexRaw', 'Search-GapsioDevices', 'Get-GapsioDevice',
         'Get-GapsioHash', 'ConvertTo-GapsioUtc', 'Get-GapsioSettingValues', 'Get-GapsioExclusionRisk', 'Get-GapsioIndicatorRisk',
