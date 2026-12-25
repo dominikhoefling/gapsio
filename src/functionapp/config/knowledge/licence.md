@@ -1,6 +1,6 @@
 ---
 title: Gapsio Community (MIT) & Enterprise Licensing – Offline Key Verification
-description: Compare the free MIT Community Edition and the per-tenant Enterprise Edition of Gapsio. Offline Ed25519 licence verification with zero vendor telemetry.
+description: Compare the free MIT Community Edition and the per-tenant Enterprise Edition of Gapsio. Offline ECDSA P-256 licence verification with zero vendor telemetry.
 ---
 
 # Licence
@@ -30,6 +30,36 @@ switches to the full view immediately – nothing has to be collected again, bec
     The hosted demo is built from pseudonymised data and shows everything; the Community limit applies to installations
     without a valid key.
 
+## Getting a licence key
+
+Enterprise costs **€99 per month or €990 per year per tenant, excl. VAT** (Partner/MSP plans for several tenants are
+listed on [gapsio.cloud](https://gapsio.cloud/#pricing)). VAT is added at checkout depending on your country; EU
+businesses with a valid VAT ID are charged reverse charge.
+
+1. Find your tenant ID: Entra admin center › **Overview › Tenant ID**, or `az account show --query tenantId -o tsv`.
+2. Open [gapsio.cloud/#pricing](https://gapsio.cloud/#pricing), click **Buy now** under Enterprise, enter the tenant ID
+   and pay monthly or yearly. Payment is handled by Polar (merchant of record).
+3. The signed key (`GP1.…`) is issued automatically after payment and sent to your email. Enter it as described below – the full view is unlocked
+   immediately, without reinstalling or collecting again.
+
+Prefer to pay by invoice or need a quote first? Use the [request form](https://gapsio.cloud/#start). Lost the key?
+Use **Lost your licence key?** under [pricing](https://gapsio.cloud/#pricing) – it is sent again to the email address
+you bought with. First purchases come with a [14-day money-back guarantee](https://gapsio.cloud/refunds).
+
+### Free 14-day trial key
+
+Want to see every list in full before you buy? Request a **trial key** on [gapsio.cloud/#start](https://gapsio.cloud/#start):
+
+- enter your **tenant ID**, your **work email** and your company name;
+- the email domain must be verified in that tenant (Gapsio checks this with Microsoft's public sign-in metadata) – the
+  key is sent only to that address, never shown on the page;
+- one trial per tenant; tenants that already have a licence get no trial key.
+
+The key is a normal Enterprise key with plan **Trial**, valid for 14 days. Enter it as described below. No card is
+needed and nothing renews: when it expires, Gapsio falls back to the Community edition. Buying a key later simply
+replaces it. Partners/MSPs testing in a customer tenant, or anyone who needs a longer pilot, use the
+[request form](https://gapsio.cloud/#start) instead.
+
 ## Entering the key
 
 === "Portal"
@@ -55,13 +85,18 @@ entered – it simply replaces the old one.
 | Plan | Notice before expiry | Grace period after expiry |
 |---|---|---|
 | Monthly | 7 days | 7 days |
+| Trial | 7 days | none |
 | Annual and all other plans | 30 days | 30 days |
+
+!!! note "Trial keys on Gapsio 0.14.0 and earlier"
+    These versions do not know the Trial plan yet and treat a trial key like the other plans, i.e. with the 30-day
+    notice and grace period after its 14 days.
 
 | Status | Meaning | View |
 |---|---|---|
 | Valid | Signed for this tenant and not expired | Full |
-| Expires soon | Expires within 30 days (Monthly: 7) | Full |
-| Expired | Past the expiry date | Full for 30 days (Monthly: 7), then Community |
+| Expires soon | Expires within 30 days (Monthly and Trial: 7) | Full |
+| Expired | Past the expiry date | Full for 30 days (Monthly: 7, Trial: none), then Community |
 | Invalid | Not a Gapsio key or the signature does not match | Community |
 | Wrong tenant | Signed for a different tenant ID | Community |
 | None | No key entered | Community |

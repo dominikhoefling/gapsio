@@ -108,11 +108,19 @@ exclusions show up in Intune as "with issues".
 
 ## Deploy to Azure button
 
-1. Use the release assets `azuredeploy.json` and `gapsio-functionapp.zip`.
-2. Button link: `https://portal.azure.com/#create/Microsoft.Template/uri/<URL-encoded link to azuredeploy.json>`
-3. Set `packageUri` in the form to the URL of `gapsio-functionapp.zip` – the code is deployed as well.
-4. Afterwards run `setup/Install-Gapsio.ps1` once with the same resource group. The Entra steps (app registration,
-   permissions) need admin rights in the tenant and cannot be done safely in an ARM template. Until then the portal stays locked.
+Prefer the Azure portal to the command line for the infrastructure? The button opens the ARM template in the portal:
+
+[![Deploy to Azure](https://aka.ms/deploytoazurebutton)](https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2Fdominikhoefling%2Fgapsio%2Fmain%2Fdeploy%2Fazuredeploy.json)
+
+1. Pick the subscription, a **new resource group** and the region (Flex Consumption must be available there).
+2. Set **Package Uri** to `https://github.com/dominikhoefling/gapsio/releases/latest/download/gapsio-functionapp.zip` – the Function App code is deployed as well. Left empty, only the infrastructure is
+   created.
+3. **Afterwards run `setup/Install-Gapsio.ps1` once** with the same resource group (see the quick start above). The
+   Entra steps (portal app registration, Microsoft Graph and Defender permissions, admin consent) need admin rights in
+   the tenant and cannot be done safely in an ARM template. Until then the portal stays locked and nothing is collected.
+
+The button always uses the template on the `main` branch. For a fixed version, deploy the `azuredeploy.json` asset of
+that [release](https://github.com/dominikhoefling/gapsio/releases) with `az deployment group create` instead.
 
 ## Uninstall
 
