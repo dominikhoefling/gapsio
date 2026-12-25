@@ -499,7 +499,7 @@ $access = @{
         [pscustomobject]@{ id = 'xa3'; displayName = 'Readers'; roleDefinitionId = $XRD; principalIds = @('u-bob'); appScopeIds = @('Mde', 'Mdi') },
         [pscustomobject]@{ id = 'xa4'; displayName = 'Settings'; roleDefinitionId = $XCF; principalIds = @('u-carol'); appScopeIds = @('/') }
     )
-    members = @{ 'g1' = @($users['u-dave'], $users['u-erin']); 'g4' = @($users['u-hank']) }
+    members = @{ 'g1' = @($users['u-dave'], $users['u-erin']); 'g4' = @($users['u-hank']); 'g5' = @($users['u-frank']) }
     pimGroups = @{ 'g1' = @([pscustomobject]@{ groupId = 'g1'; principalId = 'u-gina'; accessId = 'member'; endDateTime = (T -30) }) }
     pimActivations = @{ 'g1' = @([pscustomobject]@{ groupId = 'g1'; principalId = 'u-gina'; accessId = 'member'; action = 'selfActivate'; createdDateTime = (T 10) }) }
     signIns = @(
@@ -510,8 +510,14 @@ $access = @{
     # Entra roles bypassing unified RBAC
     entraBypass = @(
         [pscustomobject]@{ principalId = 'u-alice'; roleDefinitionId = $GA; directoryScopeId = '/'; principal = $users['u-alice'] },
-        [pscustomobject]@{ principalId = 'u-bob'; roleDefinitionId = $SR; directoryScopeId = '/'; principal = $users['u-bob'] }
+        [pscustomobject]@{ principalId = 'u-bob'; roleDefinitionId = $SR; directoryScopeId = '/'; principal = $users['u-bob'] },
+        # Highly privileged roles outside the bypass list: only sign-in reality uses them (direct, group-assigned, scoped = ignored)
+        [pscustomobject]@{ principalId = 'u-carol'; roleDefinitionId = 'e8611ab8-c189-46e8-94e1-60213ab1f814'; directoryScopeId = '/'; principal = $users['u-carol'] },
+        [pscustomobject]@{ principalId = 'g5'; roleDefinitionId = '29232cdf-9323-42fd-ade2-1d097af3e4de'; directoryScopeId = '/'; principal = (& $grp 'g5' 'Tier0-Admins') },
+        [pscustomobject]@{ principalId = 'g5'; roleDefinitionId = 'fe930be7-5e62-47db-91af-98c3a49a38b1'; directoryScopeId = '/'; principal = (& $grp 'g5' 'Tier0-Admins') },
+        [pscustomobject]@{ principalId = 'u-dave'; roleDefinitionId = '729827e3-9c14-49f7-bb1b-9608f156bbb8'; directoryScopeId = '/administrativeUnits/au-berlin'; principal = $users['u-dave'] }
     )
+    deviceCode = @(); userSignIns = @{}; signInLogDenied = $false; signInLogCalls = 0
     aps = @(
         [pscustomobject]@{ id = 'ap1'; displayName = 'Helpdesk access'; assignmentPolicies = @([pscustomobject]@{ id = 'pol1'; displayName = 'Candidates'; allowedTargetScope = 'specificDirectoryUsers'; requestorSettings = [pscustomobject]@{ enableTargetsToSelfAddAccess = $true }; specificAllowedTargets = @([pscustomobject]@{ '@odata.type' = '#microsoft.graph.groupMembers'; groupId = 'g4' }) }) },
         [pscustomobject]@{ id = 'ap2'; displayName = 'SecOps for everyone'; assignmentPolicies = @([pscustomobject]@{ id = 'pol2'; displayName = 'All employees'; allowedTargetScope = 'allMemberUsers'; requestorSettings = [pscustomobject]@{ enableTargetsToSelfAddAccess = $true }; specificAllowedTargets = @() }) }
@@ -688,6 +694,7 @@ $queue = [System.Collections.Generic.List[string]]::new()
     $script:Fx = $Fx; $script:Hunt = $Hunt; $script:Acc = $Acc; $script:Users = $Users; $script:Blobs = $Blobs; $script:Queue = $Queue
     $script:HuntQueries = [System.Collections.Generic.List[string]]::new()
     $script:GapsioHuntingCallsPerMinute = 1000000   # the hunting API is simulated: do not wait for the real 45-calls-per-minute budget
+    $script:GapsioSignInLogCallsPer10s = 1000000    # same for the sign-in log budget (5 requests per 10 seconds)
     $env:GAPSIO_STORAGE_ACCOUNT = 'teststorage'; $env:GAPSIO_TENANT_ID = '00000000-0000-0000-0000-000000000001'; $env:GAPSIO_FEATURES = 'hunting,indicators,coverage,response,detections'
 
     function script:V { param($Items) [pscustomobject]@{ value = @($Items) } }
@@ -818,6 +825,13 @@ $queue = [System.Collections.Generic.List[string]]::new()
             "^identityGovernance/privilegedAccess/group/assignmentScheduleRequests\?\`$filter=groupId eq '([^']+)'" { return (V $script:Acc.pimActivations[$Matches[1]]) }
             '^auditLogs/signIns\?' {
                 if ($Uri -match 'signInEventTypes') { return (V @()) }
+                if ($Uri -match "authenticationProtocol eq 'deviceCode'|userId eq '") {
+                    if ($Uri -notmatch '/beta/' -or $Uri -notmatch 'createdDateTime ge \d{4}-') { throw "sign-in log stage 2 must read beta with a time filter: $Uri" }
+                    if ($script:Acc.signInLogDenied) { throw (New-GapsioHttpException -Status 403 -Message 'HTTP 403 for GET https://graph.microsoft.com/beta/auditLogs/signIns :: {"error":{"code":"Authentication_RequestFromNonPremiumTenantOrB2CTenant","message":"Tenant does not have a SKU required for this feature"}}') }
+                    $script:Acc.signInLogCalls++
+                    if ($Uri -match "userId eq '([^']+)'") { return (V @($script:Acc.userSignIns[$Matches[1]])) }
+                    return (V $script:Acc.deviceCode)
+                }
                 if ($Uri -notmatch '80ccca67-54bd-44ab-8625-4b79c4dc7775') { throw 'sign-in filter without Defender portal appId' }
                 return (V $script:Acc.signIns)
             }
@@ -1562,10 +1576,32 @@ $acS3 = $blobs['state/access-latest.json'] | ConvertFrom-Json -Depth 64
 Assert ($acS3.signInSummary.state -eq 'unavailable' -and @($acS3.warnings | Where-Object { $_ -match 'Entra ID P2' }).Count -eq 1 -and @($acS3.findings | Where-Object { $_.category -eq 'SignIn' }).Count -eq 0) 'Table missing (no Entra ID P2): notice, state unavailable, no finding'
 $hunting.SignInsMissing = $false
 $hunting.SignIns = @((& $siRow 'legacy' 'scanner@contoso.com' 'u-scan' 7 'POP3'))
+$access.signInLogCalls = 0
 $null = Invoke-GapsioAccessCollection 6>$null
 $acS2 = $blobs['state/access-latest.json'] | ConvertFrom-Json -Depth 64
 $legKey = @($acS2.findings | Where-Object { $_.category -eq 'SignIn' })[0].key
 Assert (@($acS2.findings | Where-Object { $_.category -eq 'SignIn' }).Count -eq 1 -and $acS2.signInSummary.legacySignIns -eq 7) 'One legacy account: one aggregated finding'
+# Sign-in reality, stage 2 (Graph sign-in logs): wider privileged set, device code flow, phishing-resistant MFA
+Assert (($acS2.privilegedMethods | ForEach-Object { "$($_.upn)=$(@($_.roles) -join '+')" }) -join ';' -eq 'alice@contoso.com=Global Administrator;carol@contoso.com=Privileged Role Administrator;frank@contoso.com=Exchange Administrator+User Administrator') "Privileged set: active tenant-wide assignments of highly privileged roles, group-assigned roles via members, scoped ones ignored ($(($acS2.privilegedMethods | ForEach-Object { $_.upn }) -join ','))"
+Assert (@($acS2.privilegedMethods | Where-Object { $_.phishingResistant -ne 'nosignin' }).Count -eq 0 -and $acS2.signInSummary.methodsState -eq 'ok' -and $acS2.signInSummary.deviceCodeState -eq 'ok' -and $access.signInLogCalls -eq 4) "No sign-ins in the log: 'nosignin', one device code read plus one read per privileged account ($($access.signInLogCalls))"
+Assert (@($acS2.bypass | Where-Object { $_.role -in 'Privileged Role Administrator', 'Exchange Administrator', 'User Administrator' }).Count -eq 0) 'Unified RBAC bypass list unchanged by the wider privileged set'
+$access.signInLogDenied = $true
+$null = Invoke-GapsioAccessCollection 6>$null
+$acS4 = $blobs['state/access-latest.json'] | ConvertFrom-Json -Depth 64
+Assert ($acS4.signInSummary.deviceCodeState -eq 'unavailable' -and $acS4.signInSummary.methodsState -eq 'unavailable' -and @($acS4.warnings | Where-Object { $_ -match 'Entra ID P1' }).Count -eq 1 -and @($acS4.privilegedMethods | Where-Object { $_.phishingResistant -ne 'unknown' }).Count -eq 0 -and @($acS4.findings | Where-Object { $_.category -eq 'SignIn' }).Count -eq 1) "Sign-in logs 403 (no Entra ID P1): one notice, state unavailable, methods unknown, no extra finding ($($acS4.warnings -join ' | '))"
+$access.signInLogDenied = $false
+$cls = & $mod {
+    $d = { param([string[]]$m) [pscustomobject]@{ authenticationDetails = @($m | ForEach-Object { [pscustomobject]@{ authenticationMethod = $_; succeeded = $true } }) } }
+    @((Get-GapsioSignInMethods -SignIn (& $d 'Password', 'Mobile app notification')).phishingResistant,
+        (Get-GapsioSignInMethods -SignIn (& $d 'FIDO2 security key')).phishingResistant,
+        (Get-GapsioSignInMethods -SignIn (& $d 'Passkey (device-bound)')).phishingResistant,
+        (Get-GapsioSignInMethods -SignIn (& $d 'Windows Hello for Business')).phishingResistant,
+        (Get-GapsioSignInMethods -SignIn (& $d 'X.509 Certificate')).phishingResistant,
+        (Get-GapsioSignInMethods -SignIn (& $d 'X.509 Certificate', 'OATH verification code')).phishingResistant,
+        (Get-GapsioSignInMethods -SignIn (& $d 'Password', 'Previously satisfied')).phishingResistant,
+        (Get-GapsioSignInMethods -SignIn ([pscustomobject]@{ authenticationDetails = @([pscustomobject]@{ authenticationMethod = 'Text message'; succeeded = $false }, [pscustomobject]@{ authenticationMethod = 'FIDO2 security key'; succeeded = $true }) })).phishingResistant) | ForEach-Object { "$_" }
+}
+Assert (($cls -join ',') -eq 'False,True,True,True,True,False,,True') "Phishing-resistant classification: push no, FIDO2/passkey/WHfB/CBA yes, certificate plus OTP no, previously satisfied unknown, failed steps ignored ($($cls -join ','))"
 # The last access run keeps the full data set so the demo shows the section
 $hunting.SignIns = @(
     (& $siRow 'noca' 'alice@contoso.com' 'U-ALICE' 4),
@@ -1575,12 +1611,30 @@ $hunting.SignIns = @(
     (& $siRow 'noca' 'gina@contoso.com' 'u-gina' 9),
     (& $siRow 'singlefactor' 'hank@contoso.com' 'u-hank' 5)
 )
+$logSi = { param($uid, $upn, [string[]]$methods, $app = 'Office 365 Exchange Online', $days = 1, $err = 0, $proto = 'none') [pscustomobject]@{ userId = $uid; userPrincipalName = $upn; createdDateTime = (T $days); appDisplayName = $app; isInteractive = $true; authenticationProtocol = $proto; status = [pscustomobject]@{ errorCode = $err }; location = [pscustomobject]@{ countryOrRegion = 'DE' }; authenticationDetails = @($methods | ForEach-Object { [pscustomobject]@{ authenticationMethod = $_; succeeded = $true } }) } }
+$access.deviceCode = @(
+    (& $logSi 'U-CAROL' 'Carol@contoso.com' @('Password', 'Mobile app notification') 'Microsoft Azure CLI' 3 0 'deviceCode'),
+    (& $logSi 'u-gina' 'gina@contoso.com' @('Password', 'Mobile app notification') 'Microsoft Office' 2 0 'deviceCode'),
+    (& $logSi 'u-gina' 'gina@contoso.com' @('Password', 'Mobile app notification') 'Microsoft Teams' 5 0 'deviceCode'),
+    (& $logSi 'u-hank' 'hank@contoso.com' @('Password') 'Microsoft Office' 4 50126 'deviceCode')
+)
+$access.userSignIns = @{
+    'u-alice' = @((& $logSi 'u-alice' 'alice@contoso.com' @('FIDO2 security key') 'Azure Portal' 1), (& $logSi 'u-alice' 'alice@contoso.com' @('Passkey (Microsoft Authenticator)') 'Microsoft Defender XDR' 4))
+    'u-carol' = @((& $logSi 'u-carol' 'carol@contoso.com' @('Windows Hello for Business') 'Azure Portal' 1), (& $logSi 'u-carol' 'carol@contoso.com' @('Password', 'Mobile app notification') 'Microsoft Entra admin center' 6), (& $logSi 'u-carol' 'carol@contoso.com' @('Password', 'Text message') 'Azure Portal' 12))
+    'u-frank' = @((& $logSi 'u-frank' 'frank@contoso.com' @('Password', 'Previously satisfied') 'Exchange admin center' 2))
+}
 $null = Invoke-GapsioAccessCollection 6>$null
 $acS = $blobs['state/access-latest.json'] | ConvertFrom-Json -Depth 64
 Assert (@(& $mod { $script:HuntQueries | Where-Object { $_ -match '// GapsioSignIns' } })[-1] -match 'ErrorCode == 0' -and $acS.warnings.Count -eq 0) "Sign-in reality: query on EntraIdSignInEvents, no warning ($($acS.warnings -join ' | '))"
 $ss = $acS.signInSummary
 Assert ($ss.state -eq 'ok' -and $ss.legacyAccounts -eq 2 -and $ss.legacySignIns -eq 123 -and $ss.riskyAccounts -eq 1 -and $ss.noCaAccounts -eq 2 -and $ss.singleFactorAccounts -eq 1 -and $ss.privilegedAccounts -eq 1 -and -not $ss.truncated) "Sign-in summary: $($ss | ConvertTo-Json -Compress)"
-Assert ($acS.signIns[0].upn -eq 'alice@contoso.com' -and $acS.signIns[0].privileged -and @($acS.signIns[0].privilegedRoles) -contains 'Global Administrator' -and @($acS.signIns[0].apps).Count -eq 2) 'Sign-in rows: privileged accounts first, object ID matched case-insensitively, apps parsed'
+$siAlice = @($acS.signIns | Where-Object { $_.upn -eq 'alice@contoso.com' })
+Assert ($acS.signIns[0].privileged -and $siAlice.Count -eq 1 -and $siAlice[0].privileged -and @($siAlice[0].privilegedRoles) -contains 'Global Administrator' -and @($siAlice[0].apps).Count -eq 2) 'Sign-in rows: privileged accounts first, object ID matched case-insensitively, apps parsed'
+Assert ($ss.deviceCodeState -eq 'ok' -and $ss.deviceCodeAccounts -eq 2 -and $ss.deviceCodeSignIns -eq 3 -and $ss.deviceCodePrivileged -eq 1 -and $ss.methodsState -eq 'ok' -and $ss.privilegedTotal -eq 3 -and $ss.privilegedPhishingResistant -eq 1 -and $ss.privilegedNotPhishingResistant -eq 1 -and $ss.privilegedUnknown -eq 1) "Sign-in summary, stage 2: $($ss | ConvertTo-Json -Compress)"
+$dcCarol = @($acS.signIns | Where-Object { $_.kind -eq 'devicecode' -and $_.objectId -eq 'u-carol' })
+Assert ($dcCarol.Count -eq 1 -and $dcCarol[0].privileged -and $dcCarol[0].upn -eq 'carol@contoso.com' -and @($dcCarol[0].privilegedRoles) -contains 'Privileged Role Administrator' -and @($dcCarol[0].apps) -contains 'Microsoft Azure CLI' -and -not @($acS.signIns | Where-Object { $_.kind -eq 'devicecode' -and $_.upn -eq 'hank@contoso.com' }).Count) 'Device code rows: one per account, privileged roles attached, failed sign-ins ignored'
+$pmBy = @{}; foreach ($m in @($acS.privilegedMethods)) { $pmBy[$m.upn] = $m }
+Assert ($pmBy['alice@contoso.com'].phishingResistant -eq 'yes' -and $pmBy['carol@contoso.com'].phishingResistant -eq 'no' -and $pmBy['frank@contoso.com'].phishingResistant -eq 'unknown' -and (@($pmBy['carol@contoso.com'].weakMethods) -join ',') -eq 'Mobile app notification,Password,Text message' -and $pmBy['carol@contoso.com'].weakSignIns -eq 2 -and $pmBy['carol@contoso.com'].signIns -eq 3 -and $acS.privilegedMethods[0].upn -eq 'carol@contoso.com') 'Privileged methods: FIDO2/passkey yes, push and SMS no, previously satisfied unknown, weakest first'
 $sf = @($acS.findings | Where-Object { $_.category -eq 'SignIn' })
 $sfPriv = @($sf | Where-Object { $_.title.en -eq 'Privileged account signs in without MFA: alice@contoso.com' })
 Assert ($sfPriv.Count -eq 1 -and $sfPriv[0].severity -eq 'High' -and $sfPriv[0].detail.en -match 'no Conditional Access policy' -and $sfPriv[0].detail.de -match 'Global Administrator') 'Privileged account without CA: High finding per account'
@@ -1589,7 +1643,27 @@ Assert ($sfLeg.Count -eq 1 -and $sfLeg[0].severity -eq 'High' -and $sfLeg[0].det
 Assert ($sfLeg[0].key -eq $legKey) 'Aggregated sign-in finding keeps its key when the counts change (acceptances stay attached)'
 Assert (@($sf | Where-Object { $_.title.en -match '^Risky sign-ins succeeded for 1' -and $_.detail.en -match '1 account\(s\) with high risk' }).Count -eq 1) 'Risky sign-ins: aggregated finding'
 Assert (@($sf | Where-Object { $_.title.en -match '^1 account\(s\) signed in without any Conditional Access' -and $_.detail.en -match 'gina' -and $_.detail.en -notmatch 'alice' }).Count -eq 1) 'No CA: privileged accounts are not counted twice'
-Assert (@($sf | Where-Object { $_.title.en -match 'without MFA from unmanaged devices' -and $_.severity -eq 'Medium' }).Count -eq 1 -and $sf.Count -eq 5) "Single factor: Medium; five sign-in findings in total ($($sf.Count))"
+Assert (@($sf | Where-Object { $_.title.en -match 'without MFA from unmanaged devices' -and $_.severity -eq 'Medium' }).Count -eq 1) 'Single factor: Medium'
+$sfDc = @($sf | Where-Object { $_.title.en -eq 'Privileged account signed in with the device code flow: carol@contoso.com' })
+Assert ($sfDc.Count -eq 1 -and $sfDc[0].severity -eq 'High' -and $sfDc[0].detail.en -match 'Microsoft Azure CLI' -and $sfDc[0].detail.de -match 'Privileged Role Administrator') 'Device code flow, privileged account: High finding per account'
+$sfDcAll = @($sf | Where-Object { $_.title.en -match '^Device code flow used by 1 account' })
+Assert ($sfDcAll.Count -eq 1 -and $sfDcAll[0].severity -eq 'Medium' -and $sfDcAll[0].detail.en -match 'gina@contoso.com \(2\)' -and $sfDcAll[0].detail.en -match 'Microsoft Office' -and $sfDcAll[0].detail.en -notmatch 'carol') 'Device code flow, other accounts: one aggregated Medium finding with apps'
+$sfWeak = @($sf | Where-Object { $_.title.en -match '^Privileged account signs in without phishing-resistant MFA' })
+Assert ($sfWeak.Count -eq 1 -and $sfWeak[0].title.en -match 'carol@contoso.com' -and $sfWeak[0].severity -eq 'High' -and $sfWeak[0].detail.en -match 'Mobile app notification, Password, Text message' -and $sfWeak[0].detail.en -match 'Microsoft Entra admin center') 'Phishing-resistant MFA: High finding per privileged account with weak methods'
+Assert ($sf.Count -eq 8) "Eight sign-in findings in total ($($sf.Count))"
+$wkKey = $sfWeak[0].key
+$access.userSignIns['u-carol'] = @((& $logSi 'u-carol' 'carol@contoso.com' @('Password', 'Software OATH token') 'Azure Portal' 1))
+$rS5 = Invoke-GapsioAccessCollection 6>$null
+$acS5 = $blobs['state/access-latest.json'] | ConvertFrom-Json -Depth 64
+$chS5 = @(@($blobs['state/access-changes.json'] | ConvertFrom-Json -Depth 32) | Select-Object -First ([int]$rS5.changes))
+$sfWeak5 = @($acS5.findings | Where-Object { $_.title.en -match '^Privileged account signs in without phishing-resistant MFA' })
+Assert ($sfWeak5.Count -eq 1 -and $sfWeak5[0].key -eq $wkKey -and $sfWeak5[0].detail.en -match 'Software OATH token') 'Phishing-resistant MFA finding keeps its key when the methods change'
+Assert (@($chS5 | Where-Object { $_.collection -eq 'privilegedMethods' -and $_.change -eq 'Changed' -and $_.label -eq 'carol@contoso.com' }).Count -eq 1) "Privileged methods are part of the snapshot drift ($(@($chS5 | ForEach-Object { "$($_.collection):$($_.change)" }) -join ', '))"
+# restore the full demo data set for the final blob state
+$access.userSignIns['u-carol'] = @((& $logSi 'u-carol' 'carol@contoso.com' @('Windows Hello for Business') 'Azure Portal' 1), (& $logSi 'u-carol' 'carol@contoso.com' @('Password', 'Mobile app notification') 'Microsoft Entra admin center' 6), (& $logSi 'u-carol' 'carol@contoso.com' @('Password', 'Text message') 'Azure Portal' 12))
+$null = Invoke-GapsioAccessCollection 6>$null
+$acS = $blobs['state/access-latest.json'] | ConvertFrom-Json -Depth 64
+Assert (@($acS.findings | Where-Object { $_.category -eq 'SignIn' }).Count -eq 8 -and $acS.warnings.Count -eq 0) 'Final access run keeps the full sign-in data set'
 $fixtures.machineActions = $null; $fixtures.mdeAlerts = $null
 
 Write-Host '== End-to-end: licensing (Defender for Endpoint)' -ForegroundColor Cyan

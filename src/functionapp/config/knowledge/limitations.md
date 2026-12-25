@@ -21,6 +21,15 @@ description: Transparent documentation of Microsoft Graph beta endpoints, Linux 
 - **Sign-in reality** (access module) reads the Advanced Hunting table `EntraIdSignInEvents`, which requires Entra ID
   P2; without P2 the section stays empty with a notice. The table replaced `AADSignInEventsBeta`. `AuthenticationRequirement`
   is the requirement Conditional Access set, not the method that was used.
+- **Sign-in reality, stage 2** (device code flow, methods of privileged accounts) reads the Graph sign-in logs, which
+  require Entra ID P1. `authenticationProtocol` and `authenticationDetails` exist only in the **beta** endpoint and may
+  change. Filtering on `authenticationProtocol` is not listed among the documented `$filter` properties of
+  `auditLogs/signIns` – if Microsoft stops accepting it, the device code part shows a notice. Method names are matched
+  by text (FIDO2, passkey, Windows Hello, platform credential, certificate); new names may be classified as *Unknown*
+  or *not phishing-resistant* until Gapsio is updated. Only active, tenant-wide role assignments count (no
+  administrative-unit or app scopes, no PIM-eligible assignments); service principals are skipped. Graph allows
+  5 sign-in log requests per 10 seconds, so Gapsio reads at most 5,000 device code sign-ins, 2,000 sign-ins per
+  privileged account and at most 200 privileged accounts per run.
 - **ASR per device group** refers to Defender device groups (MachineGroup). Intune assignments are shown per rule.
 - **Agents**: Entra Agent ID and Agent 365 require licences. The Agent 365 inventory comes from the Package Management
   API (`copilot/admin/catalog/packages`, `CopilotPackages.Read.All`, Agent 365 licence); the legacy registry

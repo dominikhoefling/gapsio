@@ -109,7 +109,7 @@ $script:GapsioLicenseGraceDays = 30
 $script:GapsioLicenseTierOverride = $null   # tests only (set from inside the module)
 $script:GapsioMaskText = '••••••••'
 # Property names whose string values are enumerations/codes the portal needs for filters, charts and colours – never identifiers.
-$script:GapsioMaskKeepNames = @('severity', 'category', 'status', 'os', 'osPlatform', 'type', 'scope', 'platform', 'mode', 'agentType', 'source', 'kind', 'level', 'via', 'state', 'present',
+$script:GapsioMaskKeepNames = @('severity', 'category', 'status', 'os', 'osPlatform', 'type', 'scope', 'platform', 'mode', 'agentType', 'source', 'kind', 'level', 'via', 'state', 'present', 'phishingResistant',
     'active', 'module', 'audience', 'principalType', 'dataSource', 'operator', 'assignmentType', 'operation', 'result', 'action', 'avMode', 'avModeText', 'sensorHealth', 'exposure',
     'assetValue', 'joinType', 'deviceType', 'managedBy', 'usage', 'publishedStatus', 'lifecycle', 'networkProtectionSource', 'plan', 'tier', 'confidence', 'isServer', 'detail', 'aiAgentProtection', 'runtimeProtection', 'aiAgentNetworkInspection', 'networkInspection', 'mxcContainment', 'platformCategory', 'riskLevel', 'riskState', 'filtered', 'unencrypted', 'unpinned', 'external', 'priority', 'area', 'actBy', '_masked')
 # Property names whose whole subtree consists of codes (feature → GOOD/BAD, rule → mode, counts …).

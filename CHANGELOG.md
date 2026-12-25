@@ -6,6 +6,9 @@ a **patch** version only fixes bugs. Update with `./setup/Update-Gapsio.ps1 -Res
 
 ## [Unreleased]
 
+### Added
+- **Access – sign-in reality, stage 2 (`Access.ps1`, `www/app.js`)**: reads the Entra sign-in logs (Graph beta `auditLogs/signIns`, existing `AuditLog.Read.All`, Entra ID P1). Privileged now means an active, tenant-wide assignment of one of 15 highly privileged Entra roles (directly or via role-assignable group; sign-in reality only, the unified RBAC bypass list is unchanged). New findings: device code flow (High per privileged account, Medium aggregated) and privileged accounts signing in without phishing-resistant MFA (High per account). New portal table *Privileged accounts: how they really sign in*, new pattern *Device code flow*, snapshot collection `privilegedMethods` in the change history. Without P1 the run shows one notice and the state *unknown*. No new permissions.
+
 ## [0.16.0] – 2026-12-25
 
 Adds *sign-in reality* to the access module – Conditional Access checked against successful Entra sign-ins – and fixes lost updates when two administrators save exceptions or assignments at the same time and CSV formula injection in portal exports. No new permissions required (sign-in reality uses the existing feature `Hunting` and needs Entra ID P2).
