@@ -8,6 +8,10 @@
     "mde": {
       "appId": "fc780465-2017-40d4-a0c5-307022471b92",
       "name": "WindowsDefenderATP (Microsoft Defender for Endpoint API)"
+    },
+    "exchange": {
+      "appId": "00000002-0000-0ff1-ce00-000000000000",
+      "name": "Office 365 Exchange Online"
     }
   },
   "features": [
@@ -307,6 +311,28 @@
           "resource": "graph",
           "value": "ThreatHunting.Read.All",
           "why": "Advanced Hunting queries for EmailEvents/UrlClickEvents/CloudAppEvents (MDO telemetry and anti-phish change history)"
+        }
+      ]
+    },
+    {
+      "id": "OfficePolicies",
+      "default": false,
+      "module": "officepreview",
+      "flag": "exo",
+      "name": "Office policy baseline (opt-in, undocumented Exchange Online admin API): EOP/Defender for Office 365 policies compared with Microsoft's Standard/Strict recommendations, mail flow rules that bypass filtering, auto-forwarding, DKIM, mailbox auditing",
+      "permissions": [
+        {
+          "resource": "exchange",
+          "value": "Exchange.ManageAsApp",
+          "readOnlyVia": "directoryRole",
+          "why": "App-only access to the Exchange Online admin API (the REST API behind Exchange Online PowerShell). What the app may do is decided by its Entra role below – Global Reader allows only Get- cmdlets; Gapsio additionally sends only an allow-list of Get- cmdlets"
+        }
+      ],
+      "directoryRoles": [
+        {
+          "templateId": "f2ef992c-3afb-46b9-b7cf-a126ee74c451",
+          "name": "Global Reader",
+          "why": "Read-only Exchange Online role (View-Only Organization Management) for the Get- cmdlets of all protection policies, mail flow rules, accepted domains, DKIM and the organisation config. Security Reader is narrower but does not cover Get-TransportRule, Get-OrganizationConfig, Get-AcceptedDomain or Get-DkimSigningConfig"
         }
       ]
     },

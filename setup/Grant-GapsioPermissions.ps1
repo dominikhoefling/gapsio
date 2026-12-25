@@ -1,7 +1,8 @@
 #Requires -Version 7.2
 <#
 .SYNOPSIS
-    Grants Gapsio's read-only application permissions for the selected features – and nothing more.
+    Grants Gapsio's read-only application permissions for the selected features – and nothing more. For the feature
+    OfficePolicies it also assigns the read-only Entra role Global Reader (needed by Exchange.ManageAsApp).
 
 .DESCRIPTION
     For the identity team when the Azure team installed Gapsio with -SkipPermissionGrant.
@@ -39,3 +40,4 @@ Write-Host ''
 Write-Ok "$($r.granted) granted, $($r.present) already present$(if ($Prune) { ", $($r.removed) removed" })"
 if ($r.missing.Count) { Write-Note "Not available in this tenant: $($r.missing -join ', ')" }
 Write-Note 'New permissions take effect with the next token of the managed identity (usually within an hour, at most 24 hours).'
+if ($featureList -contains 'OfficePolicies') { Write-Note 'OfficePolicies: Exchange.ManageAsApp alone grants no Exchange rights – the Entra role Global Reader decides what the app may do, and it is read-only (Get- cmdlets). Exchange Online can take up to an hour to pick up the role.' }

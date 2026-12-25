@@ -59,7 +59,7 @@ function Resolve-GapsioFeatures {
     param([string[]]$Features)
     $model = Get-GapsioPermissionModel
     $known = @($model.features | ForEach-Object { $_.id })
-    $aliases = @{ office = 'OfficePreview'; purview = 'PurviewPreview' }
+    $aliases = @{ office = 'OfficePreview'; purview = 'PurviewPreview'; exo = 'OfficePolicies'; officebaseline = 'OfficePolicies' }
     $out = @('Core')
     foreach ($f in @($Features)) {
         if (-not $f) { continue }
@@ -85,6 +85,20 @@ function Get-GapsioPermissionSet {
     @($set)
 }
 
+function Get-GapsioDirectoryRoleSet {
+    <#
+    .SYNOPSIS
+    Returns the read-only Entra directory roles the given features need (templateId, name, feature, reason).
+    Only features whose application permission is limited to reading by a role carry one (OfficePolicies: Global Reader).
+    #>
+    param([string[]]$Features)
+    $model = Get-GapsioPermissionModel
+    $set = foreach ($f in $model.features | Where-Object { $Features -contains $_.id -and $_.PSObject.Properties['directoryRoles'] }) {
+        foreach ($r in @($f.directoryRoles)) { [pscustomobject]@{ TemplateId = $r.templateId; Name = $r.name; Feature = $f.id; Why = $r.why } }
+    }
+    @($set)
+}
+
 function Show-GapsioPermissions {
     param([string[]]$Features)
     $set = Get-GapsioPermissionSet -Features $Features
@@ -92,6 +106,11 @@ function Show-GapsioPermissions {
     foreach ($g in ($set | Group-Object Resource)) {
         Write-Host "  $($model.resources.($g.Name).name)" -ForegroundColor White
         foreach ($p in ($g.Group | Sort-Object Value -Unique)) { Write-Host ("    {0,-48} {1,-11} {2}" -f $p.Value, $p.Feature, $p.Why) }
+    }
+    $roles = @(Get-GapsioDirectoryRoleSet -Features $Features)
+    if ($roles.Count) {
+        Write-Host '  Entra directory role (read-only, limits the application permission above to Get- cmdlets)' -ForegroundColor White
+        foreach ($r in ($roles | Sort-Object TemplateId -Unique)) { Write-Host ("    {0,-48} {1,-11} {2}" -f $r.Name, $r.Feature, $r.Why) }
     }
 }
 
@@ -140,6 +159,41 @@ function Grant-GapsioPermissions {
             }
         }
     }
+    $roles = Grant-GapsioDirectoryRoles -PrincipalId $PrincipalId -Features $Features -Prune:$Prune
+    $result.granted += $roles.granted; $result.present += $roles.present; $result.removed += $roles.removed
+    [pscustomobject]$result
+}
+
+function Grant-GapsioDirectoryRoles {
+    <#
+    .SYNOPSIS
+    Assigns the read-only Entra directory roles of the selected features (OfficePolicies: Global Reader) to the service
+    principal, tenant-wide (directoryScopeId '/'). Idempotent; with -Prune, Gapsio roles that no feature needs any more
+    are removed. Exchange Online evaluates the application permission Exchange.ManageAsApp against this role – with
+    Global Reader the app can run Get- cmdlets only. Requires Privileged Role Administrator or Global Administrator.
+    #>
+    param([Parameter(Mandatory)][string]$PrincipalId, [Parameter(Mandatory)][string[]]$Features, [switch]$Prune)
+    $model = Get-GapsioPermissionModel
+    $wanted = @(Get-GapsioDirectoryRoleSet -Features $Features)
+    $allRoles = @(Get-GapsioDirectoryRoleSet -Features @($model.features | ForEach-Object { $_.id }))
+    $result = [ordered]@{ granted = 0; present = 0; removed = 0 }
+    if (-not $wanted.Count -and -not ($Prune -and $allRoles.Count)) { return [pscustomobject]$result }
+    $existing = @(Get-GraphAll -Uri "https://graph.microsoft.com/v1.0/roleManagement/directory/roleAssignments?`$filter=principalId eq '$PrincipalId'")
+    foreach ($r in ($wanted | Sort-Object TemplateId -Unique)) {
+        if ($existing | Where-Object { $_.roleDefinitionId -eq $r.TemplateId -and $_.directoryScopeId -eq '/' }) { Write-Ok "Entra role $($r.Name) (already assigned)"; $result.present++; continue }
+        Invoke-Graph -Method POST -Uri 'https://graph.microsoft.com/v1.0/roleManagement/directory/roleAssignments' -Body @{ principalId = $PrincipalId; roleDefinitionId = $r.TemplateId; directoryScopeId = '/' } | Out-Null
+        Write-Ok "Entra role $($r.Name) assigned – read-only; it limits Exchange.ManageAsApp to Get- cmdlets ($($r.Feature))"
+        $result.granted++
+    }
+    if ($Prune) {
+        $need = @($wanted | ForEach-Object TemplateId)
+        foreach ($r in ($allRoles | Where-Object { $need -notcontains $_.TemplateId } | Sort-Object TemplateId -Unique)) {
+            foreach ($a in @($existing | Where-Object { $_.roleDefinitionId -eq $r.TemplateId -and $_.directoryScopeId -eq '/' })) {
+                Invoke-Graph -Method DELETE -Uri "https://graph.microsoft.com/v1.0/roleManagement/directory/roleAssignments/$($a.id)" | Out-Null
+                Write-Ok "Entra role $($r.Name) removed (feature $($r.Feature) not selected)"; $result.removed++
+            }
+        }
+    }
     [pscustomobject]$result
 }
 
@@ -172,6 +226,11 @@ function Get-GapsioMissingPermissions {
         if (-not $resSp) { continue }
         $role = @($resSp.appRoles) | Where-Object { $_.value -eq $p.Value } | Select-Object -First 1
         if ($role -and -not ($assigned | Where-Object { $_.resourceId -eq $resSp.id -and $_.appRoleId -eq $role.id })) { $p.Value }
+    }
+    $roles = @(Get-GapsioDirectoryRoleSet -Features $Features)
+    if ($roles.Count) {
+        $have = @(Get-GraphAll -Uri "https://graph.microsoft.com/v1.0/roleManagement/directory/roleAssignments?`$filter=principalId eq '$PrincipalId'")
+        $missing = @($missing) + @(foreach ($r in $roles) { if (-not ($have | Where-Object { $_.roleDefinitionId -eq $r.TemplateId -and $_.directoryScopeId -eq '/' })) { "Entra role $($r.Name)" } })
     }
     @($missing | Sort-Object -Unique)
 }

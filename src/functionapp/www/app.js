@@ -41,7 +41,7 @@
     'nav.endpoint': ['Endpoint', 'Endpoint'], 'nav.office': ['Office 365 (MDO)', 'Office 365 (MDO)'], 'nav.purview': ['Purview DLP (private preview)', 'Purview DLP (Private Preview)'], 'nav.agents': ['AI agents (beta)', 'KI-Agents (Beta)'], 'nav.access': ['Permissions (unified RBAC)', 'Berechtigungen (Unified RBAC)'], 'nav.everyone': ['For everyone', 'Für alle'], 'nav.history': ['History', 'Verlauf'], 'nav.settings': ['Settings', 'Einstellungen'],
     'nav.menu': ['Menu', 'Menü'], 'nav.close': ['Close menu', 'Menü schließen'],
     'v.overview': ['Overview', 'Übersicht'], 'v.findings': ['Findings', 'Befunde'], 'v.exclusions': ['Exclusions', 'Exclusions'], 'v.asr': ['ASR rules', 'ASR-Regeln'],
-    'v.devices': ['Devices', 'Geräte'], 'v.baseline': ['Baseline', 'Baseline'], 'v.officepreview': ['MDO all-workloads', 'MDO All-Workloads'], 'v.officeantiphish': ['Anti-phish drift', 'Anti-Phishing-Drift'], 'v.officepolicymap': ['Policy map', 'Policy-Map'], 'v.officechanges': ['Policy changes', 'Richtlinienänderungen'], 'v.officequarantine': ['Quarantine', 'Quarantäne'], 'v.officeteams': ['Teams protection', 'Teams-Schutz'], 'v.officeworkloads': ['SharePoint & cross-workload', 'SharePoint & Cross-Workload'], 'v.agents': ['Agents', 'Agents'], 'v.agentca': ['Conditional Access', 'Conditional Access'],
+    'v.devices': ['Devices', 'Geräte'], 'v.baseline': ['Baseline', 'Baseline'], 'v.officepreview': ['MDO all-workloads', 'MDO All-Workloads'], 'v.officeantiphish': ['Anti-phish drift', 'Anti-Phishing-Drift'], 'v.officepolicymap': ['Policy map', 'Policy-Map'], 'v.officechanges': ['Policy changes', 'Richtlinienänderungen'], 'v.officebaseline': ['Policy baseline', 'Richtlinien-Baseline'], 'v.officequarantine': ['Quarantine', 'Quarantäne'], 'v.officeteams': ['Teams protection', 'Teams-Schutz'], 'v.officeworkloads': ['SharePoint & cross-workload', 'SharePoint & Cross-Workload'], 'v.agents': ['Agents', 'Agents'], 'v.agentca': ['Conditional Access', 'Conditional Access'],
     'v.access': ['Roles and paths', 'Rollen und Wege'], 'v.whocan': ['Who can do what?', 'Wer kann was?'], 'v.mine': ['My permissions', 'Meine Rechte'], 'v.changes': ['Changes', 'Änderungen'], 'v.report': ['Executive report', 'Management-Bericht'],
     'nav.licensing': ['Licences', 'Lizenzen'], 'v.licensing': ['Licence indication', 'Lizenz-Indikation'],
     'nav.digest': ['Microsoft changes', 'Microsoft-Änderungen'], 'v.digest': ['Change digest', 'Change-Digest'], 'mod.digest': ['Change digest', 'Change-Digest'], 'cat.ServiceChange': ['Microsoft change', 'Microsoft-Änderung'],
@@ -290,7 +290,7 @@
     'demo.notice': ['Interactive demo with pseudonymised sample data · Self-hosted in your Azure subscription', 'Interaktive Demo mit pseudonymisierten Beispieldaten · Self-Hosted in Ihrer Azure-Subscription'],
     'demo.docs': ['Documentation', 'Dokumentation'], 'demo.github': ['GitHub (MIT)', 'GitHub (MIT)'], 'demo.site': ['Website & pricing', 'Website & Preise'],
     // office module: all-workloads probes on documented hunting columns (back end: OfficePreview.ps1)
-    'mod.officepreview': ['Office 365 (MDO)', 'Office 365 (MDO)'], 'mod.purviewpreview': ['Purview DLP (preview)', 'Purview DLP (Preview)'], 'cat.Office': ['Office 365', 'Office 365'], 'cat.purview': ['Purview DLP', 'Purview DLP'],
+    'mod.officepreview': ['Office 365 (MDO)', 'Office 365 (MDO)'], 'mod.purviewpreview': ['Purview DLP (preview)', 'Purview DLP (Preview)'], 'cat.Office': ['Office 365', 'Office 365'], 'cat.MailPolicy': ['Mail policies', 'E-Mail-Richtlinien'], 'cat.purview': ['Purview DLP', 'Purview DLP'],
     'om.oldData': ['This data is from an older Gapsio version – run the Office module once to see the current checks.', 'Diese Daten stammen aus einer älteren Gapsio-Version – das Office-Modul einmal ausführen, um die aktuellen Prüfungen zu sehen.'],
     'om.kpi.inbox': ['phish/malware still in inboxes', 'Phishing/Malware noch in Posteingängen'], 'om.kpi.allowed': ['threats let through by an allow', 'Bedrohungen durch ein Allow durchgelassen'], 'om.kpi.clicks': ['clicks past the Safe Links warning', 'Klicks an der Safe-Links-Warnung vorbei'],
     'om.kpi.spoof': ['spoofs of your own domains delivered', 'zugestellte Fälschungen eigener Domänen'], 'om.kpi.zap': ['messages removed by ZAP', 'von ZAP entfernte Nachrichten'],
@@ -630,6 +630,25 @@
     'ap.title': ['Anti-phish drift', 'Anti-Phishing-Drift'],
     'ap.page.title': ['Anti-phish drift', 'Anti-Phishing-Drift'],
     'pm.page.title': ['Policy map', 'Policy-Map'],
+    'ob.page.title': ['Policy baseline', 'Richtlinien-Baseline'],
+    'ob.lede': ['Your EOP and Defender for Office 365 policies compared with Microsoft\'s Standard and Strict recommendations – setting by setting, read with the Exchange Online admin API (read-only).', 'Ihre EOP- und Defender-for-Office-365-Richtlinien im Vergleich mit den Standard- und Strict-Empfehlungen von Microsoft – Einstellung für Einstellung, gelesen über die Exchange Online Admin API (nur lesend).'],
+    'ob.disabled': ['The policy baseline is opt-in. It needs the feature OfficePolicies (setting GAPSIO_FEATURES contains exo): ./setup/Grant-GapsioPermissions.ps1 -Features …,OfficePolicies grants Exchange.ManageAsApp and the read-only role Global Reader.', 'Die Richtlinien-Baseline ist optional. Sie braucht das Feature OfficePolicies (Einstellung GAPSIO_FEATURES enthält exo): ./setup/Grant-GapsioPermissions.ps1 -Features …,OfficePolicies vergibt Exchange.ManageAsApp und die schreibgeschützte Rolle Globaler Leser.'],
+    'ob.unavailable': ['The policies could not be read: {0}', 'Die Richtlinien konnten nicht gelesen werden: {0}'],
+    'ob.partial': ['Read partly: {0}', 'Teilweise gelesen: {0}'],
+    'ob.stale': ['Showing the values last read on {0}.', 'Angezeigt werden die zuletzt am {0} gelesenen Werte.'],
+    'ob.kpi.evaluated': ['policies evaluated', 'Richtlinien bewertet'], 'ob.kpi.below': ['settings below Standard', 'Einstellungen unter Standard'],
+    'ob.kpi.strict': ['settings at Strict', 'Einstellungen auf Strict'], 'ob.kpi.transport': ['mail flow rules bypass filtering', 'Nachrichtenflussregeln umgehen Filter'],
+    'ob.kpi.dkim': ['domains without DKIM', 'Domänen ohne DKIM'], 'ob.kpi.audit': ['mailbox auditing', 'Postfachüberwachung'],
+    'ob.on': ['on', 'an'], 'ob.off': ['off', 'aus'],
+    'ob.policies': ['Policies', 'Richtlinien'], 'ob.settings': ['Settings', 'Einstellungen'],
+    'ob.col.type': ['Type', 'Typ'], 'ob.col.policy': ['Policy', 'Richtlinie'], 'ob.col.state': ['State', 'Status'], 'ob.col.setting': ['Setting', 'Einstellung'],
+    'ob.col.current': ['Current', 'Aktuell'], 'ob.col.standard': ['Standard', 'Standard'], 'ob.col.strict': ['Strict', 'Strict'], 'ob.col.result': ['Result', 'Ergebnis'], 'ob.col.counts': ['Strict / Standard / below', 'Strict / Standard / darunter'],
+    'ob.res.strict': ['Strict', 'Strict'], 'ob.res.standard': ['Standard', 'Standard'], 'ob.res.below': ['Below Standard', 'Unter Standard'], 'ob.res.unknown': ['Unknown', 'Unbekannt'], 'ob.res.na': ['Needs MDO', 'Braucht MDO'],
+    'ob.st.default': ['Default policy', 'Standardrichtlinie'], 'ob.st.builtin': ['Built-in protection', 'Integrierter Schutz'], 'ob.st.preset': ['Preset {0} (managed by Microsoft)', 'Voreinstellung {0} (von Microsoft verwaltet)'],
+    'ob.st.Enabled': ['Applied', 'Angewendet'], 'ob.st.Disabled': ['Rule switched off', 'Regel ausgeschaltet'], 'ob.st.none': ['No rule', 'Keine Regel'], 'ob.st.nobody': ['Covers no one', 'Gilt für niemanden'],
+    'ob.fix': ['How to fix', 'Behebung'], 'ob.why': ['Why', 'Warum'],
+    'ob.source': ['Baseline {0} from Microsoft Learn (page updated {1}):', 'Baseline {0} nach Microsoft Learn (Seite aktualisiert {1}):'],
+    'ob.none': ['No policy was evaluated.', 'Keine Richtlinie bewertet.'],
     'office.goto.antiphish': ['Anti-phish drift has its own page →', 'Anti-Phishing-Drift hat eine eigene Seite →'],
     'office.goto.policymap': ['Policy map has its own page →', 'Die Policy-Map hat eine eigene Seite →'],
     'ap.lede': ['Tracks who changed which anti-phish policy setting (phishing threshold 1–4, impersonation/spoof actions, exclusions) and what happened to phish-classified mail per policy before and after. Settings come from the Exchange admin audit trail; outcomes from mail telemetry.', 'Zeigt, wer welche Anti-Phishing-Einstellung geändert hat (Phishing-Threshold 1–4, Impersonation-/Spoof-Aktionen, Ausnahmen) und was danach mit als Phishing erkannter Post pro Policy passiert ist. Einstellungen stammen aus dem Exchange-Admin-Audit, Ausgänge aus der Mail-Telemetrie.'],
@@ -1657,6 +1676,62 @@
     main.append(h('p', { class: 'muted small' }, t('oc.note')));
   }
 
+  /** Office policy baseline: EOP/MDO policies against Microsoft's Standard/Strict values (mailPolicies + mailPolicySummary). */
+  function renderMailPolicies(main, o) {
+    const s = o.mailPolicySummary || {};
+    const rows = arr(o.mailPolicies);
+    if (!s.state || s.state === 'disabled') { main.append(h('div', { class: 'empty' }, t('ob.disabled'))); return; }
+    if (s.state === 'unavailable') main.append(h('div', { class: 'warnings' }, t('ob.unavailable', s.reason || ''), s.stale ? [' ', t('ob.stale', fmtDate(s.staleSince))] : ''));
+    else if (s.state === 'partial') main.append(h('div', { class: 'warnings' }, t('ob.partial', s.reason || ''), h('ul', null, arr(s.cmdlets).filter(c => c && c.status !== 'ok').map(c => h('li', { class: 'small' }, `${c.cmdlet}: ${c.error || ''}`)))));
+    if (!rows.length && s.state === 'unavailable') return;
+    const cat = s.settings || {};
+    const typeName = id => (s.types && s.types[id]) ? tx(s.types[id]) : id;
+    const settingTitle = r => cat[r.settingId] ? tx(cat[r.settingId].title) : r.settingId;
+    const resTag = r => h('span', { class: `chg chg-${r === 'below' ? 'Removed' : (r === 'strict' || r === 'standard') ? 'Added' : 'Changed'}` }, code('ob.res', r));
+    const c = s.counts || {};
+    const fact = (b, l) => h('div', { class: 'fact' }, h('b', null, b), h('span', null, l));
+    const nOrDash = v => v === null || v === undefined ? '–' : num(v);
+    main.append(h('div', { class: 'facts' }, fact(nOrDash(c.evaluated), t('ob.kpi.evaluated')), fact(nOrDash(c.below), t('ob.kpi.below')), fact(nOrDash(c.strict), t('ob.kpi.strict')),
+      fact(nOrDash(s.transportBypass), t('ob.kpi.transport')), fact(nOrDash(s.dkimDisabled), t('ob.kpi.dkim')),
+      fact(s.auditDisabled === true ? t('ob.off') : s.auditDisabled === false ? t('ob.on') : '–', t('ob.kpi.audit'))));
+    const polState = p => p.preset === 'BuiltIn' ? t('ob.st.builtin') : p.preset ? t('ob.st.preset', p.preset) : p.isDefault ? t('ob.st.default') : p.coversNobody ? t('ob.st.nobody') : code('ob.st', p.ruleState);
+    const pols = arr(s.policies);
+    if (pols.length) {
+      main.append(h('h2', null, t('ob.policies')));
+      main.append(dataTable({
+        name: 'office-baseline-policies', rows: pols, search: p => `${p.policy || ''} ${typeName(p.policyType)}`,
+        filters: [{ label: t('ob.col.type'), options: [...new Set(pols.map(p => p.policyType))], optionLabel: typeName, test: (p, v) => p.policyType === v }],
+        columns: [
+          { title: t('ob.col.type'), text: p => typeName(p.policyType) }, { title: t('ob.col.policy'), text: p => p.policy || '–' },
+          { title: t('ob.col.state'), cell: p => (p.coversNobody || (!p.isDefault && !p.preset && p.ruleState !== 'Enabled')) ? h('span', { class: 'tag warn' }, polState(p)) : polState(p), text: polState },
+          { title: t('ob.col.counts'), cell: p => p.applied && !p.preset ? h('span', null, `${num(p.strict || 0)} / ${num(p.standard || 0)} / `, p.below ? h('b', { class: 'bad' }, num(p.below)) : '0') : '–', text: p => p.applied && !p.preset ? `${p.strict || 0} / ${p.standard || 0} / ${p.below || 0}` : '' }]
+      }));
+    }
+    const groups = [];
+    const byPol = new Map();
+    for (const r of rows) { const k = `${r.policyType}|${r.policy}`; if (!byPol.has(k)) { byPol.set(k, []); groups.push(k); } byPol.get(k).push(r); }
+    main.append(h('h2', null, t('ob.settings')));
+    if (!groups.length) { main.append(h('p', { class: 'muted' }, t('ob.none'))); }
+    for (const k of groups) {
+      const list = byPol.get(k);
+      main.append(h('h3', null, `${typeName(list[0].policyType)}: ${list[0].policy || '–'}`));
+      main.append(dataTable({
+        name: `office-baseline-${k.replace(/[^A-Za-z0-9]+/g, '-').toLowerCase()}`, rows: list, search: r => `${settingTitle(r)} ${r.property || ''} ${r.current || ''}`,
+        sort: (a, b) => ['below', 'unknown', 'standard', 'strict', 'na'].indexOf(a.result) - ['below', 'unknown', 'standard', 'strict', 'na'].indexOf(b.result),
+        filters: [{ label: t('ob.col.result'), options: ['below', 'standard', 'strict', 'unknown', 'na'], optionLabel: r => code('ob.res', r), test: (r, v) => r.result === v }],
+        columns: [
+          { title: t('ob.col.setting'), cell: r => h('span', null, settingTitle(r), h('br'), h('span', { class: 'muted small mono' }, r.property || '')), text: r => `${settingTitle(r)} (${r.property || ''})` },
+          { title: t('ob.col.current'), cell: r => h('span', { class: 'mono' }, r.current ?? '–'), text: r => r.current ?? '' },
+          { title: t('ob.col.standard'), cell: r => h('span', { class: 'mono' }, r.standard ?? '–'), text: r => r.standard ?? '' },
+          { title: t('ob.col.strict'), cell: r => h('span', { class: 'mono' }, r.strict ?? '–'), text: r => r.strict ?? '' },
+          { title: t('ob.col.result'), cell: r => resTag(r.result), text: r => code('ob.res', r.result) }],
+        detail: r => { const d = cat[r.settingId]; return d ? h('div', null, h('p', null, h('b', null, `${t('ob.why')}: `), tx(d.rationale)), h('p', null, h('b', null, `${t('ob.fix')}: `), h('span', { class: 'mono' }, tx(d.fix)))) : h('p', { class: 'muted' }, r.settingId); },
+        rowClass: r => r.result === 'below' ? 'chg-row-Removed' : ''
+      }));
+    }
+    if (s.learnUrl) main.append(h('p', { class: 'muted small' }, t('ob.source', s.baselineVersion || '', s.sourceUpdated || ''), ' ', h('a', { href: s.learnUrl, target: '_blank', rel: 'noopener' }, s.learnUrl)));
+  }
+
   function renderPolicyMap(main, rows) {
     const row = k => rows.find(r => r.key === k);
     const section = (key, title, lede, columns, search) => {
@@ -2637,13 +2712,14 @@
 
     async officeantiphish(main, params) { return views.officepreview(main, params, 'antiphish'); },
     async officepolicymap(main, params) { return views.officepreview(main, params, 'policymap'); },
+    async officebaseline(main, params) { return views.officepreview(main, params, 'baseline'); },
     async officechanges(main, params) { return views.officepreview(main, params, 'changes'); },
     async officequarantine(main, params) { return views.officepreview(main, params, 'quarantine'); },
     async officeteams(main, params) { return views.officepreview(main, params, 'teams'); },
     async officeworkloads(main, params) { return views.officepreview(main, params, 'workloads'); },
 
     async officepreview(main, params, section = 'overview') {
-      const pages = { antiphish: ['ap.page.title', 'ap.lede'], policymap: ['pm.page.title', 'office.policyMap.lede'], changes: ['oc.page.title', 'oc.lede'], quarantine: ['oq.page.title', 'oq.lede'], teams: ['ot.page.title', 'ot.lede'], workloads: ['ow.page.title', 'ow.lede'] };
+      const pages = { baseline: ['ob.page.title', 'ob.lede'], antiphish: ['ap.page.title', 'ap.lede'], policymap: ['pm.page.title', 'office.policyMap.lede'], changes: ['oc.page.title', 'oc.lede'], quarantine: ['oq.page.title', 'oq.lede'], teams: ['ot.page.title', 'ot.lede'], workloads: ['ow.page.title', 'ow.lede'] };
       const page = pages[section] || ['office.title', 'office.lede'];
       main.append(h('h1', null, t(page[0])), h('p', { class: 'lede' }, t(page[1])));
       let o; try { o = await loadOfficePreview(); } catch (e) { main.append(noData(e, 'officepreview')); return; }
@@ -2655,6 +2731,7 @@
         fact(fmtDate(o.generatedAt), t('office.collected')), fact(t('office.window', num(o.windowDays || 0)), t('office.probes', num(o.ok || 0), num(o.errors || 0)))));
       if (section === 'antiphish') { renderAntiPhish(main, o, params); return; }
       if (section === 'policymap') { renderPolicyMap(main, rows); return; }
+      if (section === 'baseline') { renderMailPolicies(main, o); return; }
 
       const byKey = Object.fromEntries(rows.map(r => [r.key, r]));
       const okRow = k => byKey[k] && byKey[k].status === 'ok';
@@ -2839,7 +2916,7 @@
           { title: t('f.recommendation'), text: f => tx(f.recommendation) }],
         empty: t('om.findings.none')
       }));
-      main.append(h('p', null, `${t('om.more')}: `, ...['officeantiphish', 'officepolicymap', 'officechanges', 'officequarantine', 'officeteams', 'officeworkloads'].flatMap((v, i) => [i ? ' · ' : '', h('a', { href: `#/${v}` }, t(`v.${v}`))])));
+      main.append(h('p', null, `${t('om.more')}: `, ...['officeantiphish', 'officepolicymap', 'officebaseline', 'officechanges', 'officequarantine', 'officeteams', 'officeworkloads'].flatMap((v, i) => [i ? ' · ' : '', h('a', { href: `#/${v}` }, t(`v.${v}`))])));
 
       const threatTrend = many('threat_trend_daily'), actionTrend = many('action_trend_daily');
       if (threatTrend.length || actionTrend.length) {
@@ -3850,7 +3927,7 @@
 
   const NAV = [
     { group: 'nav.endpoint', admin: true, items: ['overview', 'findings', 'exclusions', 'asr', 'devices', 'baseline', 'conflicts', 'devicecontrol', 'disruption', 'detections'] },
-    { group: 'nav.office', admin: true, module: 'officepreview', items: ['officepreview', 'officeantiphish', 'officepolicymap', 'officechanges', 'officequarantine', 'officeteams', 'officeworkloads'] },
+    { group: 'nav.office', admin: true, module: 'officepreview', items: ['officepreview', 'officeantiphish', 'officepolicymap', 'officebaseline', 'officechanges', 'officequarantine', 'officeteams', 'officeworkloads'] },
     { group: 'nav.purview', admin: true, module: 'purviewpreview', items: ['purview', 'purviewdevices', 'purviewlicensing', 'purviewaccess', 'purviewhunting'] },
     { group: 'nav.agents', admin: true, module: 'agents', items: ['agents', 'agentca'] },
     { group: 'nav.access', admin: true, module: 'access', items: ['access', 'whocan'] },
@@ -3864,7 +3941,7 @@
     agents: 'agents', agentca: 'agents',
     access: 'access', whocan: 'access', mine: 'access',
     licensing: 'licensing', digest: 'digest',
-    officepreview: 'officepreview', officeantiphish: 'officepreview', officepolicymap: 'officepreview', officechanges: 'officepreview', officequarantine: 'officepreview', officeteams: 'officepreview', officeworkloads: 'officepreview',
+    officepreview: 'officepreview', officeantiphish: 'officepreview', officepolicymap: 'officepreview', officebaseline: 'officepreview', officechanges: 'officepreview', officequarantine: 'officepreview', officeteams: 'officepreview', officeworkloads: 'officepreview',
     purview: 'purviewpreview', purviewdevices: 'purviewpreview', purviewlicensing: 'purviewpreview', purviewaccess: 'purviewpreview', purviewhunting: 'purviewpreview'
   };
   const NAV_ALIAS = { device: 'devices' };

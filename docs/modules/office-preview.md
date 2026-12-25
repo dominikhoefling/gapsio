@@ -114,6 +114,51 @@ changes come from the Exchange admin audit trail in `CloudAppEvents`; this needs
 Defender for Cloud Apps. Findings: *Anti-phish protection was weakened* (High), *More phish delivered after a policy
 change* (Medium).
 
+## Policy baseline
+
+*Opt-in, feature `OfficePolicies` (`GAPSIO_FEATURES` contains `exo`).* Reads the actual EOP and Defender for Office 365
+configuration and compares it with Microsoft's **Standard** and **Strict** recommendations
+([Recommended settings for EOP and Microsoft Defender for Office 365 security](https://learn.microsoft.com/defender-office-365/recommended-settings-for-eop-and-office365)).
+The values are in [`config/mdo-baseline.json`](https://github.com/dominikhoefling/gapsio/blob/main/src/functionapp/config/mdo-baseline.json)
+(about 60 settings with Standard value, Strict value, severity, reason and fix in English and German); put your own copy
+into the storage container `config` as `mdo-baseline.json` to change it.
+
+**How it reads.** The Exchange Online admin API – the REST API behind Exchange Online PowerShell V3
+(`POST https://outlook.office365.com/adminapi/beta/<tenant>/InvokeCommand`) – with an app-only token, the permission
+`Exchange.ManageAsApp` and the read-only role Global Reader ([why that is read-only](../permissions.md#office-policy-baseline-why-exchangemanageasapp-is-read-only-here)).
+Only these `Get-` cmdlets can ever be sent (hard allow-list in code): `Get-AntiPhishPolicy/Rule`,
+`Get-HostedContentFilterPolicy/Rule`, `Get-HostedOutboundSpamFilterPolicy/Rule`, `Get-MalwareFilterPolicy/Rule`,
+`Get-SafeLinksPolicy/Rule`, `Get-SafeAttachmentPolicy/Rule`, `Get-AtpPolicyForO365`, `Get-EOPProtectionPolicyRule`,
+`Get-ATPProtectionPolicyRule`, `Get-TransportRule`, `Get-DkimSigningConfig`, `Get-AcceptedDomain`,
+`Get-OrganizationConfig`, `Get-ExternalInOutlook`, `Get-ReportSubmissionPolicy`. Sovereign clouds: set
+`GAPSIO_EXO_BASE_URL` ([operations](../operations.md)).
+
+**What is evaluated.** The default policy of each type and every custom policy whose rule is enabled. Preset security
+policies (Standard/Strict) and Built-in protection are managed by Microsoft and only listed. Each setting gets
+*Strict*, *Standard*, *Below Standard*, *Unknown* (property missing or unexpected format) or *Needs MDO* (setting of
+Defender for Office 365 in a tenant without it).
+
+| Finding | Severity |
+|---|---|
+| Policy below Standard – one finding per policy, listing every setting below Standard | highest severity of those settings |
+| Enabled mail flow rule that sets SCL -1 or the headers that skip Safe Links / Safe Attachments | High |
+| Outbound policy with `AutoForwardingMode On` | High |
+| Mailbox auditing switched off for the organisation (`AuditDisabled`) | High |
+| Safe Links or Safe Attachments policy that covers no one (no rule, or only domains that are not accepted domains) | Medium (Low for other types) |
+| Custom policy whose rule is switched off | Medium for Safe Links/Safe Attachments, else Low |
+| Only Built-in protection for Safe Links/Safe Attachments; accepted domains not covered (when all rules target domains) | Medium |
+| Accepted domains (except `*.onmicrosoft.com`) without DKIM signing | Medium |
+| Outlook does not tag external senders | Low |
+
+Findings have the category *Mail policies* (`MailPolicy`). Every setting value is part of the snapshot
+(`mailPolicies`, `mailPolicySummary`) and of the change history, so a weakened policy shows up as a change. The page
+**Policy baseline** shows one table per policy (setting, current, Standard, Strict, result) with a result filter and
+CSV export.
+
+**Failure is never fatal.** HTTP 401 (permission or role missing) stops the reads, 403 skips one cmdlet; either way the
+run succeeds with a warning and the section says why. When nothing could be read the last values stay visible, marked
+as stale, and are not compared.
+
 ## Findings, history and notifications
 
 Office findings appear in the **Findings** list with the other modules: they can be assigned, accepted with a reason
@@ -122,9 +167,9 @@ resolved findings are in the change history and can go to Teams or Power Automat
 
 ## Limits
 
-- **Policy settings are not read.** Microsoft Graph has no API for Defender for Office 365 policies; they are only
-  available through Exchange Online PowerShell. Gapsio therefore shows the effect of the policies (telemetry) and
-  their changes (audit trail), not their configuration.
+- **Policy settings are not read by default.** Microsoft Graph has no API for Defender for Office 365 policies. Without
+  the opt-in [policy baseline](#policy-baseline) Gapsio shows the effect of the policies (telemetry) and their changes
+  (audit trail), not their configuration.
 - **Values Microsoft does not enumerate** (`OrgLevelAction`, `AuthenticationDetails`) are matched tolerantly
   ("contains allow", `dmarc … fail`).
 - **Own domains** are the sender domains seen in your outbound and intra-org mail of the last 30 days. A domain you
@@ -138,7 +183,7 @@ resolved findings are in the change history and can go to Teams or Power Automat
   Cloud Apps. The quarantine operation names and `NetworkMessageId` field follow the audit schema.
 - **Click-to-alert correlation** matches `UrlClickEvents.AccountUpn` to `AlertEvidence.AccountUpn` within a 24-hour window
   and requires Defender XDR / MDE alert tables (`AlertInfo`, `AlertEvidence`).
-- **Policy configuration baseline (Stage 2)** is planned as a separate optional feature because Microsoft Graph does not expose Defender for Office 365 policy settings directly.
+- **Policy configuration** is read only by the opt-in [policy baseline](#policy-baseline) (feature `OfficePolicies`).
 - Advanced Hunting keeps 30 days; the anti-phish and policy change histories are kept by Gapsio and grow from the
   first run.
 
@@ -153,4 +198,11 @@ resolved findings are in the change history and can go to Teams or Power Automat
 ## Permissions
 
 `ThreatHunting.Read.All` (feature `Hunting`) – nothing else. The licence figures in the overview come from the
-Licensing module when it is enabled.
+Licensing module when it is enabled. The opt-in policy baseline additionally needs `Exchange.ManageAsApp` and the
+Entra role Global Reader (feature `OfficePolicies`):
+
+```powershell
+./setup/Grant-GapsioPermissions.ps1 -PrincipalId <object ID> -Features Hunting,Office,OfficePolicies
+```
+
+`Install-Gapsio.ps1 -Features …,OfficePolicies` sets `GAPSIO_FEATURES=…,exo` and grants both.

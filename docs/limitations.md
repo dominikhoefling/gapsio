@@ -21,6 +21,12 @@ description: Transparent documentation of Microsoft Graph beta endpoints, Linux 
 - **Sign-in reality** (access module) reads the Advanced Hunting table `EntraIdSignInEvents`, which requires Entra ID
   P2; without P2 the section stays empty with a notice. The table replaced `AADSignInEventsBeta`. `AuthenticationRequirement`
   is the requirement Conditional Access set, not the method that was used.
+- **Office policy baseline (opt-in)** uses the Exchange Online admin API endpoint `adminapi/beta/<tenant>/InvokeCommand`,
+  which Exchange Online PowerShell V3 uses but Microsoft does not document for direct use. Microsoft may change it at any
+  time; Gapsio then shows the section as unavailable with the reason and never fails the run. Property names and enum
+  values follow the cmdlet output; a value in an unexpected format is rated *Unknown*, not *Below*. A rule without
+  recipient conditions is treated as covering everyone; coverage gaps by user or group are not resolved. The role
+  Global Reader is broader than the cmdlets Gapsio sends.
 - **ASR per device group** refers to Defender device groups (MachineGroup). Intune assignments are shown per rule.
 - **Agents**: Entra Agent ID and Agent 365 require licences. The Agent 365 inventory comes from the Package Management
   API (`copilot/admin/catalog/packages`, `CopilotPackages.Read.All`, Agent 365 licence); the legacy registry

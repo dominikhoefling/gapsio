@@ -6,6 +6,9 @@ a **patch** version only fixes bugs. Update with `./setup/Update-Gapsio.ps1 -Res
 
 ## [Unreleased]
 
+### Added
+- **Office – policy baseline (`OfficeMdoBaseline.ps1`, `www/app.js`)**: opt-in (feature `OfficePolicies`, flag `exo`): reads EOP and Defender for Office 365 policies with read-only `Get-` cmdlets through the Exchange Online admin API and compares them with Microsoft's Standard/Strict recommendations (`config/mdo-baseline.json`); findings for mail flow rules with SCL -1, automatic forwarding, DKIM, mailbox auditing and policies that cover no one; new page *Policy baseline* with drift tracking. New permission (only with the feature): `Exchange.ManageAsApp` plus the read-only Entra role Global Reader.
+
 ## [0.16.0] – 2026-12-25
 
 Adds *sign-in reality* to the access module – Conditional Access checked against successful Entra sign-ins – and fixes lost updates when two administrators save exceptions or assignments at the same time and CSV formula injection in portal exports. No new permissions required (sign-in reality uses the existing feature `Hunting` and needs Entra ID P2).

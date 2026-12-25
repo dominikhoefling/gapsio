@@ -676,8 +676,14 @@ Assert $threw 'Unknown feature is rejected'
 $ps = @(Get-GapsioPermissionSet -Features 'Core', 'Hunting' | ForEach-Object Value)
 Assert (($ps -contains 'ThreatHunting.Read.All') -and ($ps -contains 'DeviceManagementConfiguration.Read.All') -and -not ($ps -contains 'Policy.Read.All') -and -not ($ps -contains 'Ti.Read.All')) "Core + Hunting grants only their permissions ($($ps -join ', '))"
 $permModel = Get-Content -Raw (Join-Path $root 'setup/permissions.json') | ConvertFrom-Json
-$allPerms = @($permModel.features | ForEach-Object { $_.permissions } | ForEach-Object value)
+$allPerms = @($permModel.features | ForEach-Object { $_.permissions } | Where-Object { $_.readOnlyVia -ne 'directoryRole' } | ForEach-Object value)
 Assert (@($allPerms | Where-Object { $_ -notmatch '\.Read(Basic)?\.' }).Count -eq 0) "All Gapsio permissions are read-only ($(@($allPerms | Where-Object { $_ -notmatch '\.Read(Basic)?\.' }) -join ', '))"
+# A permission that is only read-only through a reader directory role must come with exactly such a role on its feature
+$viaRole = @($permModel.features | Where-Object { @($_.permissions | Where-Object { $_.readOnlyVia -eq 'directoryRole' }).Count })
+Assert ($viaRole.Count -eq 1 -and $viaRole[0].id -eq 'OfficePolicies' -and @($viaRole[0].permissions).value -join ',' -eq 'Exchange.ManageAsApp' -and @($viaRole[0].directoryRoles).templateId -join ',' -eq 'f2ef992c-3afb-46b9-b7cf-a126ee74c451' -and -not $viaRole[0].default) 'Exchange.ManageAsApp is only granted with the read-only Global Reader role (opt-in feature OfficePolicies)'
+Assert ((Resolve-GapsioFeatures -Features 'exo') -join ',' -eq 'Core,OfficePolicies') 'Resolve-GapsioFeatures: exo alias resolves to OfficePolicies'
+Assert (@(Get-GapsioDirectoryRoleSet -Features 'Core', 'OfficePreview').Count -eq 0 -and @(Get-GapsioDirectoryRoleSet -Features 'Core', 'OfficePolicies').Name -join ',' -eq 'Global Reader') 'Directory roles are only assigned for OfficePolicies'
+
 Assert (@($permModel.features | Where-Object required).id -join ',' -eq 'Core') 'Only Core is required'
 Assert (@($permModel.features | ForEach-Object { $_.permissions } | Where-Object { -not $permModel.resources.($_.resource) }).Count -eq 0) 'Every permission references a known resource'
 
@@ -687,6 +693,7 @@ $queue = [System.Collections.Generic.List[string]]::new()
     param($Fx, $Hunt, $Acc, $Users, $Blobs, $Queue)
     $script:Fx = $Fx; $script:Hunt = $Hunt; $script:Acc = $Acc; $script:Users = $Users; $script:Blobs = $Blobs; $script:Queue = $Queue
     $script:HuntQueries = [System.Collections.Generic.List[string]]::new()
+    $script:ExoCalls = [System.Collections.Generic.List[string]]::new(); $script:Exo = @{ Fail = @{}; Data = @{} }
     $script:GapsioHuntingCallsPerMinute = 1000000   # the hunting API is simulated: do not wait for the real 45-calls-per-minute budget
     $env:GAPSIO_STORAGE_ACCOUNT = 'teststorage'; $env:GAPSIO_TENANT_ID = '00000000-0000-0000-0000-000000000001'; $env:GAPSIO_FEATURES = 'hunting,indicators,coverage,response,detections'
 
@@ -710,6 +717,18 @@ $queue = [System.Collections.Generic.List[string]]::new()
             if ($Raw) { return $script:Blobs[$k] } else { return ($script:Blobs[$k] | ConvertFrom-Json) }
         }
         if ($Uri -match '\.queue\.core\.windows\.net/') { $script:Queue.Add([string]$Body); return '' }
+        if ($Uri -match '/adminapi/beta/[^/]+/InvokeCommand') {
+            # Exchange Online admin API: one fixture list per cmdlet; Exo.Fail = cmdlet -> HTTP status, '*' for all
+            $cmd = [string]$Body.CmdletInput.CmdletName
+            $script:ExoCalls.Add($cmd)
+            if ($Headers['X-CmdletName'] -ne $cmd -or $Headers['X-AnchorMailbox'] -notmatch '^APP:SystemMailbox\{bb558c35-97f1-4cb9-8ff7-d53741dc928c\}@' -or $Resource -ne 'https://outlook.office365.com' -or $Method -ne 'POST') { throw 'unexpected Exchange Online admin API call' }
+            $st = if ($script:Exo.Fail.ContainsKey('*')) { $script:Exo.Fail['*'] } else { $script:Exo.Fail[$cmd] }
+            if ($st) { throw (New-GapsioHttpException -Status $st -Message "HTTP $st for POST $Uri :: {`"error`":{`"code`":`"$st`",`"message`":`"mock`"}}") }
+            $items = @($script:Exo.Data[$cmd])
+            if ($cmd -eq 'Get-TransportRule' -and $Uri -notmatch 'page=2' -and $items.Count -gt 1) { return [pscustomobject]@{ value = @($items[0]); '@odata.nextLink' = "https://outlook.office365.com/adminapi/beta/x/InvokeCommand?page=2" } }
+            if ($cmd -eq 'Get-TransportRule' -and $Uri -match 'page=2') { return (V @($items | Select-Object -Skip 1)) }
+            return (V $items)
+        }
         if ($Uri -match 'runHuntingQuery') {
             $q = [string]$Body.Query
             $script:HuntQueries.Add($q)
@@ -1826,6 +1845,109 @@ try {
 }
 finally { $env:GAPSIO_FEATURES = $saved }
 $null = Invoke-GapsioOfficePreviewCollection 6>$null
+
+Write-Host '== Office policy baseline (Exchange Online admin API, feature exo)' -ForegroundColor Cyan
+$mdoBl = Get-Content -Raw (Join-Path $root 'src/functionapp/config/mdo-baseline.json') | ConvertFrom-Json -Depth 32
+function New-ExoPolicy {
+    # A policy object with every baseline property of a type at the Standard or Strict value, plus overrides
+    param([string]$Type, [string]$Level, [hashtable]$Props = @{})
+    $o = [ordered]@{}
+    foreach ($s in @($mdoBl.settings | Where-Object policyType -eq $Type)) { $o[$s.property] = $(if ($s.op -eq 'empty') { @() } else { $s.$Level }) }
+    foreach ($k in $Props.Keys) { $o[$k] = $Props[$k] }
+    [pscustomobject]$o
+}
+$exo = @{ Fail = @{}; Data = @{
+        'Get-OrganizationConfig'             = @([pscustomobject]@{ Name = 'contoso.onmicrosoft.com'; AuditDisabled = $true })
+        'Get-AcceptedDomain'                 = @([pscustomobject]@{ DomainName = 'contoso.com'; DomainType = 'Authoritative' }, [pscustomobject]@{ DomainName = 'fabrikam.com'; DomainType = 'Authoritative' }, [pscustomobject]@{ DomainName = 'contoso.onmicrosoft.com'; DomainType = 'Authoritative' })
+        'Get-MalwareFilterPolicy'            = @((New-ExoPolicy 'AntiMalware' 'strict' @{ Name = 'Default'; IsDefault = $true }), (New-ExoPolicy 'AntiMalware' 'standard' @{ Name = 'Standard Preset Security Policy1700000000000'; RecommendedPolicyType = 'Standard'; EnableFileFilter = $false }))
+        'Get-MalwareFilterRule'              = @()
+        'Get-HostedContentFilterPolicy'      = @((New-ExoPolicy 'AntiSpam' 'standard' @{ Name = 'Default'; IsDefault = $true }))
+        'Get-HostedContentFilterRule'        = @()
+        'Get-HostedOutboundSpamFilterPolicy' = @((New-ExoPolicy 'OutboundSpam' 'strict' @{ Name = 'Default'; IsDefault = $true; AutoForwardingMode = 'On' }))
+        'Get-HostedOutboundSpamFilterRule'   = @()
+        'Get-AntiPhishPolicy'                = @((New-ExoPolicy 'AntiPhish' 'strict' @{ Name = 'Office365 AntiPhish Default'; IsDefault = $true }), (New-ExoPolicy 'AntiPhish' 'standard' @{ Name = 'Executives'; PhishThresholdLevel = 1; EnableSpoofIntelligence = $false }), (New-ExoPolicy 'AntiPhish' 'standard' @{ Name = 'Strict Preset Security Policy1700000000001'; RecommendedPolicyType = 'Strict' }))
+        'Get-AntiPhishRule'                  = @([pscustomobject]@{ Name = 'Executives'; AntiPhishPolicy = 'Executives'; State = 'Enabled'; Priority = 0; SentToMemberOf = @('executives@contoso.com') })
+        'Get-SafeLinksPolicy'                = @((New-ExoPolicy 'SafeLinks' 'strict' @{ Name = 'Built-In Protection Policy'; IsBuiltInProtection = $true; AllowClickThrough = $true }), (New-ExoPolicy 'SafeLinks' 'strict' @{ Name = 'Pilot links' }))
+        'Get-SafeLinksRule'                  = @([pscustomobject]@{ Name = 'Pilot links'; SafeLinksPolicy = 'Pilot links'; State = 'Disabled'; Priority = 0; RecipientDomainIs = @('contoso.com') })
+        'Get-SafeAttachmentPolicy'           = @((New-ExoPolicy 'SafeAttachments' 'strict' @{ Name = 'All attachments' }), (New-ExoPolicy 'SafeAttachments' 'strict' @{ Name = 'Ghost' }))
+        'Get-SafeAttachmentRule'             = @([pscustomobject]@{ Name = 'All attachments'; SafeAttachmentPolicy = 'All attachments'; State = 'Enabled'; Priority = 0; RecipientDomainIs = @('contoso.com') }, [pscustomobject]@{ Name = 'Ghost'; SafeAttachmentPolicy = 'Ghost'; State = 'Enabled'; Priority = 1; RecipientDomainIs = @('old-brand.example') })
+        'Get-AtpPolicyForO365'               = @((New-ExoPolicy 'AtpGlobal' 'strict' @{ Name = 'Default' }))
+        'Get-EOPProtectionPolicyRule'        = @([pscustomobject]@{ Name = 'Standard Preset Security Policy'; State = 'Enabled'; MalwareFilterPolicy = 'Standard Preset Security Policy1700000000000'; RecipientDomainIs = @('contoso.com') }, [pscustomobject]@{ Name = 'Strict Preset Security Policy'; State = 'Enabled'; AntiPhishPolicy = 'Strict Preset Security Policy1700000000001'; SentToMemberOf = @('vip@contoso.com') })
+        'Get-ATPProtectionPolicyRule'        = @([pscustomobject]@{ Name = 'Standard Preset Security Policy'; State = 'Disabled'; SafeLinksPolicy = 'Standard Preset Security Policy1700000000002'; SafeAttachmentPolicy = 'Standard Preset Security Policy1700000000003' })
+        'Get-TransportRule'                  = @([pscustomobject]@{ Name = 'Disclaimer'; State = 'Enabled'; Mode = 'Enforce'; ApplyHtmlDisclaimerText = 'x' }, [pscustomobject]@{ Name = 'Scanner bypass'; State = 'Enabled'; Mode = 'Enforce'; SetSCL = -1; SenderIpRanges = @('203.0.113.5') }, [pscustomobject]@{ Name = 'Old bypass'; State = 'Disabled'; SetSCL = -1 }, [pscustomobject]@{ Name = 'Skip links test'; State = 'Enabled'; Mode = 'Audit'; SetHeaderName = 'X-MS-Exchange-Organization-SkipSafeLinksProcessing'; SetHeaderValue = '1' })
+        'Get-DkimSigningConfig'              = @([pscustomobject]@{ Domain = 'contoso.com'; Enabled = $true }, [pscustomobject]@{ Domain = 'fabrikam.com'; Enabled = $false })
+        'Get-ExternalInOutlook'              = @([pscustomobject]@{ Identity = 'contoso'; Enabled = $true })
+        'Get-ReportSubmissionPolicy'         = @([pscustomobject]@{ Identity = 'DefaultReportSubmissionPolicy'; EnableReportToMicrosoft = $true })
+    }
+}
+& $mod { param($e) $script:Exo = $e; $script:ExoCalls.Clear() } $exo
+& $mod {
+    param($A)
+    & $A ((Test-GapsioExoCmdletAllowed -Name 'Get-AntiPhishPolicy') -and -not (Test-GapsioExoCmdletAllowed -Name 'Set-AntiPhishPolicy') -and -not (Test-GapsioExoCmdletAllowed -Name 'New-TransportRule') -and -not (Test-GapsioExoCmdletAllowed -Name 'Get-Mailbox') -and -not (Test-GapsioExoCmdletAllowed -Name 'get-antiphishpolicy') -and -not (Test-GapsioExoCmdletAllowed -Name 'Get-AntiPhishPolicy;Remove-AntiPhishPolicy')) 'Exchange Online allow-list: only the listed Get- cmdlets'
+    $threw = $null
+    foreach ($c in 'Set-OrganizationConfig', 'Remove-TransportRule', 'New-InboxRule', 'Get-Mailbox') { try { $null = Invoke-GapsioExoCommand -Cmdlet $c; $threw = 'no' } catch { if ($_.Exception.Message -notmatch 'read-only') { $threw = $_.Exception.Message } } }
+    & $A ($null -eq $threw -and $script:ExoCalls.Count -eq 0) "Exchange Online allow-list rejects write and unlisted cmdlets before any request ($threw)"
+    $saved = $env:GAPSIO_EXO_BASE_URL
+    try { $env:GAPSIO_EXO_BASE_URL = 'https://evil.example'; $bad = $false; try { $null = Get-GapsioExoBaseUrl } catch { $bad = $true }; $env:GAPSIO_EXO_BASE_URL = 'https://outlook.office365.us/'; & $A ($bad -and (Get-GapsioExoBaseUrl) -eq 'https://outlook.office365.us') 'GAPSIO_EXO_BASE_URL only accepts Exchange Online hosts' }
+    finally { $env:GAPSIO_EXO_BASE_URL = $saved }
+} ${function:Assert}
+$savedFeatures = $env:GAPSIO_FEATURES
+try {
+    $env:GAPSIO_FEATURES = "$savedFeatures,exo"
+    $null = Invoke-GapsioOfficePreviewCollection 6>$null
+    $ox = $blobs['state/officepreview-latest.json'] | ConvertFrom-Json -Depth 64
+    $mrow = @($ox.results | Where-Object key -eq 'mail_policies')[0]
+    $ms = $ox.mailPolicySummary
+    $exoCalls = @(& $mod { $script:ExoCalls.ToArray() })
+    Assert ($mrow.status -eq 'ok' -and $ms.state -eq 'ok' -and $ms.mdo -eq $true -and $ox.errors -eq 0 -and $ox.unavailable -eq 0 -and $ox.warnings.Count -eq 0 -and $ms.learnUrl -match 'learn\.microsoft\.com') "Policy baseline: all cmdlets read, state ok ($($ms.state): $($ms.reason))"
+    Assert (@($exoCalls | Where-Object { $_ -notmatch '^Get-' }).Count -eq 0 -and @($exoCalls | Where-Object { $_ -eq 'Get-TransportRule' }).Count -eq 2) 'Only Get- cmdlets were sent; paging follows @odata.nextLink'
+    $mp = @($ox.mailPolicies)
+    $mal = @($mp | Where-Object { $_.policyType -eq 'AntiMalware' })
+    Assert ($mal.Count -eq 4 -and @($mal | Where-Object { $_.result -ne 'strict' -or $_.policy -ne 'Default' }).Count -eq 0) 'Strict default anti-malware policy: every setting meets Strict; the preset policy is not evaluated'
+    $spam = @($mp | Where-Object { $_.policyType -eq 'AntiSpam' })
+    Assert ($spam.Count -gt 10 -and @($spam | Where-Object result -eq 'below').Count -eq 0 -and @($spam | Where-Object { $_.settingId -eq 'spam-bulkthreshold' -and $_.result -eq 'standard' -and $_.current -eq '6' -and $_.standard -eq '6' -and $_.strict -eq '5' }).Count -eq 1 -and @($spam | Where-Object { $_.settingId -eq 'spam-alloweddomains' -and $_.result -eq 'strict' }).Count -eq 1) 'Standard anti-spam policy: Standard where Strict is stricter, nothing below'
+    $ex = @($mp | Where-Object { $_.policy -eq 'Executives' })
+    Assert (@($ex | Where-Object result -eq 'below').settingId -join ',' -eq 'ap-threshold,ap-spoofintel' -and @($mp | Where-Object { $_.policy -match 'Preset' }).Count -eq 0 -and @($mp | Where-Object { $_.policy -eq 'Built-In Protection Policy' }).Count -eq 0) 'Custom anti-phish policy with an enabled rule is evaluated; preset and built-in policies are not'
+    Assert (@($mp | Where-Object { -not $_.key -or -not $_.fp -or -not $_.label }).Count -eq 0 -and @($mp.key | Select-Object -Unique).Count -eq $mp.Count) 'Policy rows have stable unique keys for change tracking'
+    $mf = @($ox.findings | Where-Object category -eq 'MailPolicy')
+    $bySub = @{}; foreach ($f in $mf) { $bySub[$f.subject] = $f }
+    Assert (@($mf | Where-Object { -not $_.key -or -not $_.fp }).Count -eq 0 -and @($ox.findings | Where-Object category -eq 'Office').Count -eq 14) "MailPolicy findings carry stable keys; the Office findings are unchanged ($($mf.Count): $(@($mf.subject) -join ' / '))"
+    Assert ($bySub['mdo.baseline|AntiPhish|Executives'].severity -eq 'High' -and $bySub['mdo.baseline|AntiPhish|Executives'].detail.en -match 'PhishThresholdLevel\): 1' -and $bySub['mdo.baseline|AntiPhish|Executives'].title.de -match 'Executives') 'Finding: policy below Standard, aggregated per policy with the highest severity'
+    Assert ($bySub['mdo.transport|Scanner bypass'].severity -eq 'High' -and $bySub['mdo.transport|Scanner bypass'].detail.en -match 'SetSCL -1.+203\.0\.113\.5' -and -not $bySub.ContainsKey('mdo.transport|Old bypass') -and -not $bySub.ContainsKey('mdo.transport|Skip links test') -and -not $bySub.ContainsKey('mdo.transport|Disclaimer')) 'Finding: enabled mail flow rule with SCL -1 (High); disabled and audit-only rules are ignored'
+    Assert ($bySub['mdo.autoforward|OutboundSpam|Default'].severity -eq 'High' -and -not $bySub.ContainsKey('mdo.baseline|OutboundSpam|Default') -and @($mp | Where-Object { $_.settingId -eq 'out-autoforward' -and $_.result -eq 'below' }).Count -eq 1) 'Finding: AutoForwardingMode On is High and not counted twice'
+    Assert ($bySub['mdo.ruledisabled|SafeLinks|Pilot links'].severity -eq 'Medium' -and $bySub['mdo.nobody|SafeAttachments|Ghost'].severity -eq 'Medium' -and @($mp | Where-Object { $_.policy -in 'Pilot links', 'Ghost' }).Count -eq 0) 'Findings: disabled Safe Links rule and Safe Attachments policy that covers no one (Medium), not evaluated'
+    Assert ($bySub['mdo.coverage|SafeLinks'].severity -eq 'Medium' -and $bySub['mdo.coverage.domains|SafeAttachments'].detail.en -match 'fabrikam\.com' -and $bySub['mdo.coverage.domains|SafeAttachments'].detail.en -notmatch 'contoso') 'Findings: Safe Links only built-in protection; Safe Attachments misses an accepted domain'
+    Assert ($bySub['mdo.dkim'].severity -eq 'Medium' -and $bySub['mdo.dkim'].detail.en -match '^fabrikam\.com\.' -and $bySub['mdo.auditdisabled'].severity -eq 'High' -and -not $bySub.ContainsKey('mdo.externaltag')) 'Findings: DKIM off for a sending domain (Medium), mailbox auditing off (High)'
+    Assert ($ms.counts.below -ge 3 -and $ms.transportBypass -eq 1 -and $ms.dkimDisabled -eq 1 -and $ms.auditDisabled -eq $true -and $ms.reportToMicrosoft -eq $true -and $ms.settings.'ap-threshold'.title.de -and @($ms.policies | Where-Object { $_.policy -eq 'Ghost' -and $_.coversNobody }).Count -eq 1 -and $ms.coverage.SafeLinks -eq 'builtInOnly') 'Policy summary: counts, special checks, settings catalogue and coverage for the portal'
+    # Drift: a weaker setting in the next run is a change
+    $exo.Data['Get-AntiPhishPolicy'][0].PhishThresholdLevel = 2
+    $null = Invoke-GapsioOfficePreviewCollection 6>$null
+    $chg = @(($blobs['state/officepreview-changes.json'] | ConvertFrom-Json -Depth 32) | Where-Object { $_.collection -eq 'mailPolicies' -or $_.name -eq 'mailPolicies' -or ([string]($_ | ConvertTo-Json -Depth 5 -Compress)) -match 'PhishThresholdLevel' })
+    Assert ($chg.Count -ge 1 -and (($chg | ConvertTo-Json -Depth 6 -Compress) -match 'Office365 AntiPhish Default')) "Weakened policy setting shows up in the change history ($($chg.Count))"
+    # 401: the identity lacks Exchange.ManageAsApp or the role – one call, then stop; last values stay visible, marked stale
+    & $mod { $script:ExoCalls.Clear() }
+    $exo.Fail['*'] = 401
+    $null = Invoke-GapsioOfficePreviewCollection 6>$null
+    $ou = $blobs['state/officepreview-latest.json'] | ConvertFrom-Json -Depth 64
+    $urow = @($ou.results | Where-Object key -eq 'mail_policies')[0]
+    Assert ($urow.status -eq 'unavailable' -and $urow.error -match 'Exchange\.ManageAsApp' -and $ou.mailPolicySummary.state -eq 'unavailable' -and $ou.errors -eq 0 -and $ou.unavailable -eq 1 -and @($ou.warnings | Where-Object { $_ -match 'Office policy baseline unavailable: HTTP 401' }).Count -eq 1 -and @(& $mod { $script:ExoCalls.ToArray() }).Count -eq 1) 'HTTP 401: section unavailable with reason and warning, no failed run, no further calls'
+    Assert ($ou.mailPolicySummary.stale -eq $true -and @($ou.mailPolicies).Count -eq $mp.Count -and @($ou.findings | Where-Object category -eq 'MailPolicy').Count -eq 0) 'Unavailable: last policy values are kept (stale), no findings from old data'
+    $exo.Fail.Clear()
+    # 403 for one cmdlet: everything else is still evaluated
+    $exo.Fail['Get-TransportRule'] = 403
+    $null = Invoke-GapsioOfficePreviewCollection 6>$null
+    $op = $blobs['state/officepreview-latest.json'] | ConvertFrom-Json -Depth 64
+    Assert ($op.mailPolicySummary.state -eq 'partial' -and $null -eq $op.mailPolicySummary.transportBypass -and @($op.warnings | Where-Object { $_ -match 'Get-TransportRule' -and $_ -match '403' }).Count -eq 1 -and @($op.findings | Where-Object { $_.subject -like 'mdo.transport*' }).Count -eq 0 -and @($op.findings | Where-Object { $_.subject -eq 'mdo.auditdisabled' }).Count -eq 1 -and @($op.results | Where-Object key -eq 'mail_policies')[0].status -eq 'ok') 'HTTP 403 for one cmdlet: partial with a warning, the rest is evaluated'
+    $exo.Fail.Clear()
+    # Community edition: policy rows beyond the first ten are masked, but the codes the portal filters on stay
+    $cm = & $mod { param($s) Protect-GapsioCommunity -Snapshot $s } $op
+    $late = @($cm.mailPolicies)[12]
+    Assert ($late.policy -ne @($op.mailPolicies)[12].policy -and $late.result -eq @($op.mailPolicies)[12].result -and $late.settingId -eq @($op.mailPolicies)[12].settingId -and $late.policyType -eq @($op.mailPolicies)[12].policyType) 'Community masking: policy names masked after ten rows, result/setting/type kept'
+}
+finally { $env:GAPSIO_FEATURES = $savedFeatures }
+$null = Invoke-GapsioOfficePreviewCollection 6>$null
+$od = $blobs['state/officepreview-latest.json'] | ConvertFrom-Json -Depth 64
+Assert ($od.mailPolicySummary.state -eq 'disabled' -and @($od.results | Where-Object key -eq 'mail_policies').Count -eq 0 -and @($od.mailPolicies).Count -eq 0) 'Feature exo off: no Exchange Online call, section disabled'
 
 Write-Host '== API' -ForegroundColor Cyan
 Add-Type -TypeDefinition 'public class HttpResponseContext { public object StatusCode; public object Body; public string ContentType; public System.Collections.Hashtable Headers; }' -ErrorAction SilentlyContinue

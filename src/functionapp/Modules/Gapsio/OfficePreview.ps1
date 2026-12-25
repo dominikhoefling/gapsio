@@ -623,6 +623,47 @@ function Invoke-GapsioOfficePreviewCollection {
         }
     }
 
+    # Defender for Office 365 policy baseline (opt-in feature 'exo': Exchange Online admin API, read-only)
+    $mailPolicies = @()
+    $mailSummary = [ordered]@{ state = 'disabled'; reason = 'Feature OfficePolicies (exo) is not enabled in this installation.' }
+    $collections = @('findings')
+    if (Test-GapsioFeature -Name 'exo') {
+        $prevMail = $null
+        try { $prevMail = Get-GapsioBlob -Container 'state' -Name 'officepreview-latest.json' } catch { }
+        $prevState = [string](Get-GapsioProp (Get-GapsioProp $prevMail 'mailPolicySummary') 'state')
+        try {
+            $mp = Update-GapsioOfficeMailPolicies
+            $rows.Add($mp.row)
+            switch ($mp.row.status) { 'ok' { $ok++ } 'unavailable' { $unavailable++ } default { $errors++ } }
+            foreach ($x in @($mp.findings)) {
+                if (-not $x) { continue }
+                $findings.Add((New-GapsioFinding -Severity ([string]$x.severity) -Category 'MailPolicy' -Title (ConvertTo-GapsioText $x.title) -Detail (ConvertTo-GapsioText $x.detail) -Recommendation (ConvertTo-GapsioText $x.recommendation) -Subject ([string]$x.id) -StableKey))
+            }
+            $mailSummary = $mp.summary
+            $mailPolicies = @($mp.policies)
+        }
+        catch {
+            $reason = "Office policy baseline failed: $($_.Exception.Message)"
+            Add-GapsioWarning $reason
+            $rows.Add([ordered]@{ key = 'mail_policies'; title = 'Policy baseline (Exchange Online admin API)'; workload = 'Policy baseline'; status = 'unavailable'; error = $reason; result = @() })
+            $unavailable++
+            $mailSummary = [ordered]@{ state = 'unavailable'; reason = $reason; checkedAt = [DateTime]::UtcNow.ToString('o') }
+        }
+        if ($mailSummary.state -eq 'unavailable') {
+            # Keep the last known policy values visible (marked stale) and keep them out of the drift comparison
+            $old = @(Get-GapsioProp $prevMail 'mailPolicies' | Where-Object { $_ })
+            if ($old.Count) {
+                $mailPolicies = $old
+                $mailSummary['stale'] = $true
+                $prevSum = Get-GapsioProp $prevMail 'mailPolicySummary'
+                $since = Get-GapsioProp $prevSum 'staleSince'; if (-not $since) { $since = Get-GapsioProp $prevSum 'checkedAt' }
+                $mailSummary['staleSince'] = $since
+                foreach ($k in 'policies', 'settings', 'types', 'learnUrl', 'baselineVersion') { $v = Get-GapsioProp $prevSum $k; if ($null -ne $v) { $mailSummary[$k] = $v } }
+            }
+        }
+        elseif ($prevState -in 'ok', 'partial') { $collections = @('findings', 'mailPolicies') }
+    }
+
     $one = { param($k) if ($results.ContainsKey($k)) { @($results[$k])[0] } else { $null } }
     $num = { param($o, $n) if ($o) { [int](Get-GapsioProp $o $n) } else { $null } }
     $sev = [ordered]@{}
@@ -662,9 +703,11 @@ function Invoke-GapsioOfficePreviewCollection {
         findings    = @($findings)
         antiphish   = $antiphish
         policyChanges = $policy
+        mailPolicies  = @($mailPolicies)
+        mailPolicySummary = $mailSummary
         warnings    = @(Get-GapsioWarnings)
     }
-    $r = Save-GapsioSnapshot -Module 'officepreview' -Snapshot $snapshot -Collections @('findings') -Started $started
+    $r = Save-GapsioSnapshot -Module 'officepreview' -Snapshot $snapshot -Collections $collections -Started $started
     Write-Information "Gapsio office preview: done, $ok probe(s) ok, $errors failed, $unavailable unavailable, $($r.changes) change(s)." -InformationAction Continue
     $r
 }
