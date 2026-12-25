@@ -19,6 +19,7 @@ $script:GapsioAssistantViews = @(
     @{ view = 'exclusions'; module = 'endpoint'; en = 'Defender AV exclusions from Intune policies, local registry/mdatp and allow indicators; usage (unused), scope' }
     @{ view = 'asr'; module = 'endpoint'; en = 'Attack surface reduction rules: target vs effective mode per rule and device' }
     @{ view = 'devices'; module = 'endpoint'; en = 'Device list with search (?q=name), issues, OS, groups; device detail (#/device?id=)' }
+    @{ view = 'vulnerabilities'; module = 'endpoint'; en = 'Exploitable vulnerabilities (CVEs from Defender Vulnerability Management) on devices with weakened protection or internet exposure, sorted by priority' }
     @{ view = 'baseline'; module = 'endpoint'; en = 'MDAV baseline comparison (what you want vs what Intune configures)' }
     @{ view = 'conflicts'; module = 'endpoint'; en = 'Policy conflicts: the same setting with different values from two or more Intune policies' }
     @{ view = 'devicecontrol'; module = 'endpoint'; en = 'Device control: USB storage in use versus device control policies' }
@@ -27,6 +28,7 @@ $script:GapsioAssistantViews = @(
     @{ view = 'officepreview'; module = 'officepreview'; en = 'Defender for Office 365 (all workloads): Exchange, Teams, SharePoint & OneDrive, attachments, outbound threats and cross-workload chains' }
     @{ view = 'officeantiphish'; module = 'officepreview'; en = 'Anti-phish policy drift: who changed which setting, weaker or stronger, delivered phishing before and after' }
     @{ view = 'officepolicymap'; module = 'officepreview'; en = 'Policy map: which protection acted on inbound mail, organisation-level and mailbox policies' }
+    @{ view = 'officebaseline'; module = 'officepreview'; en = 'Office policy baseline (opt-in): EOP and Defender for Office 365 policies against Microsoft Standard/Strict, mail flow rules bypassing filtering, auto-forwarding, DKIM' }
     @{ view = 'officechanges'; module = 'officepreview'; en = 'Changes to all Defender for Office 365 protection policies, rated when they weaken protection' }
     @{ view = 'officequarantine'; module = 'officepreview'; en = 'Quarantine: releases, release requests, who released mail with a phishing or malware verdict' }
     @{ view = 'officeteams'; module = 'officepreview'; en = 'Teams protection: Teams messages rated phishing or malware, delivered and not removed' }
@@ -36,6 +38,7 @@ $script:GapsioAssistantViews = @(
     @{ view = 'purviewlicensing'; module = 'purviewpreview'; en = 'Purview DLP capabilities and user licensing' }
     @{ view = 'purviewaccess'; module = 'purviewpreview'; en = 'Purview compliance roles and PIM eligibility' }
     @{ view = 'purviewhunting'; module = 'purviewpreview'; en = 'Purview DLP Advanced Hunting probes, behaviors and overrides' }
+    @{ view = 'tenant'; module = 'tenant'; en = 'Tenant baseline: Entra ID checks from CIS Microsoft 365 Foundations and CISA SCuBA (Pass/Fail/Unknown) and Microsoft Secure Score with third-party claimed controls' }
     @{ view = 'digest'; module = 'digest'; en = 'Change digest: message center posts about Defender, Intune, Entra and Purview with deadlines and what Microsoft asks to do' }
     @{ view = 'agents'; module = 'agents'; en = 'AI agents inventory: Entra Agent ID, Agent 365, local agents' }
     @{ view = 'agentca'; module = 'agents'; en = 'Conditional Access coverage for agents' }
@@ -48,6 +51,8 @@ $script:GapsioAssistantViews = @(
     @{ view = 'evidence'; module = $null; en = 'Audit evidence: open findings and accepted risks by ISO 27001 and NIS2 control' }
     @{ view = 'report'; module = $null; en = 'Executive report: severity KPIs, ISO 27001 / NIS2 readiness and top priority actions (PDF/CSV)' }
     @{ view = 'license'; module = $null; en = 'Gapsio licence key and tier' }
+    @{ view = 'weeklyreport'; module = $null; en = 'Weekly report to a Teams or Power Automate webhook: status, last result, preview and test send' }
+    @{ view = 'fleet'; module = $null; en = 'MSP fleet: all customer tenants with open findings by severity, last run, stale data and licence (only with GAPSIO_TENANTS)' }
 )
 
 function Get-GapsioAssistantSnapshotName {

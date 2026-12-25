@@ -312,6 +312,41 @@ The page also lists what disruption did in the last 30 days (`DisruptionAndRespo
 and RPC access of contained users). Finding (Medium, category *Response*): Contain User cannot be enforced on devices
 with an older Sense agent.
 
+## Exploitable vulnerabilities
+
+No extra permission (feature `Hunting`, `ThreatHunting.Read.All`); needs the Defender Vulnerability Management tables
+(Defender for Endpoint P2 or Defender Vulnerability Management). Defender already lists every CVE – Gapsio adds what it
+cannot: **which exploitable CVE sits on a device whose protection Gapsio found weakened** or that is reachable from the
+internet. Portal: *Endpoint › Exploitable vulnerabilities*; the device page lists the device's CVEs (top 20).
+
+Two Advanced Hunting queries
+([`DeviceTvmSoftwareVulnerabilities`](https://learn.microsoft.com/defender-xdr/advanced-hunting-devicetvmsoftwarevulnerabilities-table),
+[`DeviceTvmSoftwareVulnerabilitiesKB`](https://learn.microsoft.com/defender-xdr/advanced-hunting-devicetvmsoftwarevulnerabilitieskb-table)):
+
+1. Per CVE with an exploit (`IsExploitAvailable`) or CVSS ≥ 7 or severity Critical/High: devices, CVSS, severity,
+   published date, recommended security update, software (vendor, name, version), CVE tags. The
+   `GAPSIO_CVE_LIMIT` (default 200, max 1000) CVEs with the highest risk are listed – exploit first, then CVSS, then
+   device count; more are marked *truncated*.
+2. The devices of the listed CVEs, matched with the device records of the same run.
+
+A device counts as **weakened** when Gapsio found: Tamper Protection off, antivirus or real-time protection off,
+passive mode, EDR in block mode off, cloud protection off, ASR rules below the target mode, or high-risk local
+exclusions. Internet exposure (`IsInternetFacing`) and asset value come from `DeviceInfo`.
+
+**Priority (0–100)** per CVE: exploit available +40; CVSS ≥ 9 +20 (≥ 7 +10); at least one internet-facing device +15;
+at least one weakened device +15; at least one device with asset value *High* +10.
+
+| Severity | Finding (category *Vulnerability*) |
+|---|---|
+| High | Exploit available **and** at least one affected device is weakened or internet-facing |
+| Medium | Exploit available, CVSS ≥ 7 or severity Critical/High, published at least `GAPSIO_CVE_AGE_DAYS` (default 30) days ago, no weakened or internet-facing device |
+| – | No exploit: listed, no finding (Defender Vulnerability Management covers it) |
+
+Each finding names the devices (first 10), the weakened protection per device, the software and the recommended
+update; its key is based on the CVE ID, so accepting it survives count changes. At most `GAPSIO_CVE_FINDINGS`
+(default 25) CVEs get their own finding – the rest is one aggregated finding per severity. Without the tables the
+view says *not available* and the run carries a notice; nothing fails.
+
 ## Custom detection rules
 
 Feature `Detections` (off by default; Graph `CustomDetection.Read.All`). Custom detection rules are your own

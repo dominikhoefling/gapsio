@@ -8,7 +8,7 @@ description: Configure collection schedules, Microsoft Teams and Power Automate 
 ## Runs
 
 - Scheduled daily (times below, UTC) and on demand via **Collect now** in the portal. The preview modules run every
-  six hours (`officepreview` at :15, `purviewpreview` at :45; fixed schedules), the change digest daily at 04:05.
+  six hours (`officepreview` at :15, `purviewpreview` at :45; fixed schedules), the change digest daily at 04:05, the tenant baseline daily at 04:35.
 - After the endpoint run (scheduled or on demand) Gapsio checks once a day for a new release and refreshes the
   assistant's knowledge index when the assistant is enabled.
 - Logs: Application Insights in the Gapsio resource group.
@@ -21,12 +21,14 @@ Set by the install script; change them in the Function App configuration or via 
 
 | Setting | Default | Meaning |
 |---|---|---|
-| `GAPSIO_MODULES` | `endpoint,agents` | Enabled modules (`endpoint`, `agents`, `access`, `licensing`, `officepreview`, `purviewpreview`, `digest`) – derived from `-Features` |
-| `GAPSIO_FEATURES` | `hunting,indicators` | Endpoint data sources (`hunting`, `indicators`, `coverage`, `response`, `detections`, `inventory`, `audit`) – derived from `-Features` |
+| `GAPSIO_MODULES` | `endpoint,agents` | Enabled modules (`endpoint`, `agents`, `access`, `licensing`, `officepreview`, `purviewpreview`, `digest`, `tenant`) – derived from `-Features` |
+| `GAPSIO_FEATURES` | `hunting,indicators` | Endpoint data sources (`hunting`, `indicators`, `coverage`, `response`, `detections`, `inventory`, `audit`) and `exo` (Office policy baseline via the Exchange Online admin API, feature OfficePolicies) – derived from `-Features` |
+| `GAPSIO_EXO_BASE_URL` | `https://outlook.office365.com` | Exchange Online admin API host for the Office policy baseline; sovereign clouds: `https://outlook.office365.us` (GCC High), `https://outlook-dod.office365.us` (DoD), `https://outlook.office365.cn` (21Vianet). Other hosts are rejected |
 | `GAPSIO_SCHEDULE_ENDPOINT` | `0 17 2 * * *` | Schedule of the endpoint collection (NCRONTAB, UTC) |
 | `GAPSIO_SCHEDULE_AGENTS` | `0 32 2 * * *` | Schedule of the agents collection |
 | `GAPSIO_SCHEDULE_ACCESS` | `0 47 2 * * *` | Schedule of the access collection |
 | `GAPSIO_SCHEDULE_LICENSING` | `0 17 3 * * *` | Schedule of the licensing collection |
+| `GAPSIO_SCHEDULE_TENANT` | `0 35 4 * * *` | Schedule of the [tenant baseline](modules/tenant.md) collection |
 | `GAPSIO_LICENSING_DAYS` | `30` | Observation window for device logons (7–90, [Licensing module](modules/licensing.md)) |
 | `GAPSIO_LICENSING_DEVICES_PER_USER` | `5` | Devices covered per user licence |
 | `GAPSIO_LICENSING_DETAIL` | `users` | `users` keeps UPNs in the licensing snapshot, `aggregate` pseudonymises them |
@@ -37,12 +39,19 @@ Set by the install script; change them in the Function App configuration or via 
 | `GAPSIO_DEVICE_INVENTORY` | `false` | Device inventory via Intune Remediations (`-DeviceInventory`) |
 | `GAPSIO_DEVICE_LOOKBACK_DAYS` | `7` | How far back device state is read from Advanced Hunting |
 | `GAPSIO_DATA_APP_ID` | – | Pre-created data-access app (workload identity federation) |
+| `GAPSIO_TENANTS`, `GAPSIO_TENANT_NAME`, `GAPSIO_FLEET_STALE_HOURS` | –, –, `48` | Customer tenants, home tenant name and stale threshold of the [MSP fleet](msp.md) (`Add-GapsioTenant.ps1`) |
 | `GAPSIO_UPDATE_CHECK` | `true` | Daily check for new releases (no tenant data sent) |
 | `GAPSIO_NOTIFY_WEBHOOK` | – | Webhook for notifications about new findings (`-NotifyWebhookUrl`) |
 | `GAPSIO_NOTIFY_MIN_SEVERITY` | `High` | Minimum severity of new findings that are sent (`-NotifyMinSeverity`) |
+| `GAPSIO_REPORT_WEBHOOK` | – | Webhook for the [weekly report](reports.md) (https, or `notify` = the notification webhook); empty = off (`-ReportWebhookUrl`) |
+| `GAPSIO_REPORT_SCHEDULE` | `0 30 6 * * 1` | Schedule of the weekly report (Monday 06:30 UTC) |
+| `GAPSIO_REPORT_LANG` | `en` | Language of the weekly report (`en`, `de`; `-ReportLanguage`) |
 | `GAPSIO_UPDATE_REPOSITORY` | – | Different GitHub repository for the update check (e.g. an internal mirror) |
 | `GAPSIO_MAX_GROUP_MEMBERS` | `10000` | Cap when resolving group members (Access module) |
 | `GAPSIO_PAGE_SIZE` | `2000` | Devices per stored page (`state/endpoint-devices/NNNN.json`) |
+| `GAPSIO_CVE_LIMIT` | `200` | Exploitable vulnerabilities: CVEs listed per run, highest risk first (1–1000; [endpoint](modules/endpoint.md#exploitable-vulnerabilities)) |
+| `GAPSIO_CVE_AGE_DAYS` | `30` | Exploitable vulnerabilities: age after which an exploitable CVE without weakened or internet-facing devices becomes a Medium finding |
+| `GAPSIO_CVE_FINDINGS` | `25` | Exploitable vulnerabilities: CVEs with an individual finding; the rest is aggregated per severity |
 | `GAPSIO_FINDING_ROLLUP` | `200` | Above this many devices, identical per-device findings are rolled up into one finding with the device count |
 | `GAPSIO_DIGEST_SERVICES` | – | Regular expression for more services in the [change digest](modules/digest.md), e.g. `Microsoft Teams\|SharePoint` |
 | `GAPSIO_ASSISTANT` | `false` | Portal assistant on/off (`-Assistant`, [installation](installation.md#optional-portal-assistant)) |
@@ -72,6 +81,9 @@ accepted) to a webhook:
 
 Re-runs keep the webhook unless you pass a new one. Gapsio only sends findings – no exclusion values or command lines.
 
+For a weekly management summary of all modules (open findings and trend, stale modules, expiring risk acceptances) to
+the same or another webhook, see [Weekly report](reports.md).
+
 ## Notices after a run
 
 Missing data does not abort a run; it shows up as a notice in the portal.
@@ -88,7 +100,7 @@ Missing data does not abort a run; it shows up as a notice in the portal.
 | Container | Content |
 |---|---|
 | `state` | Current state per module, change history, run log, update info, exceptions, assignments and their audit log, licence key entered in the portal, local exclusion history (`endpoint-localstate.json`), Office policy histories (`office-*-history.json`, 400 days) and the assistant's knowledge index (`assistant-index.json`, documentation only) |
-| `state/endpoint-devices/`, `state/endpoint-coverage/` | Device and coverage lists in pages of `GAPSIO_PAGE_SIZE` entries, with a tab-separated search index (`endpoint-devices.tsv`) and a fingerprint list for drift detection |
+| `state/endpoint-devices/`, `state/endpoint-coverage/`, `state/endpoint-vulnerabilities/` | Device, coverage and vulnerability lists in pages of `GAPSIO_PAGE_SIZE` entries, with a tab-separated search index (`endpoint-devices.tsv`) and a fingerprint list for drift detection |
 | `snapshots` | Dated snapshots of every run (optionally immutable) |
 | `config` | Your custom baseline (`mdav-baseline.json`) and control mapping (`control-mapping.json`) |
 

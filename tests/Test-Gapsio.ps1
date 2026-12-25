@@ -380,6 +380,19 @@ $hunting = @{
     )
     Wsl = @([pscustomobject]@{ DeviceId = 'd-win1'; Wsl = 1; Plugin = 0 })
     BrowserExtensions = @([pscustomobject]@{ ExtensionId = 'abcdefghijklmnop'; ExtensionName = 'Free VPN Unlimited'; Risk = 'High'; Devices = 2; Ids = '["d-win1","d-win2"]'; Browsers = '["Edge","Chrome"]'; Vendor = 'Unknown Vendor' })
+    # Defender Vulnerability Management: the mock returns all rows (the query takes limit + 1, so 4 rows with a limit of 3 = truncated)
+    Cves = @(
+        [pscustomobject]@{ CveId = 'CVE-2099-0001'; Devices = 1; Software = '["microsoft windows_11 10.0.26100"]'; Update = 'KB5099001'; Tags = @('["ZeroDay"]'); Severity = 'Critical'; Cvss = 9.8; Exploit = 1; Published = (T 60); TotalCves = 5; TotalExploitable = 3 },
+        [pscustomobject]@{ CveId = 'CVE-2099-0002'; Devices = 1; Software = @('microsoft iis 10.0'); Update = ''; Tags = @(); Severity = 'High'; Cvss = 8.1; Exploit = 1; Published = (T 5); TotalCves = 5; TotalExploitable = 3 },
+        [pscustomobject]@{ CveId = 'CVE-2099-0004'; Devices = 1; Software = '["openssl openssl 3.0.2"]'; Update = 'openssl 3.0.15'; Tags = @(); Severity = 'High'; Cvss = 8.8; Exploit = 1; Published = (T 90); TotalCves = 5; TotalExploitable = 3 },
+        [pscustomobject]@{ CveId = 'CVE-2099-0003'; Devices = 2; Software = '["openssl openssl 3.0.2"]'; Update = 'openssl 3.0.15'; Tags = @(); Severity = 'High'; Cvss = 7.5; Exploit = 0; Published = (T 200); TotalCves = 5; TotalExploitable = 3 }
+    )
+    CveDevices = @(
+        [pscustomobject]@{ DeviceId = 'd-win1'; Cves = '["CVE-2099-0001"]' },
+        [pscustomobject]@{ DeviceId = 'd-win3'; Cves = @('CVE-2099-0002') },
+        [pscustomobject]@{ DeviceId = 'd-lnx1'; Cves = '["CVE-2099-0004","CVE-2099-0003"]' },
+        [pscustomobject]@{ DeviceId = 'd-mac1'; Cves = '["CVE-2099-0003"]' }
+    )
     ThreatActions = @([pscustomobject]@{ DeviceId = 'd-win1'; Name = 'WIN-01'; RegistryKey = 'HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Microsoft\Windows Defender\Threats\ThreatIdDefaultAction'; RegistryValueName = '2147519003'; RegistryValueData = '6'; Timestamp = (T 2); InitiatingProcessFileName = 'reg.exe' })
     ThirdPartyAv = @(
         [pscustomobject]@{ DeviceId = 'd-win1'; Products = '["CrowdStrike Falcon Sensor"]' },
@@ -499,7 +512,7 @@ $access = @{
         [pscustomobject]@{ id = 'xa3'; displayName = 'Readers'; roleDefinitionId = $XRD; principalIds = @('u-bob'); appScopeIds = @('Mde', 'Mdi') },
         [pscustomobject]@{ id = 'xa4'; displayName = 'Settings'; roleDefinitionId = $XCF; principalIds = @('u-carol'); appScopeIds = @('/') }
     )
-    members = @{ 'g1' = @($users['u-dave'], $users['u-erin']); 'g4' = @($users['u-hank']) }
+    members = @{ 'g1' = @($users['u-dave'], $users['u-erin']); 'g4' = @($users['u-hank']); 'g5' = @($users['u-frank']) }
     pimGroups = @{ 'g1' = @([pscustomobject]@{ groupId = 'g1'; principalId = 'u-gina'; accessId = 'member'; endDateTime = (T -30) }) }
     pimActivations = @{ 'g1' = @([pscustomobject]@{ groupId = 'g1'; principalId = 'u-gina'; accessId = 'member'; action = 'selfActivate'; createdDateTime = (T 10) }) }
     signIns = @(
@@ -510,8 +523,14 @@ $access = @{
     # Entra roles bypassing unified RBAC
     entraBypass = @(
         [pscustomobject]@{ principalId = 'u-alice'; roleDefinitionId = $GA; directoryScopeId = '/'; principal = $users['u-alice'] },
-        [pscustomobject]@{ principalId = 'u-bob'; roleDefinitionId = $SR; directoryScopeId = '/'; principal = $users['u-bob'] }
+        [pscustomobject]@{ principalId = 'u-bob'; roleDefinitionId = $SR; directoryScopeId = '/'; principal = $users['u-bob'] },
+        # Highly privileged roles outside the bypass list: only sign-in reality uses them (direct, group-assigned, scoped = ignored)
+        [pscustomobject]@{ principalId = 'u-carol'; roleDefinitionId = 'e8611ab8-c189-46e8-94e1-60213ab1f814'; directoryScopeId = '/'; principal = $users['u-carol'] },
+        [pscustomobject]@{ principalId = 'g5'; roleDefinitionId = '29232cdf-9323-42fd-ade2-1d097af3e4de'; directoryScopeId = '/'; principal = (& $grp 'g5' 'Tier0-Admins') },
+        [pscustomobject]@{ principalId = 'g5'; roleDefinitionId = 'fe930be7-5e62-47db-91af-98c3a49a38b1'; directoryScopeId = '/'; principal = (& $grp 'g5' 'Tier0-Admins') },
+        [pscustomobject]@{ principalId = 'u-dave'; roleDefinitionId = '729827e3-9c14-49f7-bb1b-9608f156bbb8'; directoryScopeId = '/administrativeUnits/au-berlin'; principal = $users['u-dave'] }
     )
+    deviceCode = @(); userSignIns = @{}; signInLogDenied = $false; signInLogCalls = 0
     aps = @(
         [pscustomobject]@{ id = 'ap1'; displayName = 'Helpdesk access'; assignmentPolicies = @([pscustomobject]@{ id = 'pol1'; displayName = 'Candidates'; allowedTargetScope = 'specificDirectoryUsers'; requestorSettings = [pscustomobject]@{ enableTargetsToSelfAddAccess = $true }; specificAllowedTargets = @([pscustomobject]@{ '@odata.type' = '#microsoft.graph.groupMembers'; groupId = 'g4' }) }) },
         [pscustomobject]@{ id = 'ap2'; displayName = 'SecOps for everyone'; assignmentPolicies = @([pscustomobject]@{ id = 'pol2'; displayName = 'All employees'; allowedTargetScope = 'allMemberUsers'; requestorSettings = [pscustomobject]@{ enableTargetsToSelfAddAccess = $true }; specificAllowedTargets = @() }) }
@@ -676,8 +695,14 @@ Assert $threw 'Unknown feature is rejected'
 $ps = @(Get-GapsioPermissionSet -Features 'Core', 'Hunting' | ForEach-Object Value)
 Assert (($ps -contains 'ThreatHunting.Read.All') -and ($ps -contains 'DeviceManagementConfiguration.Read.All') -and -not ($ps -contains 'Policy.Read.All') -and -not ($ps -contains 'Ti.Read.All')) "Core + Hunting grants only their permissions ($($ps -join ', '))"
 $permModel = Get-Content -Raw (Join-Path $root 'setup/permissions.json') | ConvertFrom-Json
-$allPerms = @($permModel.features | ForEach-Object { $_.permissions } | ForEach-Object value)
+$allPerms = @($permModel.features | ForEach-Object { $_.permissions } | Where-Object { $_.readOnlyVia -ne 'directoryRole' } | ForEach-Object value)
 Assert (@($allPerms | Where-Object { $_ -notmatch '\.Read(Basic)?\.' }).Count -eq 0) "All Gapsio permissions are read-only ($(@($allPerms | Where-Object { $_ -notmatch '\.Read(Basic)?\.' }) -join ', '))"
+# A permission that is only read-only through a reader directory role must come with exactly such a role on its feature
+$viaRole = @($permModel.features | Where-Object { @($_.permissions | Where-Object { $_.readOnlyVia -eq 'directoryRole' }).Count })
+Assert ($viaRole.Count -eq 1 -and $viaRole[0].id -eq 'OfficePolicies' -and @($viaRole[0].permissions).value -join ',' -eq 'Exchange.ManageAsApp' -and @($viaRole[0].directoryRoles).templateId -join ',' -eq 'f2ef992c-3afb-46b9-b7cf-a126ee74c451' -and -not $viaRole[0].default) 'Exchange.ManageAsApp is only granted with the read-only Global Reader role (opt-in feature OfficePolicies)'
+Assert ((Resolve-GapsioFeatures -Features 'exo') -join ',' -eq 'Core,OfficePolicies') 'Resolve-GapsioFeatures: exo alias resolves to OfficePolicies'
+Assert (@(Get-GapsioDirectoryRoleSet -Features 'Core', 'OfficePreview').Count -eq 0 -and @(Get-GapsioDirectoryRoleSet -Features 'Core', 'OfficePolicies').Name -join ',' -eq 'Global Reader') 'Directory roles are only assigned for OfficePolicies'
+
 Assert (@($permModel.features | Where-Object required).id -join ',' -eq 'Core') 'Only Core is required'
 Assert (@($permModel.features | ForEach-Object { $_.permissions } | Where-Object { -not $permModel.resources.($_.resource) }).Count -eq 0) 'Every permission references a known resource'
 
@@ -687,7 +712,9 @@ $queue = [System.Collections.Generic.List[string]]::new()
     param($Fx, $Hunt, $Acc, $Users, $Blobs, $Queue)
     $script:Fx = $Fx; $script:Hunt = $Hunt; $script:Acc = $Acc; $script:Users = $Users; $script:Blobs = $Blobs; $script:Queue = $Queue
     $script:HuntQueries = [System.Collections.Generic.List[string]]::new()
+    $script:ExoCalls = [System.Collections.Generic.List[string]]::new(); $script:Exo = @{ Fail = @{}; Data = @{} }
     $script:GapsioHuntingCallsPerMinute = 1000000   # the hunting API is simulated: do not wait for the real 45-calls-per-minute budget
+    $script:GapsioSignInLogCallsPer10s = 1000000    # same for the sign-in log budget (5 requests per 10 seconds)
     $env:GAPSIO_STORAGE_ACCOUNT = 'teststorage'; $env:GAPSIO_TENANT_ID = '00000000-0000-0000-0000-000000000001'; $env:GAPSIO_FEATURES = 'hunting,indicators,coverage,response,detections'
 
     function script:V { param($Items) [pscustomobject]@{ value = @($Items) } }
@@ -710,6 +737,18 @@ $queue = [System.Collections.Generic.List[string]]::new()
             if ($Raw) { return $script:Blobs[$k] } else { return ($script:Blobs[$k] | ConvertFrom-Json) }
         }
         if ($Uri -match '\.queue\.core\.windows\.net/') { $script:Queue.Add([string]$Body); return '' }
+        if ($Uri -match '/adminapi/beta/[^/]+/InvokeCommand') {
+            # Exchange Online admin API: one fixture list per cmdlet; Exo.Fail = cmdlet -> HTTP status, '*' for all
+            $cmd = [string]$Body.CmdletInput.CmdletName
+            $script:ExoCalls.Add($cmd)
+            if ($Headers['X-CmdletName'] -ne $cmd -or $Headers['X-AnchorMailbox'] -notmatch '^APP:SystemMailbox\{bb558c35-97f1-4cb9-8ff7-d53741dc928c\}@' -or $Resource -ne 'https://outlook.office365.com' -or $Method -ne 'POST') { throw 'unexpected Exchange Online admin API call' }
+            $st = if ($script:Exo.Fail.ContainsKey('*')) { $script:Exo.Fail['*'] } else { $script:Exo.Fail[$cmd] }
+            if ($st) { throw (New-GapsioHttpException -Status $st -Message "HTTP $st for POST $Uri :: {`"error`":{`"code`":`"$st`",`"message`":`"mock`"}}") }
+            $items = @($script:Exo.Data[$cmd])
+            if ($cmd -eq 'Get-TransportRule' -and $Uri -notmatch 'page=2' -and $items.Count -gt 1) { return [pscustomobject]@{ value = @($items[0]); '@odata.nextLink' = "https://outlook.office365.com/adminapi/beta/x/InvokeCommand?page=2" } }
+            if ($cmd -eq 'Get-TransportRule' -and $Uri -match 'page=2') { return (V @($items | Select-Object -Skip 1)) }
+            return (V $items)
+        }
         if ($Uri -match 'runHuntingQuery') {
             $q = [string]$Body.Query
             $script:HuntQueries.Add($q)
@@ -717,6 +756,8 @@ $queue = [System.Collections.Generic.List[string]]::new()
             elseif ($q -match '^AgentsInfo') { $script:Hunt.AgentsInfo }
             elseif ($q -match '// GapsioOffice:(\w+)') { $ok = $Matches[1]; if ($script:Hunt.OfficeFail -contains $ok) { throw (New-GapsioHttpException -Status 400 -Message "Failed to resolve table for $ok") }; if ($script:Hunt.OfficeMissing -contains $ok) { throw (New-GapsioHttpException -Status 400 -Message 'HTTP 400 for POST https://graph.microsoft.com/v1.0/security/runHuntingQuery :: {"error":{"code":"BadRequest","message":"''where'' operator: Failed to resolve table expression named ''[\"MessageEvents\"]'' in the database. Fix semantic errors in your query."}}') }; $script:Hunt.Office[$ok] }
             elseif ($q -match '// GapsioSignIns') { if ($script:Hunt.SignInsMissing) { throw (New-GapsioHttpException -Status 400 -Message "Failed to resolve table expression named 'EntraIdSignInEvents'") }; $script:Hunt.SignIns }
+            elseif ($q -match '// GapsioCveDevices') { $script:Hunt.CveDevices }
+            elseif ($q -match '// GapsioCves') { if ($script:Hunt.CvesMissing) { throw (New-GapsioHttpException -Status 400 -Message 'HTTP 400 for POST https://graph.microsoft.com/v1.0/security/runHuntingQuery :: {"error":{"code":"BadRequest","message":"''join'' operator: Failed to resolve table expression named ''[\"DeviceTvmSoftwareVulnerabilitiesKB\"]'' in the database. Fix semantic errors in your query."}}') }; $script:Hunt.Cves }
             elseif ($q -match '// GapsioUsbMounts') { $script:Hunt.UsbMounts }
             elseif ($q -match '// GapsioDeviceControl') { $script:Hunt.DeviceControl }
             elseif ($q -match '// GapsioMdi') { if ($script:Hunt.MdiMissing) { throw "Failed to resolve table expression named 'IdentityDirectoryEvents'" }; $script:Hunt.Mdi }
@@ -818,6 +859,13 @@ $queue = [System.Collections.Generic.List[string]]::new()
             "^identityGovernance/privilegedAccess/group/assignmentScheduleRequests\?\`$filter=groupId eq '([^']+)'" { return (V $script:Acc.pimActivations[$Matches[1]]) }
             '^auditLogs/signIns\?' {
                 if ($Uri -match 'signInEventTypes') { return (V @()) }
+                if ($Uri -match "authenticationProtocol eq 'deviceCode'|userId eq '") {
+                    if ($Uri -notmatch '/beta/' -or $Uri -notmatch 'createdDateTime ge \d{4}-') { throw "sign-in log stage 2 must read beta with a time filter: $Uri" }
+                    if ($script:Acc.signInLogDenied) { throw (New-GapsioHttpException -Status 403 -Message 'HTTP 403 for GET https://graph.microsoft.com/beta/auditLogs/signIns :: {"error":{"code":"Authentication_RequestFromNonPremiumTenantOrB2CTenant","message":"Tenant does not have a SKU required for this feature"}}') }
+                    $script:Acc.signInLogCalls++
+                    if ($Uri -match "userId eq '([^']+)'") { return (V @($script:Acc.userSignIns[$Matches[1]])) }
+                    return (V $script:Acc.deviceCode)
+                }
                 if ($Uri -notmatch '80ccca67-54bd-44ab-8625-4b79c4dc7775') { throw 'sign-in filter without Defender portal appId' }
                 return (V $script:Acc.signIns)
             }
@@ -873,7 +921,7 @@ Write-Host '== End-to-end: endpoint' -ForegroundColor Cyan
 # Device collections are stored in pages (large fleets); this reassembles the snapshot as the older inline format for the assertions.
 function Get-EpSnapshot {
     $s = $blobs['state/endpoint-latest.json'] | ConvertFrom-Json -Depth 64
-    foreach ($c in 'devices', 'coverage') {
+    foreach ($c in 'devices', 'coverage', 'vulnerabilities') {
         $items = & $mod { param($n, $s) Get-GapsioPagedCollection -Module 'endpoint' -Name $n -Snapshot $s } $c $s
         $s | Add-Member -NotePropertyName $c -NotePropertyValue @($items) -Force
     }
@@ -1049,6 +1097,28 @@ Assert (@($pe | Where-Object { $_.platform -eq 'Windows' -and $_.assigned -eq $t
 
 # Posture checks (Posture.ps1): policy conflicts, device control, attack disruption readiness, detection rules
 $epf = @($ep.findings)
+# Exploitable vulnerabilities correlated with the device protection state
+$vs = $ep.summary.vulnerabilities; $vl = @($ep.vulnerabilities)
+function Cve { param($id) @($vl | Where-Object { $_.cveId -eq $id })[0] }
+Assert ($vs.state -eq 'ok' -and $vs.correlated -and $vs.cves -eq 5 -and $vs.exploitable -eq 3 -and $vs.listed -eq 4 -and -not $vs.truncated -and $vs.devicesAffected -eq 4) "Vulnerability summary: $($vs | ConvertTo-Json -Compress)"
+Assert ($blobs.ContainsKey('state/endpoint-vulnerabilities/0000.json') -and $ep.vulnerabilitiesPages.count -eq 4 -and $null -eq ($blobs['state/endpoint-latest.json'] | ConvertFrom-Json -Depth 64).vulnerabilities) 'Vulnerabilities are paged like devices'
+$c1 = Cve 'CVE-2099-0001'
+Assert ($c1.findingSeverity -eq 'High' -and $c1.weakenedDevices -eq 1 -and @($c1.weakenedReasons) -contains 'TamperOff' -and $c1.affected[0].deviceName -eq 'WIN-01' -and $c1.priority -eq 75 -and @($c1.cveTags) -contains 'ZeroDay' -and $c1.update -eq 'KB5099001') "Exploit on a device with Tamper Protection off: High, priority 75 ($($c1 | ConvertTo-Json -Compress -Depth 5))"
+$c2 = Cve 'CVE-2099-0002'
+Assert ($c2.findingSeverity -eq 'High' -and $c2.internetFacingDevices -eq 1 -and $c2.highValueDevices -eq 1 -and $null -eq $c2.update -and $c2.ageDays -eq 5) "Exploit on an internet-facing high-value server: High although only 5 days old ($($c2 | ConvertTo-Json -Compress -Depth 5))"
+$c3 = Cve 'CVE-2099-0003'
+Assert (-not $c3.exploit -and $null -eq $c3.findingSeverity -and $c3.priority -lt 40) 'Not exploitable: listed, but no finding'
+$c4 = Cve 'CVE-2099-0004'
+Assert ($vl[0].priority -ge $vl[1].priority -and $vl[-1].cveId -eq 'CVE-2099-0003') 'Vulnerabilities sorted by priority'
+$vf = @($epf | Where-Object { $_.category -eq 'Vulnerability' })
+$vf1 = @($vf | Where-Object { $_.subject -eq 'vuln|CVE-2099-0001' })[0]
+Assert ($vf1 -and $vf1.severity -eq 'High' -and $vf1.title.en -eq 'Exploitable CVE-2099-0001 on devices with weakened protection' -and $vf1.detail.en -match 'WIN-01 \(Tamper Protection off' -and $vf1.detail.de -match 'Tamper Protection aus' -and $vf1.recommendation.en -match '^Install KB5099001' -and $vf1.deviceCount -eq 1 -and $vf1.key -eq (& $mod { Get-GapsioHash 'find|Vulnerability|vuln|CVE-2099-0001|' })) "High finding for CVE-2099-0001 with device, reason, update and a CVE-based key ($($vf1.detail.en))"
+$vf2 = @($vf | Where-Object { $_.subject -eq 'vuln|CVE-2099-0002' })[0]
+Assert ($vf2 -and $vf2.severity -eq 'High' -and $vf2.detail.en -match 'Internet-facing: SRV-01\.' -and $vf2.recommendation.en -match 'lists no security update') 'High finding for the internet-facing exploit without a listed update'
+Assert (@($vf | Where-Object { $_.subject -eq 'vuln|CVE-2099-0003' }).Count -eq 0) 'No finding for the CVE without exploit'
+Assert ($c4.findingSeverity -eq 'Medium' -and @($vf | Where-Object { $_.subject -eq 'vuln|CVE-2099-0004' -and $_.severity -eq 'Medium' -and $_.title.en -match 'unpatched for 90 days' }).Count -eq 1) "Exploit older than 30 days on a device without weakened protection: Medium ($($c4 | ConvertTo-Json -Compress -Depth 5))"
+$w1 = @($ep.devices | Where-Object { $_.deviceName -eq 'WIN-01' })[0]; $w2 = @($ep.devices | Where-Object { $_.deviceName -eq 'WIN-02' })[0]
+Assert ($w1.exploitableCves -eq 1 -and $w1.cves[0].cveId -eq 'CVE-2099-0001' -and $w2.exploitableCves -eq 0 -and @($w2.cves).Count -eq 0) 'Device records carry their listed CVEs'
 $pc = @($ep.policyConflicts)
 Assert ($pc.Count -eq 2 -and $ep.summary.policyConflicts -eq 2) "Two settings in conflict (same devices, different values), found $($pc.Count)"
 $c1 = @($pc | Where-Object { $_.setting -eq 'avgcpuloadfactor' })[0]
@@ -1562,10 +1632,32 @@ $acS3 = $blobs['state/access-latest.json'] | ConvertFrom-Json -Depth 64
 Assert ($acS3.signInSummary.state -eq 'unavailable' -and @($acS3.warnings | Where-Object { $_ -match 'Entra ID P2' }).Count -eq 1 -and @($acS3.findings | Where-Object { $_.category -eq 'SignIn' }).Count -eq 0) 'Table missing (no Entra ID P2): notice, state unavailable, no finding'
 $hunting.SignInsMissing = $false
 $hunting.SignIns = @((& $siRow 'legacy' 'scanner@contoso.com' 'u-scan' 7 'POP3'))
+$access.signInLogCalls = 0
 $null = Invoke-GapsioAccessCollection 6>$null
 $acS2 = $blobs['state/access-latest.json'] | ConvertFrom-Json -Depth 64
 $legKey = @($acS2.findings | Where-Object { $_.category -eq 'SignIn' })[0].key
 Assert (@($acS2.findings | Where-Object { $_.category -eq 'SignIn' }).Count -eq 1 -and $acS2.signInSummary.legacySignIns -eq 7) 'One legacy account: one aggregated finding'
+# Sign-in reality, stage 2 (Graph sign-in logs): wider privileged set, device code flow, phishing-resistant MFA
+Assert (($acS2.privilegedMethods | ForEach-Object { "$($_.upn)=$(@($_.roles) -join '+')" }) -join ';' -eq 'alice@contoso.com=Global Administrator;carol@contoso.com=Privileged Role Administrator;frank@contoso.com=Exchange Administrator+User Administrator') "Privileged set: active tenant-wide assignments of highly privileged roles, group-assigned roles via members, scoped ones ignored ($(($acS2.privilegedMethods | ForEach-Object { $_.upn }) -join ','))"
+Assert (@($acS2.privilegedMethods | Where-Object { $_.phishingResistant -ne 'nosignin' }).Count -eq 0 -and $acS2.signInSummary.methodsState -eq 'ok' -and $acS2.signInSummary.deviceCodeState -eq 'ok' -and $access.signInLogCalls -eq 4) "No sign-ins in the log: 'nosignin', one device code read plus one read per privileged account ($($access.signInLogCalls))"
+Assert (@($acS2.bypass | Where-Object { $_.role -in 'Privileged Role Administrator', 'Exchange Administrator', 'User Administrator' }).Count -eq 0) 'Unified RBAC bypass list unchanged by the wider privileged set'
+$access.signInLogDenied = $true
+$null = Invoke-GapsioAccessCollection 6>$null
+$acS4 = $blobs['state/access-latest.json'] | ConvertFrom-Json -Depth 64
+Assert ($acS4.signInSummary.deviceCodeState -eq 'unavailable' -and $acS4.signInSummary.methodsState -eq 'unavailable' -and @($acS4.warnings | Where-Object { $_ -match 'Entra ID P1' }).Count -eq 1 -and @($acS4.privilegedMethods | Where-Object { $_.phishingResistant -ne 'unknown' }).Count -eq 0 -and @($acS4.findings | Where-Object { $_.category -eq 'SignIn' }).Count -eq 1) "Sign-in logs 403 (no Entra ID P1): one notice, state unavailable, methods unknown, no extra finding ($($acS4.warnings -join ' | '))"
+$access.signInLogDenied = $false
+$cls = & $mod {
+    $d = { param([string[]]$m) [pscustomobject]@{ authenticationDetails = @($m | ForEach-Object { [pscustomobject]@{ authenticationMethod = $_; succeeded = $true } }) } }
+    @((Get-GapsioSignInMethods -SignIn (& $d 'Password', 'Mobile app notification')).phishingResistant,
+        (Get-GapsioSignInMethods -SignIn (& $d 'FIDO2 security key')).phishingResistant,
+        (Get-GapsioSignInMethods -SignIn (& $d 'Passkey (device-bound)')).phishingResistant,
+        (Get-GapsioSignInMethods -SignIn (& $d 'Windows Hello for Business')).phishingResistant,
+        (Get-GapsioSignInMethods -SignIn (& $d 'X.509 Certificate')).phishingResistant,
+        (Get-GapsioSignInMethods -SignIn (& $d 'X.509 Certificate', 'OATH verification code')).phishingResistant,
+        (Get-GapsioSignInMethods -SignIn (& $d 'Password', 'Previously satisfied')).phishingResistant,
+        (Get-GapsioSignInMethods -SignIn ([pscustomobject]@{ authenticationDetails = @([pscustomobject]@{ authenticationMethod = 'Text message'; succeeded = $false }, [pscustomobject]@{ authenticationMethod = 'FIDO2 security key'; succeeded = $true }) })).phishingResistant) | ForEach-Object { "$_" }
+}
+Assert (($cls -join ',') -eq 'False,True,True,True,True,False,,True') "Phishing-resistant classification: push no, FIDO2/passkey/WHfB/CBA yes, certificate plus OTP no, previously satisfied unknown, failed steps ignored ($($cls -join ','))"
 # The last access run keeps the full data set so the demo shows the section
 $hunting.SignIns = @(
     (& $siRow 'noca' 'alice@contoso.com' 'U-ALICE' 4),
@@ -1575,12 +1667,30 @@ $hunting.SignIns = @(
     (& $siRow 'noca' 'gina@contoso.com' 'u-gina' 9),
     (& $siRow 'singlefactor' 'hank@contoso.com' 'u-hank' 5)
 )
+$logSi = { param($uid, $upn, [string[]]$methods, $app = 'Office 365 Exchange Online', $days = 1, $err = 0, $proto = 'none') [pscustomobject]@{ userId = $uid; userPrincipalName = $upn; createdDateTime = (T $days); appDisplayName = $app; isInteractive = $true; authenticationProtocol = $proto; status = [pscustomobject]@{ errorCode = $err }; location = [pscustomobject]@{ countryOrRegion = 'DE' }; authenticationDetails = @($methods | ForEach-Object { [pscustomobject]@{ authenticationMethod = $_; succeeded = $true } }) } }
+$access.deviceCode = @(
+    (& $logSi 'U-CAROL' 'Carol@contoso.com' @('Password', 'Mobile app notification') 'Microsoft Azure CLI' 3 0 'deviceCode'),
+    (& $logSi 'u-gina' 'gina@contoso.com' @('Password', 'Mobile app notification') 'Microsoft Office' 2 0 'deviceCode'),
+    (& $logSi 'u-gina' 'gina@contoso.com' @('Password', 'Mobile app notification') 'Microsoft Teams' 5 0 'deviceCode'),
+    (& $logSi 'u-hank' 'hank@contoso.com' @('Password') 'Microsoft Office' 4 50126 'deviceCode')
+)
+$access.userSignIns = @{
+    'u-alice' = @((& $logSi 'u-alice' 'alice@contoso.com' @('FIDO2 security key') 'Azure Portal' 1), (& $logSi 'u-alice' 'alice@contoso.com' @('Passkey (Microsoft Authenticator)') 'Microsoft Defender XDR' 4))
+    'u-carol' = @((& $logSi 'u-carol' 'carol@contoso.com' @('Windows Hello for Business') 'Azure Portal' 1), (& $logSi 'u-carol' 'carol@contoso.com' @('Password', 'Mobile app notification') 'Microsoft Entra admin center' 6), (& $logSi 'u-carol' 'carol@contoso.com' @('Password', 'Text message') 'Azure Portal' 12))
+    'u-frank' = @((& $logSi 'u-frank' 'frank@contoso.com' @('Password', 'Previously satisfied') 'Exchange admin center' 2))
+}
 $null = Invoke-GapsioAccessCollection 6>$null
 $acS = $blobs['state/access-latest.json'] | ConvertFrom-Json -Depth 64
 Assert (@(& $mod { $script:HuntQueries | Where-Object { $_ -match '// GapsioSignIns' } })[-1] -match 'ErrorCode == 0' -and $acS.warnings.Count -eq 0) "Sign-in reality: query on EntraIdSignInEvents, no warning ($($acS.warnings -join ' | '))"
 $ss = $acS.signInSummary
 Assert ($ss.state -eq 'ok' -and $ss.legacyAccounts -eq 2 -and $ss.legacySignIns -eq 123 -and $ss.riskyAccounts -eq 1 -and $ss.noCaAccounts -eq 2 -and $ss.singleFactorAccounts -eq 1 -and $ss.privilegedAccounts -eq 1 -and -not $ss.truncated) "Sign-in summary: $($ss | ConvertTo-Json -Compress)"
-Assert ($acS.signIns[0].upn -eq 'alice@contoso.com' -and $acS.signIns[0].privileged -and @($acS.signIns[0].privilegedRoles) -contains 'Global Administrator' -and @($acS.signIns[0].apps).Count -eq 2) 'Sign-in rows: privileged accounts first, object ID matched case-insensitively, apps parsed'
+$siAlice = @($acS.signIns | Where-Object { $_.upn -eq 'alice@contoso.com' })
+Assert ($acS.signIns[0].privileged -and $siAlice.Count -eq 1 -and $siAlice[0].privileged -and @($siAlice[0].privilegedRoles) -contains 'Global Administrator' -and @($siAlice[0].apps).Count -eq 2) 'Sign-in rows: privileged accounts first, object ID matched case-insensitively, apps parsed'
+Assert ($ss.deviceCodeState -eq 'ok' -and $ss.deviceCodeAccounts -eq 2 -and $ss.deviceCodeSignIns -eq 3 -and $ss.deviceCodePrivileged -eq 1 -and $ss.methodsState -eq 'ok' -and $ss.privilegedTotal -eq 3 -and $ss.privilegedPhishingResistant -eq 1 -and $ss.privilegedNotPhishingResistant -eq 1 -and $ss.privilegedUnknown -eq 1) "Sign-in summary, stage 2: $($ss | ConvertTo-Json -Compress)"
+$dcCarol = @($acS.signIns | Where-Object { $_.kind -eq 'devicecode' -and $_.objectId -eq 'u-carol' })
+Assert ($dcCarol.Count -eq 1 -and $dcCarol[0].privileged -and $dcCarol[0].upn -eq 'carol@contoso.com' -and @($dcCarol[0].privilegedRoles) -contains 'Privileged Role Administrator' -and @($dcCarol[0].apps) -contains 'Microsoft Azure CLI' -and -not @($acS.signIns | Where-Object { $_.kind -eq 'devicecode' -and $_.upn -eq 'hank@contoso.com' }).Count) 'Device code rows: one per account, privileged roles attached, failed sign-ins ignored'
+$pmBy = @{}; foreach ($m in @($acS.privilegedMethods)) { $pmBy[$m.upn] = $m }
+Assert ($pmBy['alice@contoso.com'].phishingResistant -eq 'yes' -and $pmBy['carol@contoso.com'].phishingResistant -eq 'no' -and $pmBy['frank@contoso.com'].phishingResistant -eq 'unknown' -and (@($pmBy['carol@contoso.com'].weakMethods) -join ',') -eq 'Mobile app notification,Password,Text message' -and $pmBy['carol@contoso.com'].weakSignIns -eq 2 -and $pmBy['carol@contoso.com'].signIns -eq 3 -and $acS.privilegedMethods[0].upn -eq 'carol@contoso.com') 'Privileged methods: FIDO2/passkey yes, push and SMS no, previously satisfied unknown, weakest first'
 $sf = @($acS.findings | Where-Object { $_.category -eq 'SignIn' })
 $sfPriv = @($sf | Where-Object { $_.title.en -eq 'Privileged account signs in without MFA: alice@contoso.com' })
 Assert ($sfPriv.Count -eq 1 -and $sfPriv[0].severity -eq 'High' -and $sfPriv[0].detail.en -match 'no Conditional Access policy' -and $sfPriv[0].detail.de -match 'Global Administrator') 'Privileged account without CA: High finding per account'
@@ -1589,7 +1699,27 @@ Assert ($sfLeg.Count -eq 1 -and $sfLeg[0].severity -eq 'High' -and $sfLeg[0].det
 Assert ($sfLeg[0].key -eq $legKey) 'Aggregated sign-in finding keeps its key when the counts change (acceptances stay attached)'
 Assert (@($sf | Where-Object { $_.title.en -match '^Risky sign-ins succeeded for 1' -and $_.detail.en -match '1 account\(s\) with high risk' }).Count -eq 1) 'Risky sign-ins: aggregated finding'
 Assert (@($sf | Where-Object { $_.title.en -match '^1 account\(s\) signed in without any Conditional Access' -and $_.detail.en -match 'gina' -and $_.detail.en -notmatch 'alice' }).Count -eq 1) 'No CA: privileged accounts are not counted twice'
-Assert (@($sf | Where-Object { $_.title.en -match 'without MFA from unmanaged devices' -and $_.severity -eq 'Medium' }).Count -eq 1 -and $sf.Count -eq 5) "Single factor: Medium; five sign-in findings in total ($($sf.Count))"
+Assert (@($sf | Where-Object { $_.title.en -match 'without MFA from unmanaged devices' -and $_.severity -eq 'Medium' }).Count -eq 1) 'Single factor: Medium'
+$sfDc = @($sf | Where-Object { $_.title.en -eq 'Privileged account signed in with the device code flow: carol@contoso.com' })
+Assert ($sfDc.Count -eq 1 -and $sfDc[0].severity -eq 'High' -and $sfDc[0].detail.en -match 'Microsoft Azure CLI' -and $sfDc[0].detail.de -match 'Privileged Role Administrator') 'Device code flow, privileged account: High finding per account'
+$sfDcAll = @($sf | Where-Object { $_.title.en -match '^Device code flow used by 1 account' })
+Assert ($sfDcAll.Count -eq 1 -and $sfDcAll[0].severity -eq 'Medium' -and $sfDcAll[0].detail.en -match 'gina@contoso.com \(2\)' -and $sfDcAll[0].detail.en -match 'Microsoft Office' -and $sfDcAll[0].detail.en -notmatch 'carol') 'Device code flow, other accounts: one aggregated Medium finding with apps'
+$sfWeak = @($sf | Where-Object { $_.title.en -match '^Privileged account signs in without phishing-resistant MFA' })
+Assert ($sfWeak.Count -eq 1 -and $sfWeak[0].title.en -match 'carol@contoso.com' -and $sfWeak[0].severity -eq 'High' -and $sfWeak[0].detail.en -match 'Mobile app notification, Password, Text message' -and $sfWeak[0].detail.en -match 'Microsoft Entra admin center') 'Phishing-resistant MFA: High finding per privileged account with weak methods'
+Assert ($sf.Count -eq 8) "Eight sign-in findings in total ($($sf.Count))"
+$wkKey = $sfWeak[0].key
+$access.userSignIns['u-carol'] = @((& $logSi 'u-carol' 'carol@contoso.com' @('Password', 'Software OATH token') 'Azure Portal' 1))
+$rS5 = Invoke-GapsioAccessCollection 6>$null
+$acS5 = $blobs['state/access-latest.json'] | ConvertFrom-Json -Depth 64
+$chS5 = @(@($blobs['state/access-changes.json'] | ConvertFrom-Json -Depth 32) | Select-Object -First ([int]$rS5.changes))
+$sfWeak5 = @($acS5.findings | Where-Object { $_.title.en -match '^Privileged account signs in without phishing-resistant MFA' })
+Assert ($sfWeak5.Count -eq 1 -and $sfWeak5[0].key -eq $wkKey -and $sfWeak5[0].detail.en -match 'Software OATH token') 'Phishing-resistant MFA finding keeps its key when the methods change'
+Assert (@($chS5 | Where-Object { $_.collection -eq 'privilegedMethods' -and $_.change -eq 'Changed' -and $_.label -eq 'carol@contoso.com' }).Count -eq 1) "Privileged methods are part of the snapshot drift ($(@($chS5 | ForEach-Object { "$($_.collection):$($_.change)" }) -join ', '))"
+# restore the full demo data set for the final blob state
+$access.userSignIns['u-carol'] = @((& $logSi 'u-carol' 'carol@contoso.com' @('Windows Hello for Business') 'Azure Portal' 1), (& $logSi 'u-carol' 'carol@contoso.com' @('Password', 'Mobile app notification') 'Microsoft Entra admin center' 6), (& $logSi 'u-carol' 'carol@contoso.com' @('Password', 'Text message') 'Azure Portal' 12))
+$null = Invoke-GapsioAccessCollection 6>$null
+$acS = $blobs['state/access-latest.json'] | ConvertFrom-Json -Depth 64
+Assert (@($acS.findings | Where-Object { $_.category -eq 'SignIn' }).Count -eq 8 -and $acS.warnings.Count -eq 0) 'Final access run keeps the full sign-in data set'
 $fixtures.machineActions = $null; $fixtures.mdeAlerts = $null
 
 Write-Host '== End-to-end: licensing (Defender for Endpoint)' -ForegroundColor Cyan
@@ -1827,6 +1957,111 @@ try {
 finally { $env:GAPSIO_FEATURES = $saved }
 $null = Invoke-GapsioOfficePreviewCollection 6>$null
 
+Write-Host '== Office policy baseline (Exchange Online admin API, feature exo)' -ForegroundColor Cyan
+$mdoBl = Get-Content -Raw (Join-Path $root 'src/functionapp/config/mdo-baseline.json') | ConvertFrom-Json -Depth 32
+function New-ExoPolicy {
+    # A policy object with every baseline property of a type at the Standard or Strict value, plus overrides
+    param([string]$Type, [string]$Level, [hashtable]$Props = @{})
+    $o = [ordered]@{}
+    foreach ($s in @($mdoBl.settings | Where-Object policyType -eq $Type)) { $o[$s.property] = $(if ($s.op -eq 'empty') { @() } else { $s.$Level }) }
+    foreach ($k in $Props.Keys) { $o[$k] = $Props[$k] }
+    [pscustomobject]$o
+}
+$exo = @{ Fail = @{}; Data = @{
+        'Get-OrganizationConfig'             = @([pscustomobject]@{ Name = 'contoso.onmicrosoft.com'; AuditDisabled = $true })
+        'Get-AcceptedDomain'                 = @([pscustomobject]@{ DomainName = 'contoso.com'; DomainType = 'Authoritative' }, [pscustomobject]@{ DomainName = 'fabrikam.com'; DomainType = 'Authoritative' }, [pscustomobject]@{ DomainName = 'contoso.onmicrosoft.com'; DomainType = 'Authoritative' })
+        'Get-MalwareFilterPolicy'            = @((New-ExoPolicy 'AntiMalware' 'strict' @{ Name = 'Default'; IsDefault = $true }), (New-ExoPolicy 'AntiMalware' 'standard' @{ Name = 'Standard Preset Security Policy1700000000000'; RecommendedPolicyType = 'Standard'; EnableFileFilter = $false }))
+        'Get-MalwareFilterRule'              = @()
+        'Get-HostedContentFilterPolicy'      = @((New-ExoPolicy 'AntiSpam' 'standard' @{ Name = 'Default'; IsDefault = $true }))
+        'Get-HostedContentFilterRule'        = @()
+        'Get-HostedOutboundSpamFilterPolicy' = @((New-ExoPolicy 'OutboundSpam' 'strict' @{ Name = 'Default'; IsDefault = $true; AutoForwardingMode = 'On' }))
+        'Get-HostedOutboundSpamFilterRule'   = @()
+        'Get-AntiPhishPolicy'                = @((New-ExoPolicy 'AntiPhish' 'strict' @{ Name = 'Office365 AntiPhish Default'; IsDefault = $true }), (New-ExoPolicy 'AntiPhish' 'standard' @{ Name = 'Executives'; PhishThresholdLevel = 1; EnableSpoofIntelligence = $false }), (New-ExoPolicy 'AntiPhish' 'standard' @{ Name = 'Strict Preset Security Policy1700000000001'; RecommendedPolicyType = 'Strict' }))
+        'Get-AntiPhishRule'                  = @([pscustomobject]@{ Name = 'Executives'; AntiPhishPolicy = 'Executives'; State = 'Enabled'; Priority = 0; SentToMemberOf = @('executives@contoso.com') })
+        'Get-SafeLinksPolicy'                = @((New-ExoPolicy 'SafeLinks' 'strict' @{ Name = 'Built-In Protection Policy'; IsBuiltInProtection = $true; AllowClickThrough = $true }), (New-ExoPolicy 'SafeLinks' 'strict' @{ Name = 'Pilot links' }))
+        'Get-SafeLinksRule'                  = @([pscustomobject]@{ Name = 'Pilot links'; SafeLinksPolicy = 'Pilot links'; State = 'Disabled'; Priority = 0; RecipientDomainIs = @('contoso.com') })
+        'Get-SafeAttachmentPolicy'           = @((New-ExoPolicy 'SafeAttachments' 'strict' @{ Name = 'All attachments' }), (New-ExoPolicy 'SafeAttachments' 'strict' @{ Name = 'Ghost' }))
+        'Get-SafeAttachmentRule'             = @([pscustomobject]@{ Name = 'All attachments'; SafeAttachmentPolicy = 'All attachments'; State = 'Enabled'; Priority = 0; RecipientDomainIs = @('contoso.com') }, [pscustomobject]@{ Name = 'Ghost'; SafeAttachmentPolicy = 'Ghost'; State = 'Enabled'; Priority = 1; RecipientDomainIs = @('old-brand.example') })
+        'Get-AtpPolicyForO365'               = @((New-ExoPolicy 'AtpGlobal' 'strict' @{ Name = 'Default' }))
+        'Get-EOPProtectionPolicyRule'        = @([pscustomobject]@{ Name = 'Standard Preset Security Policy'; State = 'Enabled'; MalwareFilterPolicy = 'Standard Preset Security Policy1700000000000'; RecipientDomainIs = @('contoso.com') }, [pscustomobject]@{ Name = 'Strict Preset Security Policy'; State = 'Enabled'; AntiPhishPolicy = 'Strict Preset Security Policy1700000000001'; SentToMemberOf = @('vip@contoso.com') })
+        'Get-ATPProtectionPolicyRule'        = @([pscustomobject]@{ Name = 'Standard Preset Security Policy'; State = 'Disabled'; SafeLinksPolicy = 'Standard Preset Security Policy1700000000002'; SafeAttachmentPolicy = 'Standard Preset Security Policy1700000000003' })
+        'Get-TransportRule'                  = @([pscustomobject]@{ Name = 'Disclaimer'; State = 'Enabled'; Mode = 'Enforce'; ApplyHtmlDisclaimerText = 'x' }, [pscustomobject]@{ Name = 'Scanner bypass'; State = 'Enabled'; Mode = 'Enforce'; SetSCL = -1; SenderIpRanges = @('203.0.113.5') }, [pscustomobject]@{ Name = 'Old bypass'; State = 'Disabled'; SetSCL = -1 }, [pscustomobject]@{ Name = 'Skip links test'; State = 'Enabled'; Mode = 'Audit'; SetHeaderName = 'X-MS-Exchange-Organization-SkipSafeLinksProcessing'; SetHeaderValue = '1' })
+        'Get-DkimSigningConfig'              = @([pscustomobject]@{ Domain = 'contoso.com'; Enabled = $true }, [pscustomobject]@{ Domain = 'fabrikam.com'; Enabled = $false })
+        'Get-ExternalInOutlook'              = @([pscustomobject]@{ Identity = 'contoso'; Enabled = $true })
+        'Get-ReportSubmissionPolicy'         = @([pscustomobject]@{ Identity = 'DefaultReportSubmissionPolicy'; EnableReportToMicrosoft = $true })
+    }
+}
+& $mod { param($e) $script:Exo = $e; $script:ExoCalls.Clear() } $exo
+& $mod {
+    param($A)
+    & $A ((Test-GapsioExoCmdletAllowed -Name 'Get-AntiPhishPolicy') -and -not (Test-GapsioExoCmdletAllowed -Name 'Set-AntiPhishPolicy') -and -not (Test-GapsioExoCmdletAllowed -Name 'New-TransportRule') -and -not (Test-GapsioExoCmdletAllowed -Name 'Get-Mailbox') -and -not (Test-GapsioExoCmdletAllowed -Name 'get-antiphishpolicy') -and -not (Test-GapsioExoCmdletAllowed -Name 'Get-AntiPhishPolicy;Remove-AntiPhishPolicy')) 'Exchange Online allow-list: only the listed Get- cmdlets'
+    $threw = $null
+    foreach ($c in 'Set-OrganizationConfig', 'Remove-TransportRule', 'New-InboxRule', 'Get-Mailbox') { try { $null = Invoke-GapsioExoCommand -Cmdlet $c; $threw = 'no' } catch { if ($_.Exception.Message -notmatch 'read-only') { $threw = $_.Exception.Message } } }
+    & $A ($null -eq $threw -and $script:ExoCalls.Count -eq 0) "Exchange Online allow-list rejects write and unlisted cmdlets before any request ($threw)"
+    $saved = $env:GAPSIO_EXO_BASE_URL
+    try { $env:GAPSIO_EXO_BASE_URL = 'https://evil.example'; $bad = $false; try { $null = Get-GapsioExoBaseUrl } catch { $bad = $true }; $env:GAPSIO_EXO_BASE_URL = 'https://outlook.office365.us/'; & $A ($bad -and (Get-GapsioExoBaseUrl) -eq 'https://outlook.office365.us') 'GAPSIO_EXO_BASE_URL only accepts Exchange Online hosts' }
+    finally { $env:GAPSIO_EXO_BASE_URL = $saved }
+} ${function:Assert}
+$savedFeatures = $env:GAPSIO_FEATURES
+try {
+    $env:GAPSIO_FEATURES = "$savedFeatures,exo"
+    $null = Invoke-GapsioOfficePreviewCollection 6>$null
+    $ox = $blobs['state/officepreview-latest.json'] | ConvertFrom-Json -Depth 64
+    $mrow = @($ox.results | Where-Object key -eq 'mail_policies')[0]
+    $ms = $ox.mailPolicySummary
+    $exoCalls = @(& $mod { $script:ExoCalls.ToArray() })
+    Assert ($mrow.status -eq 'ok' -and $ms.state -eq 'ok' -and $ms.mdo -eq $true -and $ox.errors -eq 0 -and $ox.unavailable -eq 0 -and $ox.warnings.Count -eq 0 -and $ms.learnUrl -match 'learn\.microsoft\.com') "Policy baseline: all cmdlets read, state ok ($($ms.state): $($ms.reason))"
+    Assert (@($exoCalls | Where-Object { $_ -notmatch '^Get-' }).Count -eq 0 -and @($exoCalls | Where-Object { $_ -eq 'Get-TransportRule' }).Count -eq 2) 'Only Get- cmdlets were sent; paging follows @odata.nextLink'
+    $mp = @($ox.mailPolicies)
+    $mal = @($mp | Where-Object { $_.policyType -eq 'AntiMalware' })
+    Assert ($mal.Count -eq 4 -and @($mal | Where-Object { $_.result -ne 'strict' -or $_.policy -ne 'Default' }).Count -eq 0) 'Strict default anti-malware policy: every setting meets Strict; the preset policy is not evaluated'
+    $spam = @($mp | Where-Object { $_.policyType -eq 'AntiSpam' })
+    Assert ($spam.Count -gt 10 -and @($spam | Where-Object result -eq 'below').Count -eq 0 -and @($spam | Where-Object { $_.settingId -eq 'spam-bulkthreshold' -and $_.result -eq 'standard' -and $_.current -eq '6' -and $_.standard -eq '6' -and $_.strict -eq '5' }).Count -eq 1 -and @($spam | Where-Object { $_.settingId -eq 'spam-alloweddomains' -and $_.result -eq 'strict' }).Count -eq 1) 'Standard anti-spam policy: Standard where Strict is stricter, nothing below'
+    $ex = @($mp | Where-Object { $_.policy -eq 'Executives' })
+    Assert (@($ex | Where-Object result -eq 'below').settingId -join ',' -eq 'ap-threshold,ap-spoofintel' -and @($mp | Where-Object { $_.policy -match 'Preset' }).Count -eq 0 -and @($mp | Where-Object { $_.policy -eq 'Built-In Protection Policy' }).Count -eq 0) 'Custom anti-phish policy with an enabled rule is evaluated; preset and built-in policies are not'
+    Assert (@($mp | Where-Object { -not $_.key -or -not $_.fp -or -not $_.label }).Count -eq 0 -and @($mp.key | Select-Object -Unique).Count -eq $mp.Count) 'Policy rows have stable unique keys for change tracking'
+    $mf = @($ox.findings | Where-Object category -eq 'MailPolicy')
+    $bySub = @{}; foreach ($f in $mf) { $bySub[$f.subject] = $f }
+    Assert (@($mf | Where-Object { -not $_.key -or -not $_.fp }).Count -eq 0 -and @($ox.findings | Where-Object category -eq 'Office').Count -eq 14) "MailPolicy findings carry stable keys; the Office findings are unchanged ($($mf.Count): $(@($mf.subject) -join ' / '))"
+    Assert ($bySub['mdo.baseline|AntiPhish|Executives'].severity -eq 'High' -and $bySub['mdo.baseline|AntiPhish|Executives'].detail.en -match 'PhishThresholdLevel\): 1' -and $bySub['mdo.baseline|AntiPhish|Executives'].title.de -match 'Executives') 'Finding: policy below Standard, aggregated per policy with the highest severity'
+    Assert ($bySub['mdo.transport|Scanner bypass'].severity -eq 'High' -and $bySub['mdo.transport|Scanner bypass'].detail.en -match 'SetSCL -1.+203\.0\.113\.5' -and -not $bySub.ContainsKey('mdo.transport|Old bypass') -and -not $bySub.ContainsKey('mdo.transport|Skip links test') -and -not $bySub.ContainsKey('mdo.transport|Disclaimer')) 'Finding: enabled mail flow rule with SCL -1 (High); disabled and audit-only rules are ignored'
+    Assert ($bySub['mdo.autoforward|OutboundSpam|Default'].severity -eq 'High' -and -not $bySub.ContainsKey('mdo.baseline|OutboundSpam|Default') -and @($mp | Where-Object { $_.settingId -eq 'out-autoforward' -and $_.result -eq 'below' }).Count -eq 1) 'Finding: AutoForwardingMode On is High and not counted twice'
+    Assert ($bySub['mdo.ruledisabled|SafeLinks|Pilot links'].severity -eq 'Medium' -and $bySub['mdo.nobody|SafeAttachments|Ghost'].severity -eq 'Medium' -and @($mp | Where-Object { $_.policy -in 'Pilot links', 'Ghost' }).Count -eq 0) 'Findings: disabled Safe Links rule and Safe Attachments policy that covers no one (Medium), not evaluated'
+    Assert ($bySub['mdo.coverage|SafeLinks'].severity -eq 'Medium' -and $bySub['mdo.coverage.domains|SafeAttachments'].detail.en -match 'fabrikam\.com' -and $bySub['mdo.coverage.domains|SafeAttachments'].detail.en -notmatch 'contoso') 'Findings: Safe Links only built-in protection; Safe Attachments misses an accepted domain'
+    Assert ($bySub['mdo.dkim'].severity -eq 'Medium' -and $bySub['mdo.dkim'].detail.en -match '^fabrikam\.com\.' -and $bySub['mdo.auditdisabled'].severity -eq 'High' -and -not $bySub.ContainsKey('mdo.externaltag')) 'Findings: DKIM off for a sending domain (Medium), mailbox auditing off (High)'
+    Assert ($ms.counts.below -ge 3 -and $ms.transportBypass -eq 1 -and $ms.dkimDisabled -eq 1 -and $ms.auditDisabled -eq $true -and $ms.reportToMicrosoft -eq $true -and $ms.settings.'ap-threshold'.title.de -and @($ms.policies | Where-Object { $_.policy -eq 'Ghost' -and $_.coversNobody }).Count -eq 1 -and $ms.coverage.SafeLinks -eq 'builtInOnly') 'Policy summary: counts, special checks, settings catalogue and coverage for the portal'
+    # Drift: a weaker setting in the next run is a change
+    $exo.Data['Get-AntiPhishPolicy'][0].PhishThresholdLevel = 2
+    $null = Invoke-GapsioOfficePreviewCollection 6>$null
+    $chg = @(($blobs['state/officepreview-changes.json'] | ConvertFrom-Json -Depth 32) | Where-Object { $_.collection -eq 'mailPolicies' -or $_.name -eq 'mailPolicies' -or ([string]($_ | ConvertTo-Json -Depth 5 -Compress)) -match 'PhishThresholdLevel' })
+    Assert ($chg.Count -ge 1 -and (($chg | ConvertTo-Json -Depth 6 -Compress) -match 'Office365 AntiPhish Default')) "Weakened policy setting shows up in the change history ($($chg.Count))"
+    # 401: the identity lacks Exchange.ManageAsApp or the role – one call, then stop; last values stay visible, marked stale
+    & $mod { $script:ExoCalls.Clear() }
+    $exo.Fail['*'] = 401
+    $null = Invoke-GapsioOfficePreviewCollection 6>$null
+    $ou = $blobs['state/officepreview-latest.json'] | ConvertFrom-Json -Depth 64
+    $urow = @($ou.results | Where-Object key -eq 'mail_policies')[0]
+    Assert ($urow.status -eq 'unavailable' -and $urow.error -match 'Exchange\.ManageAsApp' -and $ou.mailPolicySummary.state -eq 'unavailable' -and $ou.errors -eq 0 -and $ou.unavailable -eq 1 -and @($ou.warnings | Where-Object { $_ -match 'Office policy baseline unavailable: HTTP 401' }).Count -eq 1 -and @(& $mod { $script:ExoCalls.ToArray() }).Count -eq 1) 'HTTP 401: section unavailable with reason and warning, no failed run, no further calls'
+    Assert ($ou.mailPolicySummary.stale -eq $true -and @($ou.mailPolicies).Count -eq $mp.Count -and @($ou.findings | Where-Object category -eq 'MailPolicy').Count -eq 0) 'Unavailable: last policy values are kept (stale), no findings from old data'
+    $exo.Fail.Clear()
+    # 403 for one cmdlet: everything else is still evaluated
+    $exo.Fail['Get-TransportRule'] = 403
+    $null = Invoke-GapsioOfficePreviewCollection 6>$null
+    $op = $blobs['state/officepreview-latest.json'] | ConvertFrom-Json -Depth 64
+    Assert ($op.mailPolicySummary.state -eq 'partial' -and $null -eq $op.mailPolicySummary.transportBypass -and @($op.warnings | Where-Object { $_ -match 'Get-TransportRule' -and $_ -match '403' }).Count -eq 1 -and @($op.findings | Where-Object { $_.subject -like 'mdo.transport*' }).Count -eq 0 -and @($op.findings | Where-Object { $_.subject -eq 'mdo.auditdisabled' }).Count -eq 1 -and @($op.results | Where-Object key -eq 'mail_policies')[0].status -eq 'ok') 'HTTP 403 for one cmdlet: partial with a warning, the rest is evaluated'
+    $exo.Fail.Clear()
+    # Community edition: policy rows beyond the first ten are masked, but the codes the portal filters on stay
+    $cm = & $mod { param($s) Protect-GapsioCommunity -Snapshot $s } $op
+    $late = @($cm.mailPolicies)[12]
+    Assert ($late.policy -ne @($op.mailPolicies)[12].policy -and $late.result -eq @($op.mailPolicies)[12].result -and $late.settingId -eq @($op.mailPolicies)[12].settingId -and $late.policyType -eq @($op.mailPolicies)[12].policyType) 'Community masking: policy names masked after ten rows, result/setting/type kept'
+}
+finally { $env:GAPSIO_FEATURES = $savedFeatures }
+$null = Invoke-GapsioOfficePreviewCollection 6>$null
+$od = $blobs['state/officepreview-latest.json'] | ConvertFrom-Json -Depth 64
+Assert ($od.mailPolicySummary.state -eq 'disabled' -and @($od.results | Where-Object key -eq 'mail_policies').Count -eq 0 -and @($od.mailPolicies).Count -eq 0) 'Feature exo off: no Exchange Online call, section disabled'
+# Leave the policy baseline in the state (the demo build exports it)
+try { $env:GAPSIO_FEATURES = "$savedFeatures,exo"; $null = Invoke-GapsioOfficePreviewCollection 6>$null } finally { $env:GAPSIO_FEATURES = $savedFeatures }
+
 Write-Host '== API' -ForegroundColor Cyan
 Add-Type -TypeDefinition 'public class HttpResponseContext { public object StatusCode; public object Body; public string ContentType; public System.Collections.Hashtable Headers; }' -ErrorAction SilentlyContinue
 $script:resp = $null
@@ -1888,6 +2123,121 @@ $r = Call 'changes' -Principal $adminP -Query @{ module = 'agents' }; Assert ([i
 $r = Call 'run' -Method 'POST' -Principal $adminP -Query @{ module = 'endpoint' }; Assert ([int]$r.StatusCode -eq 400) 'POST without X-Gapsio is rejected'
 $r = Call 'run' -Method 'POST' -Principal $adminP -Query @{ module = 'endpoint' } -Headers @{ 'X-Gapsio' = '1' }; Assert ([int]$r.StatusCode -eq 202 -and $queue.Count -eq 1) 'POST run creates a queue message'
 $r = Call 'run' -Method 'POST' -Principal $adminP -Query @{ module = 'endpoint' } -Headers @{ 'X-Gapsio' = '1' }; Assert ([int]$r.StatusCode -eq 202 -and $queue.Count -eq 1 -and ($r.Body | ConvertFrom-Json).queued -eq $false) 'A second run request within two minutes is not queued again'
+
+Write-Host '== MSP fleet: customer tenants' -ForegroundColor Cyan
+$custA = '1a2b3c4d-0000-4000-8000-00000000c0a1'
+$fleetSaved = @{}; foreach ($n in 'GAPSIO_TENANTS', 'GAPSIO_DATA_APP_ID', 'GAPSIO_TENANT_NAME', 'GAPSIO_LICENSE_KEY') { $fleetSaved[$n] = [Environment]::GetEnvironmentVariable($n) }
+$env:GAPSIO_TENANTS = "$($custA.ToUpperInvariant())=Contoso Ltd|endpoint, agents;`nnot-a-guid=Broken; $($env:GAPSIO_TENANT_ID)=Home again;$custA=Duplicate"
+& $mod {
+    param($A, $Cust)
+    $ts = @(Get-GapsioTenants 3>$null)
+    & $A ($ts.Count -eq 1 -and $ts[0].id -eq $Cust -and $ts[0].name -eq 'Contoso Ltd' -and ($ts[0].modules -join ',') -eq 'endpoint,agents') "GAPSIO_TENANTS: GUID normalised, invalid entry, home tenant and duplicate skipped ($(@($ts).Count))"
+    $env:GAPSIO_DATA_APP_ID = $null
+    $err = $null; try { Set-GapsioTenantContext -TenantId $Cust } catch { $err = $_.Exception }
+    & $A ($err -is [System.InvalidOperationException] -and -not (Get-GapsioTenantContext)) 'Customer tenant without the data-access app is refused'
+    $env:GAPSIO_DATA_APP_ID = 'data-app-1'
+    $err = $null; try { Set-GapsioTenantContext -TenantId '99999999-0000-4000-8000-000000000000' } catch { $err = $_.Exception }
+    & $A ($err -is [System.ArgumentException]) 'Unknown tenant is refused'
+    $homeId = Get-GapsioSetting -Name 'GAPSIO_TENANT_ID'
+    $homeUri = Get-GapsioBlobUri 'state' 'runs.json'
+    $env:GAPSIO_LICENSE_KEY = 'GP1.home-key'
+    try {
+        $null = Set-GapsioTenantContext -TenantId $Cust.ToUpperInvariant()
+        & $A ((Get-GapsioSetting -Name 'GAPSIO_TENANT_ID') -eq $Cust -and (Get-GapsioHomeTenantId) -eq $homeId) 'Tenant context: GAPSIO_TENANT_ID follows the context, the home tenant stays known'
+        & $A ((Get-GapsioBlobUri 'state' 'runs.json') -like "*/state/tenants/$Cust/runs.json" -and (Get-GapsioBlobUri 'snapshots' 'endpoint/x.json') -like "*/snapshots/tenants/$Cust/endpoint/x.json") 'Tenant context: state and snapshots under tenants/<id>/'
+        & $A ((Get-GapsioBlobUri 'state' 'release.json') -like '*/state/release.json' -and (Get-GapsioBlobUri 'config' 'mdav-baseline.json') -like '*/config/mdav-baseline.json') 'Tenant context: update check and config stay shared'
+        & $A ((@(Get-GapsioModules) -join ',') -eq 'endpoint,agents') "Tenant context: modules limited to the tenant's list ($(@(Get-GapsioModules) -join ','))"
+        & $A (-not (Get-GapsioSetting -Name 'GAPSIO_LICENSE_KEY') -and (Get-GapsioTenantLabel) -eq 'Contoso Ltd') "Tenant context: the home tenant's licence key from the app settings is not offered to a customer"
+    }
+    finally { $null = Set-GapsioTenantContext -TenantId $null }
+    & $A ((Get-GapsioBlobUri 'state' 'runs.json') -eq $homeUri -and (Get-GapsioSetting -Name 'GAPSIO_LICENSE_KEY') -eq 'GP1.home-key') 'Back in the home tenant: unprefixed storage, own licence key'
+    $env:GAPSIO_LICENSE_KEY = $null
+
+    # Data-app tokens are cached per tenant (same app, several authorities)
+    $calls = [System.Collections.Generic.List[string]]::new()
+    function Invoke-RestMethod { param($Method, $Uri, $ContentType, $Body, $Headers)
+        $calls.Add([string]$Uri)
+        if ($Uri -like '*oauth2/v2.0/token') { return [pscustomobject]@{ access_token = "tok-$(([string]$Uri -split '/')[3])"; expires_in = 3600 } }
+        [pscustomobject]@{ access_token = 'mi-assertion'; expires_on = [DateTimeOffset]::UtcNow.AddHours(1).ToUnixTimeSeconds() }
+    }
+    $savedIe = $env:IDENTITY_ENDPOINT; $env:IDENTITY_ENDPOINT = 'http://mi.local/msi/token'
+    try {
+        $script:GapsioTokens.Clear()
+        $t1 = Get-GapsioToken -Resource 'https://graph.microsoft.com'
+        $null = Set-GapsioTenantContext -TenantId $Cust
+        $t2 = Get-GapsioToken -Resource 'https://graph.microsoft.com'
+        $null = Set-GapsioTenantContext -TenantId $null
+        $n = $calls.Count; $t3 = Get-GapsioToken -Resource 'https://graph.microsoft.com'
+        & $A ($t1 -eq "tok-$homeId" -and $t2 -eq "tok-$Cust" -and $t3 -eq $t1 -and $calls.Count -eq $n) "Data-app token per tenant authority, cached per tenant ($t1 / $t2)"
+    }
+    finally { $env:IDENTITY_ENDPOINT = $savedIe; $script:GapsioTokens.Clear(); Remove-Item function:Invoke-RestMethod -ErrorAction SilentlyContinue }
+
+    # Scheduled runs fan out to the customer tenants that have the module
+    $before = $script:Queue.Count
+    $n1 = Start-GapsioFleetRuns -Module 'agents'
+    $msg = $script:Queue[$script:Queue.Count - 1] -replace '^.*<MessageText>|</MessageText>.*$', ''
+    $msg = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($msg)) | ConvertFrom-Json
+    $n2 = Start-GapsioFleetRuns -Module 'access'
+    & $A ($n1 -eq 1 -and $n2 -eq 0 -and $script:Queue.Count -eq $before + 1 -and $msg.tenant -eq $Cust -and $msg.module -eq 'agents') 'Fan-out: one queued run per customer tenant with the module, none for modules the tenant does not have'
+    $script:Queue.RemoveAt($script:Queue.Count - 1)
+} ${function:Assert} $custA
+
+# A queued customer run: data lands under tenants/<id>/, the context does not leak into the next execution
+& (Join-Path $root 'src/functionapp/RunOnDemand/run.ps1') -QueueItem (@{ module = 'agents'; tenant = $custA } | ConvertTo-Json -Compress) -TriggerMetadata $null 6>$null 3>$null
+$tAgents = $blobs["state/tenants/$custA/agents-latest.json"]
+Assert ($tAgents -and ($tAgents | ConvertFrom-Json -Depth 64).module -eq 'agents' -and $blobs["state/tenants/$custA/runs.json"]) 'RunOnDemand: customer tenant run stored under tenants/<id>/'
+Assert ($null -eq (& $mod { Get-GapsioTenantContext })) 'RunOnDemand: tenant context cleared after the run'
+& (Join-Path $root 'src/functionapp/RunOnDemand/run.ps1') -QueueItem '{"module":"agents","tenant":"99999999-0000-4000-8000-000000000000"}' -TriggerMetadata $null 6>$null 3>$null
+Assert (-not ($blobs.Keys | Where-Object { $_ -like '*99999999-0000-4000-8000-000000000000*' })) 'RunOnDemand: unknown tenant is skipped, nothing written'
+
+$tH = @{ 'X-Gapsio-Tenant' = $custA }
+$r = Call 'me' -Principal $adminP -Headers $tH; $m = $r.Body | ConvertFrom-Json
+Assert ($m.tenantId -eq $custA -and @($m.tenants).Count -eq 2 -and $m.tenants[0].home -and $m.tenants[1].name -eq 'Contoso Ltd' -and (@($m.modules) -join ',') -eq 'endpoint,agents') 'api/me in a customer tenant: tenant ID, tenant list, tenant modules'
+$r = Call 'agents' -Principal $adminP -Headers $tH; Assert ([int]$r.StatusCode -eq 200 -and ($r.Body | ConvertFrom-Json -Depth 64).generatedAt -eq ($tAgents | ConvertFrom-Json -Depth 64).generatedAt) "api/agents with X-Gapsio-Tenant serves the customer's snapshot"
+$r = Call 'access' -Principal $adminP -Headers $tH; Assert ([int]$r.StatusCode -eq 404) 'Module not enabled for the customer tenant -> 404'
+$r = Call 'agents' -Principal $adminP -Headers @{ 'X-Gapsio-Tenant' = '99999999-0000-4000-8000-000000000000' }; Assert ([int]$r.StatusCode -eq 400) 'Unknown tenant -> 400'
+$r = Call 'me' -Principal $adminP -Headers @{ 'X-Gapsio-Tenant' = '99999999-0000-4000-8000-000000000000' }; Assert ([int]$r.StatusCode -eq 200 -and ($r.Body | ConvertFrom-Json).tenantId -eq $env:GAPSIO_TENANT_ID) 'api/me with a stale tenant falls back to the home tenant'
+$r = Call 'me' -Principal $userP -Headers $tH; $m = $r.Body | ConvertFrom-Json; Assert ($m.tenantId -eq $env:GAPSIO_TENANT_ID -and $m.tenants -is [array] -and @($m.tenants).Count -eq 0) 'Non-admins never switch tenant and see no tenant list'
+Assert ($null -eq (& $mod { Get-GapsioTenantContext })) 'API: tenant context reset after the request'
+$r = Call 'fleet' -Principal $userP; Assert ([int]$r.StatusCode -eq 403) 'Non-admin gets 403 on the fleet overview'
+$r = Call 'fleet' -Principal $adminP -Headers $tH; $fl = $r.Body | ConvertFrom-Json -Depth 16
+$rowA = $fl.tenants | Where-Object id -eq $custA
+Assert ([int]$r.StatusCode -eq 200 -and @($fl.tenants).Count -eq 2 -and $fl.tenants[0].home -and $fl.tenants[0].lastRun -and $rowA.name -eq 'Contoso Ltd' -and @($rowA.runs).Count -eq 1 -and $rowA.runs[0].module -eq 'agents' -and (@($rowA.stale) -join ',') -eq 'endpoint' -and $rowA.license.status -eq 'None') "api/fleet: one row per tenant with latest runs, stale modules and licence (stale: $(@($rowA.stale) -join ','))"
+Assert ($null -eq (& $mod { Get-GapsioTenantContext })) 'api/fleet restores the context'
+$qBefore = $queue.Count
+$r = Call 'run' -Method 'POST' -Principal $adminP -Query @{ module = 'agents' } -Headers @{ 'X-Gapsio' = '1'; 'X-Gapsio-Tenant' = $custA }
+$qm = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String(($queue[$queue.Count - 1] -replace '^.*<MessageText>|</MessageText>.*$', ''))) | ConvertFrom-Json
+Assert ([int]$r.StatusCode -eq 202 -and $queue.Count -eq $qBefore + 1 -and $qm.tenant -eq $custA -and $blobs["state/tenants/$custA/run-requested-agents.json"]) 'Run now in a customer tenant queues the run for that tenant (own debounce marker)'
+$r = Call 'run' -Method 'POST' -Principal $adminP -Query @{ module = 'agents'; fleet = '1' } -Headers @{ 'X-Gapsio' = '1' }
+Assert ([int]$r.StatusCode -eq 202 -and ($r.Body | ConvertFrom-Json).tenants -eq 2 -and $queue.Count -eq $qBefore + 3) 'Run all tenants: home run plus one per customer tenant'
+& $mod {
+    param($A, $Cust)
+    $env:GAPSIO_NOTIFY_WEBHOOK = 'https://example.invalid/hook'; $env:GAPSIO_NOTIFY_MIN_SEVERITY = 'High'; $savedHost = $env:WEBSITE_HOSTNAME; $env:WEBSITE_HOSTNAME = 'gapsio.example'
+    $script:posted = $null
+    function Invoke-RestMethod { param($Method, $Uri, $ContentType, $Body, $TimeoutSec) $script:posted = $Body | ConvertFrom-Json -Depth 20 }
+    try {
+        $null = Set-GapsioTenantContext -TenantId $Cust
+        $snap = [ordered]@{ findings = @([pscustomobject]@{ key = 'fleet0001'; severity = 'Critical'; category = 'Coverage'; title = (New-GapsioText 'Tenant finding' 'Tenant-Befund') }) }
+        $null = Send-GapsioNotification -Module 'endpoint' -Changes @([pscustomobject]@{ collection = 'findings'; change = 'Added'; key = 'fleet0001' }) -Snapshot $snap
+        & $A ($script:posted.gapsio.title -like 'Gapsio · Contoso Ltd: 1 new finding*' -and $script:posted.gapsio.tenantId -eq $Cust -and $script:posted.gapsio.portal -eq "https://gapsio.example/?tenant=$Cust#/findings") "Notification names the customer tenant and opens the portal in it ($($script:posted.gapsio.title))"
+    }
+    finally { $null = Set-GapsioTenantContext -TenantId $null; $env:GAPSIO_NOTIFY_WEBHOOK = $null; $env:GAPSIO_NOTIFY_MIN_SEVERITY = $null; $env:WEBSITE_HOSTNAME = $savedHost; Remove-Item function:Invoke-RestMethod -ErrorAction SilentlyContinue }
+} ${function:Assert} $custA
+# Weekly report: one report per tenant to the same webhook, tenant name in the title, lock per tenant
+$env:GAPSIO_REPORT_WEBHOOK = 'https://example.invalid/report'
+& $mod { $script:reportPosts = [System.Collections.Generic.List[object]]::new(); function script:Invoke-RestMethod { param($Method, $Uri, $ContentType, $Body, $TimeoutSec) $script:reportPosts.Add(($Body | ConvertFrom-Json -Depth 30)) } }
+& (Join-Path $root 'src/functionapp/SendReport/run.ps1') -Timer $null 6>$null 3>$null
+$rp = @(& $mod { $script:reportPosts })
+Assert ($rp.Count -eq 2 -and -not $rp[0].gapsioReport.tenant -and $rp[1].gapsioReport.tenant -eq 'Contoso Ltd' -and $rp[1].gapsioReport.title -match 'Contoso Ltd$' -and $blobs["state/tenants/$custA/report-last.json"] -and $blobs['state/report-last.json']) 'SendReport: home tenant plus one report per customer tenant, tenant name in the title, state per tenant'
+& (Join-Path $root 'src/functionapp/SendReport/run.ps1') -Timer $null 6>$null 3>$null
+Assert ((& $mod { $script:reportPosts.Count }) -eq 2 -and $null -eq (& $mod { Get-GapsioTenantContext })) 'SendReport: 20-hour lock per tenant, context reset'
+& $mod { Remove-Item function:Invoke-RestMethod }
+$env:GAPSIO_REPORT_WEBHOOK = $null; $blobs.Remove('state/report-last.json'); $blobs.Remove("state/tenants/$custA/report-last.json")
+# Every collection timer fans out to the customer tenants (a new module must not forget it)
+$noFanOut = @(Get-ChildItem (Join-Path $root 'src/functionapp') -Directory -Filter 'Collect*' | Where-Object { (Get-Content -Raw (Join-Path $_.FullName 'run.ps1')) -notmatch 'Start-GapsioFleetRuns' } | ForEach-Object Name)
+Assert ($noFanOut.Count -eq 0) "Collection timers fan out to customer tenants$(if ($noFanOut) { ': missing in ' + ($noFanOut -join ', ') })"
+foreach ($n in $fleetSaved.Keys) { [Environment]::SetEnvironmentVariable($n, $fleetSaved[$n]) }
+foreach ($k in @($blobs.Keys | Where-Object { $_ -like 'state/tenants/*' -or $_ -like 'snapshots/tenants/*' })) { $blobs.Remove($k) }
 
 Write-Host '== Change digest (message center)' -ForegroundColor Cyan
 # Fictitious message center posts in the layouts Microsoft uses (bracket headings, bold headings, and the headings of posts
@@ -1978,6 +2328,153 @@ $r = Call 'digest' -Principal $userP; Assert ([int]$r.StatusCode -eq 403) 'api/d
 $env:GAPSIO_MODULES = $savedMods
 $r = Call 'digest' -Principal $adminP; Assert ([int]$r.StatusCode -eq 404) 'api/digest is 404 when the module is not enabled'
 
+Write-Host '== Tenant baseline (Entra ID, Secure Score)' -ForegroundColor Cyan
+# Fictitious tenant fabrikam.de: one set of policies that meets every check, one that fails them, a 403 on CA
+& $mod {
+    param($A)
+    $roles = @($script:GapsioTenantPrivilegedRoles.Keys)
+    $ga = $script:GapsioTenantGlobalAdmin
+    $ok = { param($d) [pscustomobject]@{ ok = $true; data = $d; error = $null } }
+    $denied = [pscustomobject]@{ ok = $false; data = $null; error = 'HTTP 403 Forbidden (Authorization_RequestDenied)' }
+    $ca = { param($name, $state, $cond, $grant)
+        [pscustomobject]@{ id = "ca-$($name -replace '\W', '')"; displayName = $name; state = $state
+            conditions = [pscustomobject]@{ users = $(if ($cond.users) { $cond.users } else { [pscustomobject]@{ includeUsers = @('All'); excludeUsers = @('b1a7c0de-0000-4000-8000-000000000001'); excludeGroups = @(); includeRoles = @(); excludeRoles = @() } })
+                applications = [pscustomobject]@{ includeApplications = @('All') }; clientAppTypes = $(if ($cond.clientAppTypes) { $cond.clientAppTypes } else { @('all') })
+                userRiskLevels = @($cond.userRisk | Where-Object { $_ }); signInRiskLevels = @($cond.signInRisk | Where-Object { $_ }); platforms = $null; locations = $null
+                authenticationFlows = $(if ($cond.transfer) { [pscustomobject]@{ transferMethods = $cond.transfer } } else { $null }) }
+            grantControls = $grant }
+    }
+    $block = [pscustomobject]@{ operator = 'OR'; builtInControls = @('block'); authenticationStrength = $null }
+    $mfa = [pscustomobject]@{ operator = 'OR'; builtInControls = @('mfa'); authenticationStrength = $null }
+    $phish = [pscustomobject]@{ operator = 'OR'; builtInControls = @(); authenticationStrength = [pscustomobject]@{ id = '00000000-0000-0000-0000-000000000004'; displayName = 'Phishing-resistant MFA'; allowedCombinations = @('windowsHelloForBusiness', 'fido2', 'x509CertificateMultiFactor') } }
+    $passPolicies = @(
+        (& $ca 'Block legacy authentication' 'enabled' @{ clientAppTypes = @('exchangeActiveSync', 'other') } $block),
+        (& $ca 'Require MFA for all users' 'enabled' @{} $mfa),
+        (& $ca 'Phishing-resistant MFA for admins' 'enabled' @{ users = [pscustomobject]@{ includeUsers = @(); includeRoles = $roles; excludeRoles = @() } } $phish),
+        (& $ca 'High user risk: password change' 'enabled' @{ userRisk = 'high' } ([pscustomobject]@{ operator = 'AND'; builtInControls = @('mfa', 'passwordChange') })),
+        (& $ca 'Sign-in risk: MFA' 'enabled' @{ signInRisk = 'high', 'medium' } $mfa),
+        (& $ca 'Block device code flow' 'enabled' @{ transfer = 'deviceCodeFlow,authenticationTransfer' } $block))
+    $authz = [pscustomobject]@{ id = 'authorizationPolicy'; allowInvitesFrom = 'adminsAndGuestInviters'; guestUserRoleId = '2af84b1e-32c8-42b7-82bc-daa82404023b'
+        defaultUserRolePermissions = [pscustomobject]@{ allowedToCreateApps = $false; allowedToCreateSecurityGroups = $false; allowedToCreateTenants = $false; permissionGrantPoliciesAssigned = @('ManagePermissionGrantsForOwnedResource.microsoft-dynamically-managed-permissions-for-team') } }
+    $feat = { param($s, $tgt = 'all_users') [pscustomobject]@{ state = $s; includeTarget = [pscustomobject]@{ targetType = 'group'; id = $tgt } } }
+    $amPol = { param($sms, $authFeat, $report)
+        [pscustomobject]@{ id = 'authenticationMethodsPolicy'; policyMigrationState = 'migrationComplete'; reportSuspiciousActivitySettings = [pscustomobject]@{ state = $report; includeTarget = [pscustomobject]@{ targetType = 'group'; id = 'all_users' }; voiceReportingCode = 0 }
+            authenticationMethodConfigurations = @(
+                [pscustomobject]@{ '@odata.type' = '#microsoft.graph.microsoftAuthenticatorAuthenticationMethodConfiguration'; id = 'MicrosoftAuthenticator'; state = 'enabled'; featureSettings = [pscustomobject]@{ displayAppInformationRequiredState = (& $feat $authFeat); displayLocationInformationRequiredState = (& $feat 'enabled') } },
+                [pscustomobject]@{ id = 'Sms'; state = $sms }, [pscustomobject]@{ id = 'Voice'; state = 'disabled' }, [pscustomobject]@{ id = 'Fido2'; state = 'enabled' }) }
+    }
+    $gaRow = { param($id, $type = '#microsoft.graph.user') [pscustomobject]@{ id = "ra-$id"; principalId = $id; roleDefinitionId = $ga; directoryScopeId = '/'; principal = [pscustomobject]@{ '@odata.type' = $type; id = $id; displayName = "Admin $id" } } }
+    $srcPass = [pscustomobject]@{
+        ca = (& $ok $passPolicies); securityDefaults = (& $ok ([pscustomobject]@{ isEnabled = $false })); authorization = (& $ok $authz)
+        adminConsent = (& $ok ([pscustomobject]@{ isEnabled = $true; reviewers = @([pscustomobject]@{ query = '/groups/9a1c0de5-0000-4000-8000-000000000002/transitiveMembers' }) }))
+        authMethods = (& $ok (& $amPol 'disabled' 'enabled' 'enabled'))
+        globalAdmins = (& $ok @((& $gaRow 'a0000000-0000-4000-8000-000000000001'), (& $gaRow 'a0000000-0000-4000-8000-000000000002')))
+        globalAdminsEligible = (& $ok @([pscustomobject]@{ principalId = 'a0000000-0000-4000-8000-000000000003'; roleDefinitionId = $ga }))
+    }
+    $chk = @(Get-GapsioTenantChecks -Sources $srcPass)
+    $by = @{}; foreach ($c in $chk) { $by[$c.checkId] = $c }
+    & $A ($chk.Count -eq $script:GapsioTenantCatalog.Count -and $chk.Count -ge 19 -and @($chk | Where-Object { $_.result -ne 'Pass' }).Count -eq 0) "Tenant: a tenant that meets every control passes every check ($(@($chk | Where-Object { $_.result -ne 'Pass' } | ForEach-Object { "$($_.checkId)=$($_.result): $($_.evidence.en)" }) -join ' | '))"
+    & $A ($by['tenant.legacy-auth-blocked'].evidence.en -match "'Block legacy authentication' \(excludes 1 user\(s\)\)" -and $by['tenant.legacy-auth-blocked'].references.cis -eq '5.2.2.3' -and $by['tenant.legacy-auth-blocked'].references.scuba -eq 'MS.AAD.1.1v1' -and $by['tenant.legacy-auth-blocked'].learnUrl -match '^https://learn\.microsoft\.com/') 'Tenant: evidence names the enforcing policy and counts its exclusions; CIS and SCuBA references and a Learn link'
+    & $A ($by['tenant.global-admin-count'].evidence.en -match '^3 Global Administrator.*2 active.*1 PIM-eligible' -and $by['tenant.device-code-blocked'].result -eq 'Pass' -and $by['tenant.signin-risk-policy'].evidence.en -notmatch 'Medium sign-in risk') "Tenant: Global Administrators count active and PIM-eligible principals; comma-separated transfer methods are split ($($by['tenant.global-admin-count'].evidence.en))"
+    & $A (@($chk | Where-Object { -not $_.title.de -or -not $_.rationale.de -or -not $_.fix.de -or -not $_.evidence.de -or $_.key -notmatch '^[0-9a-f]{24}$' }).Count -eq 0 -and @($chk.key | Sort-Object -Unique).Count -eq $chk.Count) 'Tenant: every check has German texts and a unique stable key'
+    & $A (@(Get-GapsioTenantFindings -Checks $chk -SecureScore $null).Count -eq 0) 'Tenant: no findings when every check passes'
+
+    # Failing tenant: report-only/disabled policies, open user settings, five Global Administrators, SMS on
+    $failPolicies = @(
+        (& $ca 'Block legacy authentication' 'enabledForReportingButNotEnforced' @{ clientAppTypes = @('exchangeActiveSync', 'other') } $block),
+        (& $ca 'Require MFA for all users' 'disabled' @{} $mfa),
+        (& $ca 'MFA or compliant device' 'enabled' @{} ([pscustomobject]@{ operator = 'OR'; builtInControls = @('mfa', 'compliantDevice') })),
+        (& $ca 'Block EAS only' 'enabled' @{ clientAppTypes = @('exchangeActiveSync') } $block))
+    $authzBad = [pscustomobject]@{ allowInvitesFrom = 'everyone'; guestUserRoleId = 'a0b1b346-4d3e-4e8b-98f8-753987be4970'
+        defaultUserRolePermissions = [pscustomobject]@{ allowedToCreateApps = $true; allowedToCreateSecurityGroups = $true; allowedToCreateTenants = $true; permissionGrantPoliciesAssigned = @('ManagePermissionGrantsForSelf.microsoft-user-default-legacy') } }
+    $srcFail = [pscustomobject]@{
+        ca = (& $ok $failPolicies); securityDefaults = (& $ok ([pscustomobject]@{ isEnabled = $false })); authorization = (& $ok ([pscustomobject]@{ value = @($authzBad) }))
+        adminConsent = (& $ok ([pscustomobject]@{ isEnabled = $false; reviewers = @() })); authMethods = (& $ok (& $amPol 'enabled' 'default' 'default'))
+        globalAdmins = (& $ok @(1..5 | ForEach-Object { & $gaRow "a0000000-0000-4000-8000-00000000001$_" })); globalAdminsEligible = $denied
+    }
+    $chkF = @(Get-GapsioTenantChecks -Sources $srcFail)
+    $byF = @{}; foreach ($c in $chkF) { $byF[$c.checkId] = $c }
+    $notFail = @($chkF | Where-Object { $_.result -ne 'Fail' -and $_.checkId -ne 'tenant.security-defaults' } | ForEach-Object { "$($_.checkId)=$($_.result)" })
+    & $A ($notFail.Count -eq 0 -and $byF['tenant.security-defaults'].result -eq 'Pass') "Tenant: a weak tenant fails every check except security defaults vs CA ($($notFail -join ', '))"
+    & $A ($byF['tenant.legacy-auth-blocked'].evidence.en -match 'Only Exchange ActiveSync is blocked' -and $byF['tenant.mfa-all-users'].evidence.en -match "Report-only or disabled policies do not count: 'Require MFA for all users' \(disabled\)" -and $byF['tenant.user-risk-policy'].evidence.en -match 'Entra ID P2') "Tenant: report-only and disabled policies are named but not counted; MFA as one alternative of OR does not count ($($byF['tenant.mfa-all-users'].evidence.en))"
+    & $A ($byF['tenant.global-admin-count'].evidence.en -match '^5 Global Administrator' -and $byF['tenant.global-admin-count'].evidence.en -match 'PIM-eligible assignments could not be read' -and $byF['tenant.user-consent-restricted'].evidence.en -match 'microsoft-user-default-legacy' -and $byF['tenant.weak-methods-disabled'].evidence.en -eq 'Enabled: Sms.') "Tenant: five Global Administrators fail and the evidence says PIM was not readable; user consent and SMS are named ($($byF['tenant.global-admin-count'].evidence.en))"
+    $ff = @(Get-GapsioTenantFindings -Checks $chkF -SecureScore $null)
+    & $A ($ff.Count -eq @($chkF | Where-Object result -eq 'Fail').Count -and @($ff | Where-Object { $_.category -ne 'Baseline' }).Count -eq 0 -and @($ff | Where-Object { $_.checkId -eq 'tenant.legacy-auth-blocked' -and $_.severity -eq 'High' }).Count -eq 1 -and @($ff | Where-Object { $_.checkId -eq 'tenant.guest-invites-restricted' -and $_.severity -eq 'Low' }).Count -eq 1 -and $ff[0].severity -eq 'High') 'Tenant: one Baseline finding per failed check, High for legacy auth, Low for guest invites, most severe first'
+    $ff2 = @(Get-GapsioTenantFindings -Checks @(Get-GapsioTenantChecks -Sources ([pscustomobject]@{ ca = $srcFail.ca; securityDefaults = $srcFail.securityDefaults; authorization = $srcFail.authorization; adminConsent = $srcFail.adminConsent; authMethods = (& $ok (& $amPol 'enabled' 'enabled' 'default')); globalAdmins = $srcFail.globalAdmins; globalAdminsEligible = $denied })) -SecureScore $null)
+    $k1 = @($ff | Where-Object checkId -eq 'tenant.legacy-auth-blocked')[0].key; $k2 = @($ff2 | Where-Object checkId -eq 'tenant.legacy-auth-blocked')[0].key
+    & $A ($k1 -and $k1 -eq $k2 -and $k1 -match '^[0-9a-f]{24}$') 'Tenant: the finding key is stable across runs (acceptances survive)'
+
+    # 403 on Conditional Access: Unknown with the reason, never Pass; security defaults on still pass MFA
+    $src403 = [pscustomobject]@{ ca = $denied; securityDefaults = $srcPass.securityDefaults; authorization = $denied; adminConsent = $srcPass.adminConsent; authMethods = $denied; globalAdmins = $denied; globalAdminsEligible = $denied }
+    $chkU = @(Get-GapsioTenantChecks -Sources $src403)
+    $byU = @{}; foreach ($c in $chkU) { $byU[$c.checkId] = $c }
+    & $A (@($chkU | Where-Object { $_.result -eq 'Pass' -and $_.checkId -ne 'tenant.admin-consent-workflow' }).Count -eq 0 -and $byU['tenant.legacy-auth-blocked'].result -eq 'Unknown' -and $byU['tenant.legacy-auth-blocked'].evidence.en -match '^Could not read the Conditional Access policies \(Policy\.Read\.All\): HTTP 403' -and $byU['tenant.global-admin-count'].result -eq 'Unknown' -and $byU['tenant.weak-methods-disabled'].result -eq 'Unknown' -and @(Get-GapsioTenantFindings -Checks $chkU -SecureScore $null).Count -eq 0) "Tenant: unreadable sources give Unknown with the reason, never Pass, and no finding ($(@($chkU | Group-Object result | ForEach-Object { "$($_.Name) $($_.Count)" }) -join ', '))"
+    $chkSd = @(Get-GapsioTenantChecks -Sources ([pscustomobject]@{ ca = $denied; securityDefaults = (& $ok ([pscustomobject]@{ isEnabled = $true })); authorization = $denied; adminConsent = $denied; authMethods = $denied; globalAdmins = $denied; globalAdminsEligible = $denied }))
+    & $A (@($chkSd | Where-Object { $_.checkId -in 'tenant.mfa-all-users', 'tenant.mfa-admins', 'tenant.security-defaults' -and $_.result -eq 'Pass' }).Count -eq 3 -and @($chkSd | Where-Object checkId -eq 'tenant.phishing-resistant-admins')[0].result -eq 'Unknown') 'Tenant: security defaults on satisfy MFA for users and admins, not phishing-resistant MFA'
+} ${function:Assert}
+
+# End to end: Graph replaced in the module scope, Secure Score with a control claimed through a third party
+$savedMods = $env:GAPSIO_MODULES; $env:GAPSIO_MODULES = "$savedMods,tenant"
+$tnRes = & $mod {
+    $origGraph = ${function:Invoke-GapsioGraph}
+    try {
+        $script:TenantGraphCalls = [System.Collections.Generic.List[string]]::new()
+        function script:Invoke-GapsioGraph {
+            param([string]$Path, [switch]$Beta, [switch]$All, [hashtable]$Headers)
+            $script:TenantGraphCalls.Add($Path)
+            $day = { param($n) [DateTime]::UtcNow.Date.AddDays(-$n).ToString('yyyy-MM-ddT00:00:00Z') }
+            switch -Regex ($Path) {
+                '^identity/conditionalAccess/policies' { throw (New-GapsioHttpException -Status 403 -Message 'HTTP 403 for GET https://graph.microsoft.com/v1.0/identity/conditionalAccess/policies :: {"error":{"code":"AccessDenied","message":"You cannot perform the requested operation, required scopes are missing in the token."}}') }
+                '^policies/identitySecurityDefaultsEnforcementPolicy' { return [pscustomobject]@{ id = '00000000-0000-0000-0000-000000000005'; isEnabled = $false } }
+                '^policies/authorizationPolicy' { return [pscustomobject]@{ allowInvitesFrom = 'adminsAndGuestInviters'; guestUserRoleId = '10dae51f-b6af-4016-8d66-8c2a99b929b3'; defaultUserRolePermissions = [pscustomobject]@{ allowedToCreateApps = $false; allowedToCreateSecurityGroups = $true; allowedToCreateTenants = $false; permissionGrantPoliciesAssigned = @() } } }
+                '^policies/adminConsentRequestPolicy' { return [pscustomobject]@{ isEnabled = $true; reviewers = @() } }
+                '^policies/authenticationMethodsPolicy' { return [pscustomobject]@{ policyMigrationState = 'migrationInProgress'; reportSuspiciousActivitySettings = [pscustomobject]@{ state = 'enabled'; includeTarget = [pscustomobject]@{ id = 'all_users' } }; authenticationMethodConfigurations = @([pscustomobject]@{ id = 'MicrosoftAuthenticator'; state = 'disabled' }, [pscustomobject]@{ id = 'Sms'; state = 'disabled' }, [pscustomobject]@{ id = 'Voice'; state = 'disabled' }) } }
+                "^roleManagement/directory/roleAssignments\?\`$filter=roleDefinitionId eq '62e90394-69f5-4237-9190-012177145e10'&\`$expand=principal" { return @([pscustomobject]@{ principalId = 'a0000000-0000-4000-8000-000000000021'; principal = [pscustomobject]@{ '@odata.type' = '#microsoft.graph.user'; userPrincipalName = 'admin1@fabrikam.de' } }, [pscustomobject]@{ principalId = 'a0000000-0000-4000-8000-000000000022'; principal = [pscustomobject]@{ '@odata.type' = '#microsoft.graph.group'; displayName = 'GA break-glass' } }) }
+                '^roleManagement/directory/roleEligibilityScheduleInstances' { throw (New-GapsioHttpException -Status 403 -Message 'HTTP 403 for GET roleEligibilityScheduleInstances :: {"error":{"code":"AadPremiumLicenseRequired"}}') }
+                '^security/secureScores\?\$top=30$' {
+                    $cs = @([pscustomobject]@{ controlName = 'MFARegistrationV2'; controlCategory = 'Identity'; score = 0 }, [pscustomobject]@{ controlName = 'BlockLegacyAuthentication'; controlCategory = 'Identity'; score = 0 }, [pscustomobject]@{ controlName = 'mdo_safelinksforOfficeApps'; controlCategory = 'Apps'; score = 8 }, [pscustomobject]@{ controlName = 'SelfServicePasswordReset'; controlCategory = 'Identity'; score = 0 }, [pscustomobject]@{ controlName = 'OldControl'; controlCategory = 'Data'; score = 0 })
+                    $rows = @(0..9 | ForEach-Object { [pscustomobject]@{ id = "fab_$_"; azureTenantId = '00000000-0000-0000-0000-000000000001'; createdDateTime = (& $day $_); currentScore = 60 - $_; maxScore = 120; activeUserCount = 42; controlScores = $cs; averageComparativeScores = @([pscustomobject]@{ basis = 'AllTenants'; averageScore = 48.5 }, [pscustomobject]@{ basis = 'TotalSeats'; averageScore = 51.25; seatSizeRangeLowerValue = '1'; seatSizeRangeUpperValue = '100' }) } })
+                    return [pscustomobject]@{ value = $rows }
+                }
+                '^security/secureScoreControlProfiles' {
+                    return @(
+                        [pscustomobject]@{ id = 'MFARegistrationV2'; title = 'Ensure all users can complete multifactor authentication'; maxScore = 9; service = 'AzureAD'; implementationCost = 'Moderate'; userImpact = 'Moderate'; actionUrl = 'https://entra.microsoft.com/'; deprecated = $false; controlStateUpdates = @() },
+                        [pscustomobject]@{ id = 'BlockLegacyAuthentication'; title = 'Enable policy to block legacy authentication'; maxScore = 8; service = 'AzureAD'; implementationCost = 'Moderate'; userImpact = 'Moderate'; actionUrl = 'https://entra.microsoft.com/'; deprecated = $false; controlStateUpdates = @([pscustomobject]@{ assignedTo = ''; comment = 'Old note'; state = 'Default'; updatedBy = 'it@fabrikam.de'; updatedDateTime = (& $day 40) }, [pscustomobject]@{ assignedTo = ''; comment = 'Covered by our proxy'; state = 'ThirdParty'; updatedBy = 'it@fabrikam.de'; updatedDateTime = (& $day 3) }) },
+                        [pscustomobject]@{ id = 'mdo_safelinksforOfficeApps'; title = 'Ensure Safe Links for Office Apps is enabled'; maxScore = 8; service = 'MDO'; implementationCost = 'Low'; userImpact = 'Low'; actionUrl = 'https://security.microsoft.com/'; deprecated = $false; controlStateUpdates = @([pscustomobject]@{ state = 'thirdParty'; updatedBy = 'mssp@fabrikam.de'; updatedDateTime = (& $day 5) }) },
+                        [pscustomobject]@{ id = 'SelfServicePasswordReset'; title = 'Enable self-service password reset'; maxScore = 1; service = 'AzureAD'; implementationCost = 'Low'; userImpact = 'Moderate'; actionUrl = ''; deprecated = $false; controlStateUpdates = @([pscustomobject]@{ state = 'Ignored'; comment = 'Not wanted'; updatedBy = 'ciso@fabrikam.de'; updatedDateTime = (& $day 9) }) },
+                        [pscustomobject]@{ id = 'OldControl'; title = 'Retired control'; maxScore = 5; service = 'MIP'; deprecated = $true; controlStateUpdates = @() })
+                }
+                default { throw "Tenant test: unexpected Graph call $Path" }
+            }
+        }
+        $r = Invoke-GapsioTenantCollection 6>$null 3>$null
+        [pscustomobject]@{ run = $r; calls = @($script:TenantGraphCalls); warnings = @(Get-GapsioWarnings) }
+    }
+    finally { Set-Item function:script:Invoke-GapsioGraph $origGraph }
+}
+$tn = $blobs['state/tenant-latest.json'] | ConvertFrom-Json -Depth 32
+$tnBy = @{}; foreach ($c in @($tn.checks)) { $tnBy[$c.checkId] = $c }
+Assert ($tn.module -eq 'tenant' -and @($tn.checks).Count -ge 19 -and $tn.summary.checks -eq @($tn.checks).Count -and -not $tn.summary.sources.ca -and $tn.summary.sources.authorization -and @(($blobs['state/runs.json'] | ConvertFrom-Json) | Where-Object { $_.module -eq 'tenant' }).Count -eq 1) "Tenant: the snapshot is written with summary and sources, the run is in the run index ($($tn.summary.pass)/$($tn.summary.fail)/$($tn.summary.unknown))"
+Assert ($tnBy['tenant.legacy-auth-blocked'].result -eq 'Unknown' -and $tnBy['tenant.mfa-all-users'].result -eq 'Unknown' -and $tnBy['tenant.legacy-auth-blocked'].evidence.en -match 'HTTP 403' -and @($tnRes.warnings | Where-Object { $_ -match '^Tenant baseline: Conditional Access policies \(Policy\.Read\.All\)' }).Count -eq 1 -and @($tnRes.warnings | Where-Object { $_ -match 'PIM' }).Count -eq 0) "Tenant: a 403 on Conditional Access makes its checks Unknown with one run notice; missing PIM gives no notice ($(@($tnRes.warnings) -join ' | '))"
+Assert ($tnBy['tenant.global-admin-count'].result -eq 'Pass' -and $tnBy['tenant.global-admin-count'].evidence.en -match '1 of them are groups' -and $tnBy['tenant.users-cannot-create-security-groups'].result -eq 'Fail' -and $tnBy['tenant.authenticator-context'].result -eq 'Pass' -and $tnBy['tenant.weak-methods-disabled'].evidence.en -match 'policyMigrationState = migrationInProgress' -and $tnBy['tenant.guest-access-restricted'].evidence.en -match 'Guest User') 'Tenant: roles and authentication methods are evaluated from Graph; groups as Global Administrator and an unfinished policy migration are noted'
+Assert (@($tnRes.calls | Where-Object { $_ -match '^(beta/|https://)' }).Count -eq 0 -and @($tnRes.calls | Where-Object { $_ -eq 'security/secureScores?$top=30' }).Count -eq 1) 'Tenant: only v1.0 Graph paths, Secure Score read once with its 30-day history'
+$ss = $tn.secureScore
+Assert ($ss.status -eq 'ok' -and $ss.currentScore -eq 60 -and $ss.maxScore -eq 120 -and $ss.percent -eq 50 -and $ss.trendDays -eq 10 -and $ss.trendDelta -eq 9 -and @($ss.history).Count -eq 10 -and $ss.history[-1].score -eq 60 -and @($ss.averages | Where-Object { $_.basis -eq 'AllTenants' -and $_.averageScore -eq 48.5 }).Count -eq 1 -and $tn.summary.secureScorePercent -eq 50) "Secure Score: current, maximum, percent, trend over the history and comparison averages ($($ss.currentScore)/$($ss.maxScore), $($ss.percent) %, delta $($ss.trendDelta))"
+Assert ((@($ss.topControls | ForEach-Object controlName) -join ',') -eq 'MFARegistrationV2' -and $ss.topControls[0].implementationCost -eq 'Moderate' -and $ss.topControls[0].title -match '^Ensure all users') "Secure Score: open controls by points, without third-party, risk-accepted and deprecated ones ($(@($ss.topControls | ForEach-Object controlName) -join ','))"
+$tp = @($tn.findings | Where-Object { $_.checkId -eq 'tenant.securescore-thirdparty' })
+$ig = @($tn.findings | Where-Object { $_.checkId -eq 'tenant.securescore-ignored' })
+Assert (@($ss.thirdParty).Count -eq 2 -and $ss.thirdPartyPoints -eq 8 -and $tp.Count -eq 1 -and $tp[0].severity -eq 'Medium' -and $tp[0].category -eq 'Baseline' -and $tp[0].title.en -match '2 control\(s\) claimed as resolved through a third party \(8 points\)' -and $tp[0].detail.en -match 'Enable policy to block legacy authentication \(0 pts, by it@fabrikam\.de\)' -and $tp[0].title.de -match 'Drittanbieter') "Secure Score: controls whose latest state is third party (any case) give one Medium finding with the claimed points ($($tp[0].title.en))"
+Assert ($ig.Count -eq 1 -and $ig[0].severity -eq 'Low' -and $ss.ignoredPoints -eq 1 -and $ss.ignored[0].stateComment -eq 'Not wanted') 'Secure Score: risk-accepted controls give one Low finding'
+$r = Call 'tenant' -Principal $adminP; Assert ([int]$r.StatusCode -eq 200 -and ($r.Body | ConvertFrom-Json -Depth 32).module -eq 'tenant') 'api/tenant serves the tenant baseline to admins'
+$r = Call 'tenant' -Principal $userP; Assert ([int]$r.StatusCode -eq 403) 'api/tenant: non-admin gets 403'
+$env:GAPSIO_MODULES = $savedMods
+$r = Call 'tenant' -Principal $adminP; Assert ([int]$r.StatusCode -eq 404) 'api/tenant is 404 when the module is not enabled'
+$permModelT = Get-Content -Raw (Join-Path $root 'setup/permissions.json') | ConvertFrom-Json
+$tf = @($permModelT.features | Where-Object { $_.id -eq 'Tenant' })
+Assert ($tf.Count -eq 1 -and $tf[0].module -eq 'tenant' -and (@($tf[0].permissions.value | Sort-Object) -join ',') -eq 'Policy.Read.All,RoleManagement.Read.Directory,SecurityEvents.Read.All') "Permissions: the Tenant feature grants exactly the read permissions the module uses ($(@($tf[0].permissions.value) -join ', '))"
+$cmT = Get-Content -Raw (Join-Path $root 'src/functionapp/config/control-mapping.json') | ConvertFrom-Json
+Assert (@($cmT.frameworks | ForEach-Object { $_.controls } | Where-Object { @($_.match) -contains 'tenant:Baseline' } | ForEach-Object id) -join ',' -match 'A\.5\.15.*A\.5\.17.*A\.8\.5|A\.5\.15.*A\.8\.5.*A\.5\.17' ) 'Control mapping: tenant baseline findings map to ISO 27001 A.5.15, A.5.17 and A.8.5'
+
 Write-Host '== Community edition (no licence)' -ForegroundColor Cyan
 $r = Call 'me' -Principal $userP; $m = $r.Body | ConvertFrom-Json; Assert ($m.tier -eq 'Community' -and $m.communityRows -eq 10) 'api/me: tier Community with row limit for everyone'
 & $mod {
@@ -2057,6 +2554,104 @@ $r = Call 'me' -Principal $adminP; $lm = ($r.Body | ConvertFrom-Json).license; A
 $r = Call 'me' -Principal $userP; $mu = $r.Body | ConvertFrom-Json; Assert ($null -eq $mu.license -and $mu.tier -eq 'Full') 'api/me: no licence details for users, but tier Full'
 $r = Call 'endpoint' -Principal $adminP; Assert ($null -eq ($r.Body | ConvertFrom-Json -Depth 64).tier) 'api/endpoint: licensed snapshot is served unchanged'
 $r = Call 'license' -Principal $adminP; Assert (($r.Body | ConvertFrom-Json).source -eq 'Portal' -and ($r.Body | ConvertFrom-Json).setBy -eq 'u-alice@contoso.com') 'api/license: source and who set it'
+
+Write-Host '== Weekly report' -ForegroundColor Cyan
+& $mod { param($A)
+    $now = [DateTime]::new(2025, 6, 16, 6, 30, 0, [DateTimeKind]::Utc)
+    $runs = @(
+        @{ module = 'endpoint'; at = $now.AddHours(-3).ToString('o'); findings = @{ Critical = 1; High = 3; Medium = 2; Low = 1 }; warnings = 2 }
+        @{ module = 'agents'; at = $now.AddHours(-60).ToString('o'); findings = @{ Critical = 0; High = 1; Medium = 0; Low = 0 }; warnings = 0 }
+        @{ module = 'endpoint'; at = $now.AddDays(-6).ToString('o'); findings = @{ Critical = 9; High = 9; Medium = 9; Low = 9 }; warnings = 0 }
+        @{ module = 'endpoint'; at = $now.AddDays(-7).AddHours(-1).ToString('o'); findings = @{ Critical = 0; High = 2; Medium = 2; Low = 1 }; warnings = 0 }
+        @{ module = 'endpoint'; at = $now.AddDays(-14).ToString('o'); findings = @{ Critical = 5; High = 5; Medium = 5; Low = 5 }; warnings = 0 })
+    $latest = @{ endpoint = [pscustomobject]@{ findings = @(
+                [pscustomobject]@{ key = 'k1'; severity = 'Critical'; title = (New-GapsioText 'Tamper protection off' 'Manipulationsschutz aus') }
+                [pscustomobject]@{ key = 'k2'; severity = 'High'; title = 'ASR rule missing' }
+                [pscustomobject]@{ key = 'k3'; severity = 'High'; title = 'Accepted risk' }
+                [pscustomobject]@{ key = 'k5'; severity = 'Medium'; title = 'Medium thing' }) } }
+    $changes = @{ endpoint = @(
+            [pscustomobject]@{ at = $now.AddDays(-1).ToString('o'); collection = 'findings'; key = 'k1'; change = 'Added' }
+            [pscustomobject]@{ at = $now.AddDays(-2).ToString('o'); collection = 'findings'; key = 'k9'; change = 'Removed' }
+            [pscustomobject]@{ at = $now.AddDays(-2).ToString('o'); collection = 'findings'; key = 'k2'; change = 'Changed' }
+            [pscustomobject]@{ at = $now.AddDays(-3).ToString('o'); collection = 'devices'; key = 'd1'; change = 'Added' }
+            [pscustomobject]@{ at = $now.AddDays(-9).ToString('o'); collection = 'findings'; key = 'k8'; change = 'Added' }) }
+    $acc = @(
+        [pscustomobject]@{ key = 'k3'; module = 'endpoint'; title = 'Accepted risk'; owner = 'alice@contoso.com'; expires = $now.AddDays(5).ToString('yyyy-MM-dd') }
+        [pscustomobject]@{ key = 'k4'; module = 'endpoint'; title = 'Lapsed exception'; owner = 'alice@contoso.com'; expires = $now.AddDays(-3).ToString('yyyy-MM-dd') }
+        [pscustomobject]@{ key = 'k6'; module = 'endpoint'; title = 'Later'; owner = 'alice@contoso.com'; expires = $now.AddDays(60).ToString('yyyy-MM-dd') }
+        [pscustomobject]@{ key = 'k7'; module = 'endpoint'; title = 'Revoked'; owner = 'alice@contoso.com'; expires = $now.AddDays(-30).ToString('yyyy-MM-dd'); revokedAt = $now.AddDays(-40).ToString('o') })
+    $asg = @([pscustomobject]@{ key = 'k2'; assignee = [pscustomobject]@{ type = 'user'; displayName = 'Bob'; mail = 'bob@contoso.com' } })
+    $common = @{ Modules = @('endpoint', 'agents', 'access'); Runs = $runs; Latest = $latest; Changes = $changes; Acceptances = $acc; Assignments = $asg; License = ([pscustomobject]@{ status = 'ExpiringSoon'; plan = 'Annual'; expires = $now.AddDays(10).ToString('yyyy-MM-dd'); daysLeft = 10 }); Release = ([pscustomobject]@{ latest = '99.0.0'; url = 'https://github.com/example/releases/tag/v99.0.0' }); CurrentVersion = '1.0.0'; Now = $now; Portal = 'https://gapsio.example/#/report' }
+    $r = New-GapsioReport @common -Tier Full -Lang en
+    $ep = $r.modules | Where-Object { $_.module -eq 'endpoint' }
+    & $A ($ep.open.Critical -eq 1 -and $ep.previous.High -eq 2 -and $ep.delta.Critical -eq 1 -and $ep.delta.High -eq 1 -and $ep.delta.Low -eq 0) 'Report: open findings now vs. the last run at least 7 days ago'
+    & $A ($ep.new -eq 1 -and $ep.resolved -eq 1 -and $r.totals.new -eq 1 -and $r.totals.resolved -eq 1) 'Report: new/resolved findings in the period (other collections, Changed and older entries ignored)'
+    & $A ($r.totals.open.High -eq 4 -and $r.totals.delta.High -eq 2 -and $r.totals.warnings -eq 2) 'Report: totals over all modules and run warnings'
+    & $A (@($r.top).Count -eq 2 -and $r.top[0].severity -eq 'Critical' -and $r.top[0].title -eq 'Tamper protection off' -and $r.top[1].assignee -eq 'Bob' -and -not ($r.top | Where-Object { $_.title -eq 'Accepted risk' })) 'Report: top High/Critical findings without accepted ones, with assignee'
+    & $A ($r.totals.unassignedHigh -eq 1) 'Report: unassigned High/Critical counted'
+    & $A ($r.acceptances.expiringCount -eq 1 -and $r.acceptances.expiring[0].title -eq 'Accepted risk' -and $r.acceptances.expiredCount -eq 1 -and $r.acceptances.expired[0].title -eq 'Lapsed exception') 'Report: acceptances expiring within 14 days and expired ones (revoked ignored)'
+    & $A ((@($r.stale) -join ',') -eq 'AI agents,Access' -and ($r.modules | Where-Object { $_.module -eq 'agents' }).stale -and -not $ep.stale -and ($r.attention -match 'more than 48 hours')) 'Report: modules without a run for more than 48 h (or never) are stale and flagged'
+    & $A ($r.license.attention -and $r.update.available -and $r.update.latest -eq '99.0.0' -and ($r.attention -match '99\.0\.0')) 'Report: licence expiring soon and available update flagged'
+    $de = New-GapsioReport @common -Tier Full -Lang de
+    & $A ($de.title -eq 'Gapsio-Wochenbericht' -and $de.top[0].title -eq 'Manipulationsschutz aus' -and $de.period.text -match '^09\.06\.2025') 'Report: German texts and dates'
+    $c = New-GapsioReport @common -Tier Community -Lang en
+    $cj = Get-GapsioReportPayloadJson -Report $c
+    & $A ($c.countsOnly -and @($c.top).Count -eq 0 -and @($c.acceptances.expiring).Count -eq 0 -and $c.acceptances.expiringCount -eq 1 -and $c.totals.open.High -eq 4 -and @($c.notes).Count -eq 1) 'Report: Community edition has counts only'
+    & $A ($cj -notmatch 'Tamper protection|ASR rule missing|Accepted risk|Lapsed exception' -and $cj -match 'counts only') 'Report: Community payload contains no finding titles and says so'
+
+    $p = ConvertTo-GapsioReportPayload -Report $r
+    $card = $p.attachments[0]
+    & $A ($p.type -eq 'message' -and $card.contentType -eq 'application/vnd.microsoft.card.adaptive' -and $card.content.version -eq '1.4' -and $card.content.actions[0].type -eq 'Action.OpenUrl' -and $card.content.actions[0].url -eq 'https://gapsio.example/#/report' -and $p.gapsioReport.kind -eq 'weeklyReport') 'Report payload: Teams adaptive card 1.4 with portal link and gapsioReport object'
+    & $A (@($card.content.body | Where-Object { $_.type -eq 'FactSet' }).Count -ge 1 -and @($card.content.body | Where-Object { $_.type -eq 'ColumnSet' }).Count -ge 3) 'Report payload: FactSet and ColumnSet layout'
+    $many = @(1..300 | ForEach-Object { [pscustomobject]@{ key = "x$_"; severity = 'High'; title = ('Very long finding title ' * 20) + $_ } })
+    $bigAcc = @(1..200 | ForEach-Object { [pscustomobject]@{ key = "a$_"; module = 'endpoint'; title = ('Long acceptance title ' * 20); owner = 'alice@contoso.com'; expires = $now.AddDays(3).ToString('yyyy-MM-dd') } })
+    $big = New-GapsioReport @common -Tier Full -Lang de -Latest @{ endpoint = [pscustomobject]@{ findings = $many } } -Acceptances $bigAcc
+    $bj = Get-GapsioReportPayloadJson -Report $big
+    $bo = $bj | ConvertFrom-Json -Depth 30
+    & $A ([Text.Encoding]::UTF8.GetByteCount($bj) -lt 28000 -and @($bo.gapsioReport.top).Count -le 5 -and @($bo.gapsioReport.acceptances.expiring).Count -le 10 -and $bo.gapsioReport.acceptances.expiringCount -eq 200) "Report payload: lists trimmed below the Teams size limit ($([Text.Encoding]::UTF8.GetByteCount($bj)) bytes)"
+
+    # Sending: off by default, https only, 'notify' reuses the notification webhook, idempotent within 20 hours
+    $env:GAPSIO_REPORT_WEBHOOK = $null; $env:GAPSIO_NOTIFY_WEBHOOK = $null
+    $script:reportPosts = [System.Collections.Generic.List[object]]::new()
+    function Invoke-RestMethod { param($Method, $Uri, $ContentType, $Body, $TimeoutSec) $script:reportPosts.Add([pscustomobject]@{ Uri = $Uri; Body = $Body }) }
+    & $A ((Send-GapsioReport).result -eq 'disabled' -and $script:reportPosts.Count -eq 0) 'Report: off without GAPSIO_REPORT_WEBHOOK'
+    $env:GAPSIO_REPORT_WEBHOOK = 'http://insecure.example/report'
+    Reset-GapsioWarnings
+    & $A ((Send-GapsioReport).result -eq 'invalid' -and $script:reportPosts.Count -eq 0 -and @(Get-GapsioWarnings | Where-Object { $_ -match 'https' }).Count -eq 1) 'Report: http webhook refused with a warning'
+    $env:GAPSIO_REPORT_WEBHOOK = 'notify'; $env:GAPSIO_NOTIFY_WEBHOOK = 'https://example.invalid/notify?sig=secret'
+    $s1 = Send-GapsioReport -Now $now
+    & $A ($s1.result -eq 'sent' -and $script:reportPosts.Count -eq 1 -and $script:reportPosts[0].Uri -eq 'https://example.invalid/notify?sig=secret' -and ($script:reportPosts[0].Body | ConvertFrom-Json -Depth 30).gapsioReport.kind -eq 'weeklyReport') "Report: 'notify' reuses the notification webhook"
+    $s2 = Send-GapsioReport -Now $now.AddHours(19)
+    & $A ($s2.result -eq 'skipped' -and $script:reportPosts.Count -eq 1) 'Report: a second scheduled send within 20 hours is skipped'
+    $s3 = Send-GapsioReport -Force -Trigger test -By 'alice@contoso.com' -Now $now.AddHours(19)
+    & $A ($s3.result -eq 'sent' -and $script:reportPosts.Count -eq 2 -and $s3.lastScheduledAt -eq $s1.at) 'Report: test send with -Force is sent and keeps the schedule marker'
+    $s4 = Send-GapsioReport -Now $now.AddHours(21)
+    & $A ($s4.result -eq 'sent' -and $script:reportPosts.Count -eq 3) 'Report: next scheduled send after 20 hours'
+    function Invoke-RestMethod { param($Method, $Uri, $ContentType, $Body, $TimeoutSec) throw "Response status code does not indicate success: 404 (Not Found) for $Uri" }
+    Reset-GapsioWarnings
+    $s5 = Send-GapsioReport -Force -Trigger test
+    & $A ($s5.result -eq 'failed' -and $s5.error -notmatch 'secret' -and $s5.error -match '<webhook>' -and @(Get-GapsioWarnings).Count -eq 1) 'Report: webhook error recorded without the URL'
+    $st = Get-GapsioReportStatus
+    & $A ($st.configured -and $st.source -eq 'notify' -and $st.schedule -eq '0 30 6 * * 1' -and $st.last.result -eq 'failed' -and (ConvertTo-GapsioUtc $st.last.lastScheduledAt) -eq (ConvertTo-GapsioUtc $s4.at) -and (($st | ConvertTo-Json -Depth 5) -notmatch 'example\.invalid')) 'Report status: settings and last result without the webhook URL'
+    Remove-Item function:Invoke-RestMethod
+} ${function:Assert}
+$last = $blobs['state/report-last.json']
+Assert ($last -and $last -notmatch 'example\.invalid|secret' -and ($last | ConvertFrom-Json -Depth 30).report.kind -eq 'weeklyReport') 'Report: state/report-last.json stores the sent report, never the webhook URL'
+$r = Call 'report' -Principal $userP; Assert ([int]$r.StatusCode -eq 403) 'api/report: non-admin gets 403'
+$r = Call 'report' -Principal $adminP -Query @{ lang = 'de' }; $rb = $r.Body | ConvertFrom-Json -Depth 30
+Assert ([int]$r.StatusCode -eq 200 -and $rb.status.configured -and $rb.preview.kind -eq 'weeklyReport' -and $rb.preview.lang -eq 'de' -and @($rb.preview.modules).Count -ge 1 -and $r.Body -notmatch 'example\.invalid') 'api/report: status and preview from the current state'
+$r = Call 'report/send' -Method 'POST' -Principal $adminP; Assert ([int]$r.StatusCode -eq 400) 'api/report/send: POST without X-Gapsio is rejected'
+$r = Call 'report/send' -Method 'POST' -Principal $userP -Headers @{ 'X-Gapsio' = '1' }; Assert ([int]$r.StatusCode -eq 403) 'api/report/send: non-admin gets 403'
+& $mod { $script:reportPosts = [System.Collections.Generic.List[object]]::new(); function script:Invoke-RestMethod { param($Method, $Uri, $ContentType, $Body, $TimeoutSec) $script:reportPosts.Add($Body) } }
+$r = Call 'report/send' -Method 'POST' -Principal $adminP -Headers @{ 'X-Gapsio' = '1' }
+Assert ([int]$r.StatusCode -eq 200 -and ($r.Body | ConvertFrom-Json).result -eq 'sent' -and (& $mod { $script:reportPosts.Count }) -eq 1 -and ($blobs['state/report-last.json'] | ConvertFrom-Json).by -eq 'u-alice@contoso.com') 'api/report/send: test report sent by the admin'
+$r = Call 'report/send' -Method 'POST' -Principal $adminP -Headers @{ 'X-Gapsio' = '1' }
+Assert ([int]$r.StatusCode -eq 429 -and (& $mod { $script:reportPosts.Count }) -eq 1) 'api/report/send: a second click within two minutes is not sent again'
+& $mod { Remove-Item function:Invoke-RestMethod }
+$env:GAPSIO_REPORT_WEBHOOK = $null
+$blobs.Remove('state/report-requested.json')
+$r = Call 'report/send' -Method 'POST' -Principal $adminP -Headers @{ 'X-Gapsio' = '1' }; Assert ([int]$r.StatusCode -eq 400) 'api/report/send: 400 while the report is off'
+$env:GAPSIO_NOTIFY_WEBHOOK = $null; $blobs.Remove('state/report-last.json')
 & $mod { param($Pub) $script:GapsioLicensePublicKey = $Pub } $licPub
 
 Write-Host '== Public demo: pseudonymisation' -ForegroundColor Cyan
@@ -2385,6 +2980,33 @@ Write-Host '== Posture checks (unit)' -ForegroundColor Cyan
         & $A (@($r.checks | Where-Object id -eq 'mdi')[0].status -eq 'Review' -and @(Get-GapsioWarnings | Where-Object { $_ -match 'IdentityDirectoryEvents' }).Count -eq 0) 'Missing Defender for Identity table: "review", not a run warning'
     }
     finally { $script:Hunt.MdiMissing = $false }
+    # Exploitable vulnerabilities: missing tables, truncation, bounded findings, feature off
+    $vdevs = Get-GapsioDeviceStates
+    $w0 = @(Get-GapsioWarnings).Count
+    $script:Hunt.CvesMissing = $true
+    try {
+        $vx = Get-GapsioVulnerabilityFacts -Devices $vdevs
+        & $A ($vx.state -eq 'unavailable' -and $vx.reason -eq 'TableMissing' -and @($vx.items).Count -eq 0 -and @(Get-GapsioVulnerabilityFindings -Facts $vx).Count -eq 0 -and @(Get-GapsioWarnings)[-1] -match 'table DeviceTvmSoftwareVulnerabilitiesKB does not exist in this tenant' -and @(Get-GapsioWarnings).Count -eq $w0 + 1) 'Vulnerability tables missing: unavailable with a calm notice, no finding, no failure'
+    }
+    finally { $script:Hunt.CvesMissing = $false }
+    $savedLimit = $env:GAPSIO_CVE_LIMIT; $savedMax = $env:GAPSIO_CVE_FINDINGS
+    try {
+        $env:GAPSIO_CVE_LIMIT = '3'
+        $vx = Get-GapsioVulnerabilityFacts -Devices $vdevs
+        & $A ($vx.state -eq 'ok' -and $vx.truncated -and @($vx.items).Count -eq 3 -and $vx.limit -eq 3 -and $vx.totalCves -eq 5) 'More rows than GAPSIO_CVE_LIMIT: list cut and marked truncated'
+        & $A ((@($script:HuntQueries | Where-Object { $_ -match '// GapsioCves' })[-1]) -match 'take 4' -and (@($script:HuntQueries | Where-Object { $_ -match '// GapsioCveDevices' })[-1]) -match 'dynamic\(\["CVE-2099-0001", "CVE-2099-0002", "CVE-2099-0004"\]\)') 'Query takes limit + 1; device query asks only for the listed CVEs'
+        $env:GAPSIO_CVE_LIMIT = $null; $env:GAPSIO_CVE_FINDINGS = '1'
+        $vf = @(Get-GapsioVulnerabilityFindings -Facts (Get-GapsioVulnerabilityFacts -Devices $vdevs))
+        & $A ($vf.Count -eq 3 -and $vf[0].subject -eq 'vuln|CVE-2099-0001' -and @($vf | Where-Object { $_.subject -eq 'vuln|high-tail' -and $_.title.en -match '^1 further' -and $_.detail.en -match 'CVE-2099-0002' }).Count -eq 1 -and @($vf | Where-Object { $_.subject -eq 'vuln|medium-tail' }).Count -eq 1) 'Findings bounded by GAPSIO_CVE_FINDINGS: the long tail is aggregated per severity'
+    }
+    finally { $env:GAPSIO_CVE_LIMIT = $savedLimit; $env:GAPSIO_CVE_FINDINGS = $savedMax }
+    $saved = $env:GAPSIO_FEATURES
+    try {
+        $env:GAPSIO_FEATURES = 'indicators'
+        $vx = Get-GapsioVulnerabilityFacts -Devices $vdevs
+        & $A ($vx.state -eq 'off' -and $vx.reason -eq 'NoHunting' -and @(Get-GapsioVulnerabilityFindings -Facts $vx).Count -eq 0) 'Vulnerabilities without the Hunting feature: off, nothing claimed'
+    }
+    finally { $env:GAPSIO_FEATURES = $saved }
     # A device that only the configuration assessment still lists (no DeviceInfo in the lookback) is "not reporting"
     $savedTvm = $script:Hunt.Tvm
     $script:Hunt.Tvm = @($savedTvm) + [pscustomobject]@{ DeviceId = 'd-old1'; DeviceName = 'OLD-01'; OSPlatform = 'Windows11'; ConfigurationId = 'scid-91'; IsApplicable = $true; IsCompliant = $false }
@@ -3050,7 +3672,7 @@ Write-Host '== Purview deterministic keys, setup aliases, assistant frontmatter 
 
 if ($OutDir) {
     New-Item -ItemType Directory -Force -Path $OutDir | Out-Null
-    foreach ($k in 'state/digest-latest.json', 'state/agents-latest.json', 'state/access-latest.json', 'state/licensing-latest.json', 'state/officepreview-latest.json', 'state/endpoint-changes.json', 'state/runs.json', 'state/acceptances.json', 'state/acceptances-log.json') { $blobs[$k] | Set-Content -Path (Join-Path $OutDir (Split-Path $k -Leaf)) -Encoding utf8 }
+    foreach ($k in 'state/digest-latest.json', 'state/tenant-latest.json', 'state/agents-latest.json', 'state/access-latest.json', 'state/licensing-latest.json', 'state/officepreview-latest.json', 'state/endpoint-changes.json', 'state/runs.json', 'state/acceptances.json', 'state/acceptances-log.json') { $blobs[$k] | Set-Content -Path (Join-Path $OutDir (Split-Path $k -Leaf)) -Encoding utf8 }
     # The demo is static: the paged device collections are written inline again
     (Get-EpSnapshot) | ConvertTo-Json -Depth 64 -Compress | Set-Content -Path (Join-Path $OutDir 'endpoint-latest.json') -Encoding utf8
     (Call 'access/me' -Principal $userP) | Out-Null

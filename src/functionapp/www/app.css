@@ -265,6 +265,17 @@ table.mini td { padding: 2px 12px 2px 0; border: 0; }
 /* Language switch */
 .lang-switch { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--ink-2); }
 .lang-switch select { padding: 5px 8px; }
+.tenant-switch select { max-width: 220px; font-weight: 600; }
+/* MSP fleet overview */
+.fleet-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin: 4px 0 6px; }
+.fleet-kpi { display: flex; flex-direction: column; gap: 2px; padding: 12px 14px; background: var(--surface); border: 1px solid var(--rule); border-radius: var(--radius); }
+.fleet-kpi b { font-size: 24px; font-variant-numeric: tabular-nums; }
+.fleet-kpi span { font-size: 13px; color: var(--muted); }
+.fleet-kpi.bad b { color: var(--sev-krit); }
+.fleet-kpi.warn b { color: var(--sev-hoch); }
+.fleet-sev { display: inline-flex; gap: 4px; flex-wrap: wrap; }
+.fleet-sev .sev { font-variant-numeric: tabular-nums; }
+.fleet-sev .sev.zero { opacity: .4; }
 
 /* Accepted risks */
 .tag.accepted { margin-left: 8px; border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }

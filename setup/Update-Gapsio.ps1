@@ -59,8 +59,8 @@ $modules = @(([string]$settings['GAPSIO_MODULES']) -split '[,; ]+' | Where-Objec
 if (-not $modules) { $modules = @('endpoint', 'agents') }
 $epFeatures = @(([string]$settings['GAPSIO_FEATURES']) -split '[,; ]+' | Where-Object { $_ })
 if (-not $settings.ContainsKey('GAPSIO_FEATURES')) { $epFeatures = @('hunting', 'indicators') }
-$features = @('Core') + @($epFeatures | ForEach-Object { (Get-Culture).TextInfo.ToTitleCase($_.ToLowerInvariant()) }) +
-    $(if ($settings['GAPSIO_DEVICE_INVENTORY'] -eq 'true') { 'Inventory' }) + $(if ($modules -contains 'agents') { 'Agents' }) + $(if ($modules -contains 'access') { 'Access' }) + $(if ($modules -contains 'licensing') { 'Licensing' }) + $(if ($modules -contains 'officepreview') { 'OfficePreview' }) + $(if ($modules -contains 'purviewpreview') { 'PurviewPreview' }) + $(if ($modules -contains 'digest') { 'Digest' })
+$features = @('Core') + @($epFeatures | ForEach-Object { if ($_ -ieq 'exo') { 'OfficePolicies' } else { (Get-Culture).TextInfo.ToTitleCase($_.ToLowerInvariant()) } }) +
+    $(if ($settings['GAPSIO_DEVICE_INVENTORY'] -eq 'true') { 'Inventory' }) + $(if ($modules -contains 'agents') { 'Agents' }) + $(if ($modules -contains 'access') { 'Access' }) + $(if ($modules -contains 'licensing') { 'Licensing' }) + $(if ($modules -contains 'officepreview') { 'OfficePreview' }) + $(if ($modules -contains 'purviewpreview') { 'PurviewPreview' }) + $(if ($modules -contains 'digest') { 'Digest' }) + $(if ($modules -contains 'tenant') { 'Tenant' })
 $features = @($features | Where-Object { $_ } | Select-Object -Unique)
 Write-Ok "Function App:  $($fa.name)"
 Write-Ok "Installed:     $(if ($installed) { $installed } else { 'unknown (installed before version tags existed)' })"
@@ -172,6 +172,11 @@ try {
     # ---------------------------------------------------------------- Deploy
     Write-Step "Deploying Gapsio $target"
     if (-not $PSCmdlet.ShouldProcess($fa.name, "Deploy Gapsio $target")) { return }
+    # Timer functions bind their schedule to an app setting; add settings introduced by newer releases so the code can start
+    if (-not $settings['GAPSIO_REPORT_SCHEDULE']) {
+        Invoke-Az -Arguments @('functionapp', 'config', 'appsettings', 'set', '-g', $ResourceGroup, '-n', $fa.name, '--settings', 'GAPSIO_REPORT_SCHEDULE=0 30 6 * * 1', '-o', 'none') -AllowFailure | Out-Null
+        Write-Ok 'Setting GAPSIO_REPORT_SCHEDULE added (weekly report, off until GAPSIO_REPORT_WEBHOOK is set)'
+    }
     $deployed = $false
     for ($i = 1; $i -le 4 -and -not $deployed; $i++) {
         $r = Invoke-Az -Arguments @('functionapp', 'deployment', 'source', 'config-zip', '-g', $ResourceGroup, '-n', $fa.name, '--src', $pkg, '-o', 'none') -AllowFailure

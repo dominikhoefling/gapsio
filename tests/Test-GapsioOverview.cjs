@@ -22,7 +22,7 @@ class Node {
 const source = readFileSync(join(__dirname, '../src/functionapp/www/app.js'), 'utf8');
 const init = '  init();\n})();';
 assert.ok(source.includes(init), 'Portal initialization boundary exists');
-const modules = ['endpoint', 'agents', 'access', 'licensing', 'officepreview', 'purviewpreview', 'digest'];
+const modules = ['endpoint', 'agents', 'access', 'licensing', 'officepreview', 'purviewpreview', 'digest', 'tenant'];
 const nodes = root => [root, ...root.childNodes.flatMap(nodes)];
 const byClass = (root, name) => nodes(root).filter(node => (node.className || '').split(' ').includes(name));
 

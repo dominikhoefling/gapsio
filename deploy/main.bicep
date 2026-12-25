@@ -90,9 +90,26 @@ param updateCheck bool = true
 @secure()
 param notifyWebhook string = ''
 
+@description('MSP fleet: customer tenants read through the multi-tenant data-access app (dataAppId), separated by semicolons: <tenant-id>=<name>[|<module>,<module>]. Managed by setup/Add-GapsioTenant.ps1.')
+param customerTenants string = ''
+
+@description('Display name of the home tenant in the MSP overview and in notifications (optional).')
+param tenantName string = ''
+
 @description('Minimum severity of new findings that trigger a notification.')
 @allowed(['Critical', 'High', 'Medium', 'Low'])
 param notifyMinSeverity string = 'High'
+
+@description('Optional webhook for the weekly report (management summary). Empty = off; "notify" = use the notification webhook.')
+@secure()
+param reportWebhook string = ''
+
+@description('Language of the weekly report.')
+@allowed(['en', 'de'])
+param reportLang string = 'en'
+
+@description('Schedule of the weekly report (NCRONTAB, UTC). Default: Monday 06:30.')
+param scheduleReport string = '0 30 6 * * 1'
 
 @description('Optional Gapsio licence key (bound to this tenant). It can also be entered later in the portal.')
 @secure()
@@ -109,6 +126,9 @@ param scheduleAccess string = '0 47 2 * * *'
 
 @description('Schedule of the licensing module (NCRONTAB, UTC).')
 param scheduleLicensing string = '0 17 3 * * *'
+
+@description('Schedule of the tenant baseline module (NCRONTAB, UTC).')
+param scheduleTenant string = '0 35 4 * * *'
 
 @description('Optional Gapsio Assistant: a chat helper in the portal that explains findings and navigates. Uses an Azure OpenAI deployment in your own subscription via managed identity (no keys). Off by default.')
 param enableAssistant bool = false
@@ -453,15 +473,21 @@ resource functionApp 'Microsoft.Web/sites@2024-04-01' = {
         { name: 'GAPSIO_SCHEDULE_ENDPOINT', value: scheduleEndpoint }
         { name: 'GAPSIO_SCHEDULE_ACCESS', value: scheduleAccess }
         { name: 'GAPSIO_SCHEDULE_LICENSING', value: scheduleLicensing }
+        { name: 'GAPSIO_SCHEDULE_TENANT', value: scheduleTenant }
         { name: 'GAPSIO_CHANGE_RETENTION_DAYS', value: string(changeDays) }
         { name: 'GAPSIO_SNAPSHOT_RETENTION_DAYS', value: string(snapshotDays) }
         { name: 'GAPSIO_DEVICE_INVENTORY', value: deviceInventory ? 'true' : 'false' }
         { name: 'GAPSIO_MODULES', value: modules }
         { name: 'GAPSIO_FEATURES', value: features }
         { name: 'GAPSIO_DATA_APP_ID', value: dataAppId }
+        { name: 'GAPSIO_TENANTS', value: customerTenants }
+        { name: 'GAPSIO_TENANT_NAME', value: tenantName }
         { name: 'GAPSIO_UPDATE_CHECK', value: string(updateCheck) }
         { name: 'GAPSIO_NOTIFY_WEBHOOK', value: notifyWebhook }
         { name: 'GAPSIO_NOTIFY_MIN_SEVERITY', value: notifyMinSeverity }
+        { name: 'GAPSIO_REPORT_WEBHOOK', value: reportWebhook }
+        { name: 'GAPSIO_REPORT_LANG', value: reportLang }
+        { name: 'GAPSIO_REPORT_SCHEDULE', value: scheduleReport }
         { name: 'GAPSIO_LICENSE_KEY', value: licenseKey }
         { name: 'GAPSIO_SCHEDULE_AGENTS', value: scheduleAgents }
         { name: 'GAPSIO_ASSISTANT', value: enableAssistant ? 'true' : 'false' }

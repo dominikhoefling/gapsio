@@ -19,14 +19,16 @@ App Service Authentication (Entra ID).
 
 | Area | Views |
 |---|---|
-| Endpoint | Overview, Findings, Exclusions (policy, local, indicators, EDR), ASR rules (rules, device groups, devices, exclusions), Devices, Baseline, Policy conflicts, Device control, Attack disruption, Detection rules |
+| Endpoint | Overview, Findings, Exclusions (policy, local, indicators, EDR), ASR rules (rules, device groups, devices, exclusions), Devices, Exploitable vulnerabilities, Baseline, Policy conflicts, Device control, Attack disruption, Detection rules |
 | Office 365 (MDO) | Office overview, Anti-phish & drift, Policy map, Policy changes (400d), Quarantine releases, Teams protection, SharePoint & cross-workload ([module](modules/office-preview.md)) |
 | Purview DLP (preview) | Purview overview (`AlertInfo` + `BehaviorInfo`), Capable & silent devices, Purview licensing, Compliance roles, Hunting probes ([module](modules/purview-preview.md)) |
 | AI agents | Agents (cloud / local), MCP servers, Conditional Access ([module](modules/agents.md)) |
 | Access | Roles, held but not used, full access outside unified RBAC, sign-in reality (Conditional Access versus successful sign-ins), Who can do what?, My access ([module](modules/access.md)) |
 | Licences | Defender for Endpoint licence indication ([module](modules/licensing.md)) |
 | Microsoft changes | Change digest: message center posts about security products with deadlines ([module](modules/digest.md)) |
+| Tenant baseline | Entra ID checks from CIS and CISA SCuBA (Pass/Fail/Unknown), Microsoft Secure Score with trend, open controls and third-party claims ([module](modules/tenant.md)) |
 | History | Changes between runs, exceptions and assignments, Audit evidence (findings by ISO 27001 / NIS2 / BSIG § 30 control, printable), Executive report (management summary, PDF/CSV) |
+| Settings | Licence, Weekly report (status, last result, preview, test send – [weekly report](reports.md)) |
 
 Every table can be filtered and exported as CSV. Device names link to the device page.
 

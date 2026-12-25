@@ -22,11 +22,12 @@ stays free, see the [open-core promise](docs/manifesto.md).
 - **Endpoint** – exclusions from every source for Windows, macOS and Linux (Intune, local on devices, allow indicators),
   exclusions that also blind EDR, ASR rules per device and device group, MDAV baseline with drift, combined findings,
   a page per device, Defender coverage gaps and exclusions without any activity in 30 days, update channels and
-  devices that are unhealthy on several fronts
+  devices that are unhealthy on several fronts, and exploitable CVEs (Defender Vulnerability Management) on devices whose
+  protection is weakened or that face the internet
 - **Beyond configuration** – policy conflicts across the fleet (the same setting reaching a device with different
   values), USB storage in use without device control, what can be verified of the attack disruption prerequisites,
   and custom detection rules that Defender switched off (optional feature `Detections`)
-- **Audit evidence & Executive report** – open findings and accepted risks mapped to ISO/IEC 27001:2022 and NIS2 Art. 21(2)(a)/(b)/(d)/(e)/(f)/(g)/(i)/(j) / BSIG § 30 controls, plus a printable management Executive Report (PDF/CSV)
+- **Audit evidence & Executive report** – open findings and accepted risks mapped to ISO/IEC 27001:2022 and NIS2 Art. 21(2)(a)/(b)/(d)/(e)/(f)/(g)/(i)/(j) / BSIG § 30 controls, plus a printable management Executive Report (PDF/CSV) and an optional weekly report to Teams or a Power Automate e-mail flow
 - **AI agents** – cloud agents (Entra Agent ID, Agent 365, Defender AgentsInfo) with blueprint, agent and agent user IDs
   and their Conditional Access coverage; local AI agents on endpoints with auto-approve, MCP servers and whether
   Defender's runtime protection against prompt injection is configured for their device; agents with standing
@@ -36,8 +37,11 @@ stays free, see the [open-core promise](docs/manifesto.md).
 - **Office (all workloads)** (optional, `Office` / `OfficePreview`) – Defender for Office 365 across Exchange, Teams, SharePoint & OneDrive: threats in inboxes, allow bypasses, Safe Links workload gaps, risky attachments, outbound compromise signals, SharePoint/OneDrive malware exposure, click-to-alert chains, Email+Teams campaign domains and 400-day policy/anti-phish drift (still only `ThreatHunting.Read.All`)
 - **Purview DLP readiness** (optional, `Purview` / `PurviewPreview`, private preview) – Endpoint DLP capable vs. silent devices, DLP rule overrides, sensitivity label downgrades, compliance role hygiene, and Defender XDR `BehaviorInfo` alert-tuning visibility
 - **Change digest** (optional) – the tenant's message center posts about Defender, Intune, Entra and Purview, sorted by what needs action first; deadlines and major changes become findings you can assign
+- **Tenant baseline** (optional) – Entra ID checks from the CIS Microsoft 365 Foundations Benchmark v5 and CISA SCuBA (legacy authentication, MFA, phishing-resistant MFA for admins, risk policies, device code flow, consent, guests, Global Administrators, authentication methods) as Pass/Fail/Unknown, plus Microsoft Secure Score with its trend and the controls whose points were claimed as *resolved through a third party* without verification
 - **Third-party AV/EDR** – devices running CrowdStrike, SentinelOne & co. alongside an active Defender Antivirus
 - **History** – dated snapshots and drift between runs, accepted risks with audit log, notifications to Teams, CSV export; portal in English and German
+- **MSP fleet** (optional) – one installation for many customer tenants: read-only admin consent per customer, separate storage per tenant, a fleet overview and tenant switcher, still no secrets ([docs/msp.md](docs/msp.md))
+
 
 ## Quick start (Azure Cloud Shell, PowerShell)
 

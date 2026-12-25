@@ -30,6 +30,7 @@
     'run.started': ['Run started.', 'Lauf gestartet.'], 'run.failed': ['Start failed: {0}', 'Start fehlgeschlagen: {0}'],
     'run.403': ['Start failed (403 from Azure): sign-in rejected the request. Reload the page (Ctrl+F5) and try again.', 'Start fehlgeschlagen (403 von Azure): Die Anmeldung hat die Anfrage abgelehnt. Seite neu laden (Strg+F5) und erneut versuchen.'],
     'demo.run': ['Demo: runs are not possible here.', 'Demo: Läufe sind hier nicht möglich.'],
+    'demo.tenant': ['Demo: in an installation this opens the customer tenant – all views, reports and the licence then apply to it.', 'Demo: In einer Installation öffnet das den Kunden-Tenant – alle Ansichten, Berichte und die Lizenz gelten dann für ihn.'],
     'nodata.admin': ['There is no data for this area yet.', 'Für diesen Bereich liegen noch keine Daten vor.'],
     'nodata.user': ['There is no data for this area yet. Data is updated daily.', 'Für diesen Bereich liegen noch keine Daten vor. Die Daten werden täglich aktualisiert.'],
     'load.failed': ['Data could not be loaded: {0}', 'Daten konnten nicht geladen werden: {0}'], 'unknown.error': ['unknown error', 'unbekannter Fehler'],
@@ -41,11 +42,31 @@
     'nav.endpoint': ['Endpoint', 'Endpoint'], 'nav.office': ['Office 365 (MDO)', 'Office 365 (MDO)'], 'nav.purview': ['Purview DLP (private preview)', 'Purview DLP (Private Preview)'], 'nav.agents': ['AI agents (beta)', 'KI-Agents (Beta)'], 'nav.access': ['Permissions (unified RBAC)', 'Berechtigungen (Unified RBAC)'], 'nav.everyone': ['For everyone', 'Für alle'], 'nav.history': ['History', 'Verlauf'], 'nav.settings': ['Settings', 'Einstellungen'],
     'nav.menu': ['Menu', 'Menü'], 'nav.close': ['Close menu', 'Menü schließen'],
     'v.overview': ['Overview', 'Übersicht'], 'v.findings': ['Findings', 'Befunde'], 'v.exclusions': ['Exclusions', 'Exclusions'], 'v.asr': ['ASR rules', 'ASR-Regeln'],
-    'v.devices': ['Devices', 'Geräte'], 'v.baseline': ['Baseline', 'Baseline'], 'v.officepreview': ['MDO all-workloads', 'MDO All-Workloads'], 'v.officeantiphish': ['Anti-phish drift', 'Anti-Phishing-Drift'], 'v.officepolicymap': ['Policy map', 'Policy-Map'], 'v.officechanges': ['Policy changes', 'Richtlinienänderungen'], 'v.officequarantine': ['Quarantine', 'Quarantäne'], 'v.officeteams': ['Teams protection', 'Teams-Schutz'], 'v.officeworkloads': ['SharePoint & cross-workload', 'SharePoint & Cross-Workload'], 'v.agents': ['Agents', 'Agents'], 'v.agentca': ['Conditional Access', 'Conditional Access'],
+    'v.devices': ['Devices', 'Geräte'], 'v.baseline': ['Baseline', 'Baseline'], 'v.officepreview': ['MDO all-workloads', 'MDO All-Workloads'], 'v.officeantiphish': ['Anti-phish drift', 'Anti-Phishing-Drift'], 'v.officepolicymap': ['Policy map', 'Policy-Map'], 'v.officechanges': ['Policy changes', 'Richtlinienänderungen'], 'v.officebaseline': ['Policy baseline', 'Richtlinien-Baseline'], 'v.officequarantine': ['Quarantine', 'Quarantäne'], 'v.officeteams': ['Teams protection', 'Teams-Schutz'], 'v.officeworkloads': ['SharePoint & cross-workload', 'SharePoint & Cross-Workload'], 'v.agents': ['Agents', 'Agents'], 'v.agentca': ['Conditional Access', 'Conditional Access'],
     'v.access': ['Roles and paths', 'Rollen und Wege'], 'v.whocan': ['Who can do what?', 'Wer kann was?'], 'v.mine': ['My permissions', 'Meine Rechte'], 'v.changes': ['Changes', 'Änderungen'], 'v.report': ['Executive report', 'Management-Bericht'],
     'nav.licensing': ['Licences', 'Lizenzen'], 'v.licensing': ['Licence indication', 'Lizenz-Indikation'],
     'nav.digest': ['Microsoft changes', 'Microsoft-Änderungen'], 'v.digest': ['Change digest', 'Change-Digest'], 'mod.digest': ['Change digest', 'Change-Digest'], 'cat.ServiceChange': ['Microsoft change', 'Microsoft-Änderung'],
     'dg.lede': ['What Microsoft announces for Defender, Intune, Entra, Purview and Agent 365 in your tenant\'s message center – sorted by what needs action first. Posts with a deadline and major changes also appear under Findings, where you can assign them and document them as handled.', 'Was Microsoft im Nachrichtencenter Ihres Tenants zu Defender, Intune, Entra, Purview und Agent 365 ankündigt – sortiert nach dem, was zuerst zu tun ist. Beiträge mit Frist und größere Änderungen erscheinen auch unter Befunde; dort lassen sie sich zuweisen und als erledigt dokumentieren.'],
+    'nav.tenant': ['Tenant baseline', 'Mandanten-Baseline'], 'v.tenant': ['Tenant baseline', 'Mandanten-Baseline'], 'mod.tenant': ['Tenant baseline', 'Mandanten-Baseline'],
+    'tb.lede': ['Entra ID controls from the CIS Microsoft 365 Foundations Benchmark v5 and the CISA SCuBA baseline, read-only from Microsoft Graph, plus Microsoft Secure Score. Failed checks also appear under Findings, where you can assign them or accept the risk.', 'Entra-ID-Kontrollen aus dem CIS Microsoft 365 Foundations Benchmark v5 und der CISA-SCuBA-Baseline, nur lesend aus Microsoft Graph, dazu Microsoft Secure Score. Nicht bestandene Prüfungen erscheinen auch unter Befunde, wo Sie sie zuweisen oder das Risiko akzeptieren können.'],
+    'tb.source': ['Unknown means Gapsio could not read the data source (permission, licence or API error) – a check never passes on data that could not be read. Report-only and disabled Conditional Access policies do not count.', 'Unbekannt heißt: Gapsio konnte die Datenquelle nicht lesen (Berechtigung, Lizenz oder API-Fehler) – eine Prüfung gilt nie als bestanden, wenn die Daten nicht lesbar waren. Nur-Bericht- und deaktivierte Conditional-Access-Richtlinien zählen nicht.'],
+    'tb.f.pass': ['checks passed', 'Prüfungen bestanden'], 'tb.f.fail': ['checks failed', 'Prüfungen nicht bestanden'], 'tb.f.unknown': ['checks unknown', 'Prüfungen unbekannt'],
+    'tb.f.score': ['Secure Score', 'Secure Score'], 'tb.f.points': ['{0} of {1} points', '{0} von {1} Punkten'], 'tb.f.delta': ['change over {0} days', 'Veränderung über {0} Tage'],
+    'tb.f.thirdParty': ['points claimed through third parties', 'Punkte über Drittanbieter beansprucht'],
+    'tb.checks': ['Baseline checks', 'Baseline-Prüfungen'], 'tb.none': ['No checks in the snapshot.', 'Keine Prüfungen im Snapshot.'],
+    'tb.filter.result': ['Result', 'Ergebnis'], 'tb.filter.area': ['Area', 'Bereich'],
+    'tbr.Pass': ['Pass', 'Bestanden'], 'tbr.Fail': ['Fail', 'Nicht bestanden'], 'tbr.Unknown': ['Unknown', 'Unbekannt'],
+    'tba.ConditionalAccess': ['Conditional Access', 'Conditional Access'], 'tba.Authorization': ['User and guest settings', 'Benutzer- und Gasteinstellungen'], 'tba.Roles': ['Roles', 'Rollen'], 'tba.AuthenticationMethods': ['Authentication methods', 'Authentifizierungsmethoden'],
+    'tb.col.result': ['Result', 'Ergebnis'], 'tb.col.check': ['Check', 'Prüfung'], 'tb.col.area': ['Area', 'Bereich'], 'tb.col.refs': ['CIS / SCuBA', 'CIS / SCuBA'], 'tb.col.severity': ['Severity if failed', 'Schweregrad bei Fehlschlag'],
+    'tb.d.evidence': ['Evidence', 'Befund'], 'tb.d.rationale': ['Why it matters', 'Warum es wichtig ist'], 'tb.d.fix': ['How to fix', 'Behebung'], 'tb.d.learn': ['Microsoft Learn', 'Microsoft Learn'], 'tb.d.id': ['Check ID', 'Prüfungs-ID'],
+    'tb.ss': ['Microsoft Secure Score', 'Microsoft Secure Score'], 'tb.ss.unavailable': ['Secure Score could not be read: {0}', 'Secure Score konnte nicht gelesen werden: {0}'], 'tb.ss.empty': ['Microsoft returned no Secure Score yet.', 'Microsoft hat noch keinen Secure Score geliefert.'],
+    'tb.ss.trend': ['Secure Score, last {0} days (%)', 'Secure Score, letzte {0} Tage (%)'], 'tb.ss.percent': ['Score in %', 'Punktzahl in %'],
+    'tb.ss.averages': ['Comparison: {0}', 'Vergleich: {0}'], 'tbb.AllTenants': ['all tenants', 'alle Mandanten'], 'tbb.TotalSeats': ['tenants of similar size', 'Mandanten ähnlicher Größe'], 'tbb.IndustryTypes': ['same industry', 'gleiche Branche'],
+    'tb.ss.top': ['Open controls with the most points', 'Offene Maßnahmen mit den meisten Punkten'], 'tb.ss.thirdParty': ['Controls claimed as resolved through a third party', 'Als durch Drittanbieter erledigt markierte Maßnahmen'],
+    'tb.ss.thirdParty.note': ['Secure Score grants these points without checking anything. Verify each claim.', 'Secure Score vergibt diese Punkte ohne jede Prüfung. Jede Angabe prüfen.'],
+    'tb.ss.ignored': ['Controls with risk accepted', 'Maßnahmen mit akzeptiertem Risiko'],
+    'tb.ss.col.control': ['Control', 'Maßnahme'], 'tb.ss.col.points': ['Points', 'Punkte'], 'tb.ss.col.open': ['Open', 'Offen'], 'tb.ss.col.cost': ['Cost', 'Aufwand'], 'tb.ss.col.impact': ['User impact', 'Benutzerauswirkung'], 'tb.ss.col.by': ['Set by', 'Gesetzt von'], 'tb.ss.col.action': ['Action', 'Aktion'],
+    'tb.ss.open': ['Open', 'Öffnen'], 'tb.ss.none': ['No open controls.', 'Keine offenen Maßnahmen.'],
     'dg.source': ['Classification from the fields and sections Microsoft provides – no AI. Texts from Microsoft are in English.', 'Einordnung aus den Feldern und Abschnitten, die Microsoft liefert – ohne KI. Texte von Microsoft sind auf Englisch.'],
     'dg.unavailable': ['The message center could not be read in the last run – see the notices below. The list shows the state of {0}.', 'Das Nachrichtencenter konnte im letzten Lauf nicht gelesen werden – siehe Hinweise unten. Die Liste zeigt den Stand vom {0}.'],
     'dg.unavailable.never': ['The message center could not be read yet – see the notices below. The feature needs the permission ServiceMessage.Read.All.', 'Das Nachrichtencenter konnte noch nicht gelesen werden – siehe Hinweise unten. Die Funktion benötigt das Recht ServiceMessage.Read.All.'],
@@ -244,6 +265,23 @@
     'dvc.note': ['Device control is supported on Windows 10/11 and macOS, not on servers. Policy events are only written for policies with an audit entry, and Microsoft caps them at 300 per device and day. Device control configured by Group Policy is not visible here.', 'Device Control wird auf Windows 10/11 und macOS unterstützt, nicht auf Servern. Richtlinien-Ereignisse entstehen nur bei Richtlinien mit Audit-Eintrag, und Microsoft begrenzt sie auf 300 pro Gerät und Tag. Per Gruppenrichtlinie konfiguriertes Device Control ist hier nicht sichtbar.'],
     'dis.lede': ['Automatic attack disruption contains compromised users and devices within minutes – if its prerequisites are met. Gapsio checks what can be verified and names what Microsoft only shows in the portal, so nothing is assumed.', 'Automatic Attack Disruption dämmt kompromittierte Benutzer und Geräte binnen Minuten ein – wenn die Voraussetzungen stimmen. Gapsio prüft, was sich prüfen lässt, und benennt, was Microsoft nur im Portal zeigt, damit nichts unterstellt wird.'],
     'dis.fact.gaps': ['gaps found', 'Lücken gefunden'], 'dis.fact.ok': ['checks passed', 'Prüfungen bestanden'], 'dis.fact.manual': ['to check in the portal', 'im Portal zu prüfen'], 'dis.fact.events': ['disruption events (30 days)', 'Disruption-Ereignisse (30 Tage)'],
+    'v.vulnerabilities': ['Exploitable vulnerabilities', 'Ausnutzbare Schwachstellen'],
+    'vr.lede': ['Defender Vulnerability Management already lists every CVE. This view shows where it matters most: CVEs with a public exploit on devices whose Defender protection Gapsio found weakened, or that are reachable from the internet. Sorted by priority.', 'Defender Vulnerability Management listet bereits jede CVE. Diese Ansicht zeigt, wo es am meisten zählt: CVEs mit öffentlichem Exploit auf Geräten, deren Defender-Schutz Gapsio geschwächt vorgefunden hat oder die aus dem Internet erreichbar sind. Nach Priorität sortiert.'],
+    'vr.fact.cves': ['CVEs (CVSS ≥ 7 or exploit)', 'CVEs (CVSS ≥ 7 oder Exploit)'], 'vr.fact.exploitable': ['with public exploit', 'mit öffentlichem Exploit'], 'vr.fact.devices': ['devices affected (listed CVEs)', 'betroffene Geräte (gelistete CVEs)'],
+    'vr.fact.weakened': ['of them with weakened protection', 'davon mit geschwächtem Schutz'], 'vr.fact.high': ['High findings', 'High-Befunde'],
+    'vr.col.cve': ['CVE', 'CVE'], 'vr.col.cvss': ['CVSS', 'CVSS'], 'vr.col.exploit': ['Exploit', 'Exploit'], 'vr.col.devices': ['Devices', 'Geräte'], 'vr.col.weakened': ['Weakened', 'Geschwächt'],
+    'vr.col.inet': ['Internet-facing', 'Aus dem Internet erreichbar'], 'vr.col.update': ['Recommended update', 'Empfohlenes Update'], 'vr.col.priority': ['Priority', 'Priorität'], 'vr.col.finding': ['Finding', 'Befund'],
+    'vr.col.software': ['Software', 'Software'], 'vr.col.published': ['Published', 'Veröffentlicht'], 'vr.col.tags': ['Tags', 'Tags'], 'vr.col.reasons': ['Weakened protection', 'Geschwächter Schutz'],
+    'vr.noUpdate': ['none listed', 'keins gelistet'], 'vr.onlyExploit': ['Only with exploit', 'Nur mit Exploit'], 'vr.onlyFinding': ['Only with finding', 'Nur mit Befund'],
+    'vr.none': ['No exploitable or critical/high vulnerability found.', 'Keine ausnutzbare oder kritische/hohe Schwachstelle gefunden.'],
+    'vr.truncated': ['Only the {0} CVEs with the highest risk are listed (GAPSIO_CVE_LIMIT); {1} in total match.', 'Nur die {0} CVEs mit dem höchsten Risiko sind gelistet (GAPSIO_CVE_LIMIT); insgesamt passen {1}.'],
+    'vr.uncorrelated': ['The devices per CVE could not be read in this run – the correlation with the device protection state is missing (see warnings).', 'Die Geräte pro CVE konnten in diesem Lauf nicht gelesen werden – der Abgleich mit dem Geräteschutz fehlt (siehe Warnungen).'],
+    'vr.state.off': ['Needs the Hunting feature (ThreatHunting.Read.All).', 'Benötigt das Feature Hunting (ThreatHunting.Read.All).'],
+    'vr.state.unavailable': ['Not available: the Defender Vulnerability Management tables (DeviceTvmSoftwareVulnerabilities, DeviceTvmSoftwareVulnerabilitiesKB) could not be read. They exist only with Defender Vulnerability Management or Defender for Endpoint P2 – see the warnings of the run.', 'Nicht verfügbar: Die Tabellen von Defender Vulnerability Management (DeviceTvmSoftwareVulnerabilities, DeviceTvmSoftwareVulnerabilitiesKB) konnten nicht gelesen werden. Es gibt sie nur mit Defender Vulnerability Management oder Defender for Endpoint P2 – siehe Warnungen des Laufs.'],
+    'vr.note': ['Priority 0–100: exploit available +40; CVSS ≥ 9 +20 (≥ 7 +10); internet-facing device +15; device with weakened protection +15; high asset value +10. Weakened = Tamper Protection off, antivirus or real-time protection off, passive mode, EDR in block mode off, cloud protection off, ASR rules below target, high-risk local exclusions. No external exploit catalogue (e.g. CISA KEV) is used – “exploit available” comes from Microsoft.', 'Priorität 0–100: Exploit verfügbar +40; CVSS ≥ 9 +20 (≥ 7 +10); Gerät aus dem Internet erreichbar +15; Gerät mit geschwächtem Schutz +15; hoher Asset-Wert +10. Geschwächt = Tamper Protection aus, Virenschutz oder Echtzeitschutz aus, passiver Modus, EDR im Blockmodus aus, Cloud-Schutz aus, ASR-Regeln unter Ziel, riskante lokale Ausschlüsse. Es wird kein externer Exploit-Katalog (z. B. CISA KEV) genutzt – „Exploit verfügbar“ stammt von Microsoft.'],
+    'vr.dv.title': ['Vulnerabilities on this device', 'Schwachstellen auf diesem Gerät'], 'vr.dv.more': ['Top 20 by priority. All CVEs: Defender portal → device → Discovered vulnerabilities.', 'Top 20 nach Priorität. Alle CVEs: Defender-Portal → Gerät → Erkannte Schwachstellen.'],
+    'vr.r.TamperOff': ['Tamper Protection off', 'Tamper Protection aus'], 'vr.r.AvOff': ['antivirus or real-time protection off', 'Virenschutz oder Echtzeitschutz aus'], 'vr.r.Passive': ['passive mode', 'passiver Modus'],
+    'vr.r.EdrBlockOff': ['EDR in block mode off', 'EDR im Blockmodus aus'], 'vr.r.CloudOff': ['cloud protection off', 'Cloud-Schutz aus'], 'vr.r.AsrBelow': ['ASR rules below target', 'ASR-Regeln unter Ziel'], 'vr.r.HighRiskExclusions': ['high-risk local exclusions', 'riskante lokale Ausschlüsse'],
     'diss.Gap': ['gap', 'Lücke'], 'diss.OK': ['OK', 'OK'], 'diss.Review': ['review', 'prüfen'], 'diss.NotMeasurable': ['not measurable', 'nicht messbar'],
     'dis.col.check': ['Prerequisite', 'Voraussetzung'], 'dis.col.result': ['Result', 'Ergebnis'], 'dis.col.where': ['Where to check', 'Wo prüfen'], 'dis.col.action': ['Action', 'Aktion'], 'dis.col.report': ['Outcome', 'Ausgang'],
     'dis.events': ['What disruption did (30 days)', 'Was Disruption getan hat (30 Tage)'], 'dis.events.lede': ['Outcomes of containment on the devices: blocked sign-ins, SMB and RPC access of contained users. The actions themselves are in the Action center.', 'Auswirkungen der Eindämmung auf den Geräten: blockierte Anmeldungen, SMB- und RPC-Zugriffe eingedämmter Benutzer. Die Aktionen selbst stehen im Action Center.'],
@@ -290,7 +328,7 @@
     'demo.notice': ['Interactive demo with pseudonymised sample data · Self-hosted in your Azure subscription', 'Interaktive Demo mit pseudonymisierten Beispieldaten · Self-Hosted in Ihrer Azure-Subscription'],
     'demo.docs': ['Documentation', 'Dokumentation'], 'demo.github': ['GitHub (MIT)', 'GitHub (MIT)'], 'demo.site': ['Website & pricing', 'Website & Preise'],
     // office module: all-workloads probes on documented hunting columns (back end: OfficePreview.ps1)
-    'mod.officepreview': ['Office 365 (MDO)', 'Office 365 (MDO)'], 'mod.purviewpreview': ['Purview DLP (preview)', 'Purview DLP (Preview)'], 'cat.Office': ['Office 365', 'Office 365'], 'cat.purview': ['Purview DLP', 'Purview DLP'],
+    'mod.officepreview': ['Office 365 (MDO)', 'Office 365 (MDO)'], 'mod.purviewpreview': ['Purview DLP (preview)', 'Purview DLP (Preview)'], 'cat.Office': ['Office 365', 'Office 365'], 'cat.MailPolicy': ['Mail policies', 'E-Mail-Richtlinien'], 'cat.purview': ['Purview DLP', 'Purview DLP'],
     'om.oldData': ['This data is from an older Gapsio version – run the Office module once to see the current checks.', 'Diese Daten stammen aus einer älteren Gapsio-Version – das Office-Modul einmal ausführen, um die aktuellen Prüfungen zu sehen.'],
     'om.kpi.inbox': ['phish/malware still in inboxes', 'Phishing/Malware noch in Posteingängen'], 'om.kpi.allowed': ['threats let through by an allow', 'Bedrohungen durch ein Allow durchgelassen'], 'om.kpi.clicks': ['clicks past the Safe Links warning', 'Klicks an der Safe-Links-Warnung vorbei'],
     'om.kpi.spoof': ['spoofs of your own domains delivered', 'zugestellte Fälschungen eigener Domänen'], 'om.kpi.zap': ['messages removed by ZAP', 'von ZAP entfernte Nachrichten'],
@@ -408,7 +446,7 @@
     'r.bypass': ['Full access outside unified RBAC', 'Vollzugriff außerhalb von Unified RBAC'],
     'r.bypass.lede': ['These Entra roles keep access to the whole Defender portal regardless of unified RBAC – they do not appear in the role table above.', 'Diese Entra-Rollen behalten Zugriff auf das gesamte Defender-Portal unabhängig von Unified RBAC – in der Rollentabelle oben erscheinen sie nicht.'],
     'si.title': ['Sign-in reality', 'Anmelde-Realität'],
-    'si.lede': ['Successful Entra sign-ins of the last {0} days that Conditional Access should have stopped: legacy authentication, risky sign-ins, interactive sign-ins without any policy and sign-ins without MFA from devices that are not compliant. Privileged accounts come first.', 'Erfolgreiche Entra-Anmeldungen der letzten {0} Tage, die Conditional Access hätte stoppen sollen: Legacy-Authentifizierung, riskante Anmeldungen, interaktive Anmeldungen ohne jede Richtlinie und Anmeldungen ohne MFA von nicht konformen Geräten. Privilegierte Konten stehen oben.'],
+    'si.lede': ['Successful Entra sign-ins of the last {0} days that Conditional Access should have stopped: legacy authentication, risky sign-ins, interactive sign-ins without any policy, sign-ins without MFA from devices that are not compliant and the device code flow. Privileged accounts come first.', 'Erfolgreiche Entra-Anmeldungen der letzten {0} Tage, die Conditional Access hätte stoppen sollen: Legacy-Authentifizierung, riskante Anmeldungen, interaktive Anmeldungen ohne jede Richtlinie, Anmeldungen ohne MFA von nicht konformen Geräten und der Gerätecode-Flow. Privilegierte Konten stehen oben.'],
     'si.summary': ['Legacy authentication: {0} account(s) · risky: {1} · no Conditional Access: {2} · no MFA, unmanaged device: {3} · privileged accounts affected: {4}', 'Legacy-Authentifizierung: {0} Konto/Konten · riskant: {1} · ohne Conditional Access: {2} · ohne MFA, nicht verwaltetes Gerät: {3} · betroffene privilegierte Konten: {4}'],
     'si.off': ['Needs the feature Advanced Hunting (ThreatHunting.Read.All).', 'Benötigt das Feature Advanced Hunting (ThreatHunting.Read.All).'],
     'si.unavailable': ['The table EntraIdSignInEvents could not be read – it needs Entra ID P2 (see notices below).', 'Die Tabelle EntraIdSignInEvents war nicht lesbar – sie setzt Entra ID P2 voraus (siehe Hinweise unten).'],
@@ -416,7 +454,17 @@
     'si.truncated': ['Only the 5,000 accounts with the most sign-ins are shown.', 'Es werden nur die 5.000 Konten mit den meisten Anmeldungen gezeigt.'],
     'si.none': ['No successful sign-in that bypassed Conditional Access – good.', 'Keine erfolgreiche Anmeldung an Conditional Access vorbei – gut.'],
     'si.kind': ['Pattern', 'Muster'], 'si.signIns': ['Sign-ins', 'Anmeldungen'], 'si.apps': ['Apps / clients', 'Apps / Clients'], 'si.countries': ['Countries', 'Länder'], 'si.onlyPriv': ['Only privileged accounts', 'Nur privilegierte Konten'], 'si.privileged': ['privileged', 'privilegiert'], 'si.last': ['Last sign-in', 'Letzte Anmeldung'],
-    'sik.legacy': ['Legacy authentication', 'Legacy-Authentifizierung'], 'sik.risky': ['Risky sign-in', 'Riskante Anmeldung'], 'sik.noca': ['No Conditional Access', 'Ohne Conditional Access'], 'sik.singlefactor': ['No MFA, unmanaged device', 'Ohne MFA, nicht verwaltetes Gerät'],
+    'sik.legacy': ['Legacy authentication', 'Legacy-Authentifizierung'], 'sik.risky': ['Risky sign-in', 'Riskante Anmeldung'], 'sik.noca': ['No Conditional Access', 'Ohne Conditional Access'], 'sik.singlefactor': ['No MFA, unmanaged device', 'Ohne MFA, nicht verwaltetes Gerät'], 'sik.devicecode': ['Device code flow', 'Gerätecode-Flow'],
+    'si.dc': ['Device code flow (Entra sign-in logs): {0} account(s) · {1} sign-in(s) · privileged: {2}', 'Gerätecode-Flow (Entra-Anmeldeprotokolle): {0} Konto/Konten · {1} Anmeldung(en) · privilegiert: {2}'],
+    'si.dcTruncated': ['Only the newest 5,000 device code sign-ins were evaluated.', 'Ausgewertet wurden nur die neuesten 5.000 Gerätecode-Anmeldungen.'],
+    'si.logUnavailable': ['The Entra sign-in logs could not be read – they need Entra ID P1 and AuditLog.Read.All (see notices below). Device code flow and sign-in methods are unknown.', 'Die Entra-Anmeldeprotokolle waren nicht lesbar – sie setzen Entra ID P1 und AuditLog.Read.All voraus (siehe Hinweise unten). Gerätecode-Flow und Anmeldemethoden sind unbekannt.'],
+    'si.pm.title': ['Privileged accounts: how they really sign in', 'Privilegierte Konten: wie sie sich wirklich anmelden'],
+    'si.pm.lede': ['Accounts with an active, tenant-wide assignment of a highly privileged Entra role and the methods of their successful interactive sign-ins in the last {0} days. Phishing-resistant: passkey (FIDO2), Windows Hello for Business, platform credential for macOS, certificate-based authentication.', 'Konten mit aktiver, mandantenweiter Zuweisung einer hoch privilegierten Entra-Rolle und die Methoden ihrer erfolgreichen interaktiven Anmeldungen der letzten {0} Tage. Phishing-resistent: Passkey (FIDO2), Windows Hello for Business, Plattform-Anmeldeinformationen für macOS, zertifikatbasierte Authentifizierung.'],
+    'si.pm.summary': ['{0} privileged account(s) · phishing-resistant only: {1} · not phishing-resistant: {2} · no sign-in: {3} · unknown: {4}', '{0} privilegierte(s) Konto/Konten · nur phishing-resistent: {1} · nicht phishing-resistent: {2} · keine Anmeldung: {3} · unbekannt: {4}'],
+    'si.pm.none': ['No account with an active, tenant-wide assignment of a highly privileged Entra role found.', 'Kein Konto mit aktiver, mandantenweiter Zuweisung einer hoch privilegierten Entra-Rolle gefunden.'],
+    'si.pm.roles': ['Roles', 'Rollen'], 'si.pm.methods': ['Methods used', 'Genutzte Methoden'], 'si.pm.pr': ['Phishing-resistant', 'Phishing-resistent'], 'si.pm.onlyWeak': ['Only not phishing-resistant', 'Nur nicht phishing-resistent'],
+    'si.pm.weak': ['not phishing-resistant: {0}', 'nicht phishing-resistent: {0}'],
+    'sipr.yes': ['Yes', 'Ja'], 'sipr.no': ['No', 'Nein'], 'sipr.nosignin': ['No sign-in', 'Keine Anmeldung'], 'sipr.unknown': ['Unknown', 'Unbekannt'],
     'r.level': ['Impact', 'Auswirkung'], 'lvl.High': ['Full access', 'Vollzugriff'], 'lvl.Low': ['Read all', 'Alles lesen'],
     'r.none': ['No unified RBAC assignments found. Is unified RBAC activated in the Defender portal (Permissions → Roles)?', 'Keine Unified-RBAC-Zuweisungen gefunden. Ist Unified RBAC im Defender-Portal aktiviert (Berechtigungen → Rollen)?'],
     'au.Used': ['used', 'genutzt'], 'au.Unused': ['never used', 'nie genutzt'], 'au.Unknown': ['no data yet', 'noch keine Daten'],
@@ -446,6 +494,33 @@
     'ch.chart': ['Changes per day', 'Änderungen pro Tag'], 'ch.day': ['Day', 'Tag'], 'ch.chart.hint': ['Hover a day for details, click it to filter the table.', 'Mouse-over zeigt Details zum Tag, ein Klick filtert die Tabelle.'],
     'ch.areas': ['By area', 'Nach Bereich'],
     'v.license': ['Licence', 'Lizenz'],
+    'v.weeklyreport': ['Weekly report', 'Wochenbericht'],
+    'wr.lede': ['A management summary of all modules, sent on a schedule to a Teams workflow or Power Automate flow: open findings now and a week ago, new and resolved findings, the most important open findings, expiring risk acceptances and modules that have stopped running.', 'Eine Management-Zusammenfassung aller Module, die nach Zeitplan an einen Teams-Workflow oder Power-Automate-Flow geht: offene Befunde jetzt und vor einer Woche, neue und behobene Befunde, die wichtigsten offenen Befunde, ablaufende Risikoakzeptanzen und Module, die nicht mehr laufen.'],
+    'wr.status': ['Status', 'Status'], 'wr.on': ['On', 'Ein'], 'wr.off': ['Off', 'Aus'], 'wr.invalid': ['Webhook is not an https URL – nothing is sent', 'Webhook ist keine https-URL – es wird nichts gesendet'],
+    'wr.target': ['Webhook', 'Webhook'], 'wr.src.report': ['GAPSIO_REPORT_WEBHOOK', 'GAPSIO_REPORT_WEBHOOK'], 'wr.src.notify': ['Notification webhook (GAPSIO_NOTIFY_WEBHOOK)', 'Benachrichtigungs-Webhook (GAPSIO_NOTIFY_WEBHOOK)'],
+    'wr.schedule': ['Schedule (UTC)', 'Zeitplan (UTC)'], 'wr.lang': ['Language', 'Sprache'],
+    'wr.last': ['Last sent', 'Zuletzt gesendet'], 'wr.lastSched': ['Last scheduled report', 'Letzter geplanter Bericht'], 'wr.never': ['never', 'nie'],
+    'wr.res.sent': ['sent', 'gesendet'], 'wr.res.failed': ['failed', 'fehlgeschlagen'], 'wr.trig.schedule': ['schedule', 'Zeitplan'], 'wr.trig.test': ['test by {0}', 'Test von {0}'],
+    'wr.off.hint': ['The weekly report is off. Set the app setting GAPSIO_REPORT_WEBHOOK to the URL of a Teams workflow or Power Automate flow (https), or to “notify” to use the notification webhook. See the documentation: Weekly report.', 'Der Wochenbericht ist aus. Setzen Sie die App-Einstellung GAPSIO_REPORT_WEBHOOK auf die URL eines Teams-Workflows oder Power-Automate-Flows (https) oder auf „notify“, um den Benachrichtigungs-Webhook zu verwenden. Siehe Dokumentation: Wochenbericht.'],
+    'wr.once': ['A scheduled report is sent at most once within {0} hours. A test report does not change that.', 'Ein geplanter Bericht wird höchstens einmal innerhalb von {0} Stunden gesendet. Ein Testbericht ändert daran nichts.'],
+    'wr.send': ['Send test report now', 'Testbericht jetzt senden'], 'wr.sent': ['Test report sent.', 'Testbericht gesendet.'],
+    'wr.preview': ['Preview', 'Vorschau'], 'wr.preview.hint': ['Built from the current data – this is what the next report would contain.', 'Aus den aktuellen Daten erstellt – so sähe der nächste Bericht aus.'],
+    'wr.attention': ['Needs attention', 'Handlungsbedarf'], 'wr.none': ['Nothing that needs attention.', 'Nichts, was Handlungsbedarf hat.'],
+    'wr.open': ['Open findings (not accepted)', 'Offene Befunde (nicht akzeptiert)'], 'wr.vs': ['{0} days ago', 'vor {0} Tagen'],
+    'wr.new': ['New', 'Neu'], 'wr.resolved': ['Resolved', 'Behoben'], 'wr.unassigned': ['High/Critical without assignee', 'Hoch/Kritisch ohne Zuständige'], 'wr.warnings': ['Notices in the last runs', 'Hinweise in den letzten Läufen'],
+    'wr.module': ['Module', 'Modul'], 'wr.lastRun': ['Last run', 'Letzter Lauf'], 'wr.stale': ['not run for more than {0} hours', 'seit mehr als {0} Stunden nicht gelaufen'],
+    'wr.top': ['Top open High/Critical findings', 'Wichtigste offene Befunde (Hoch/Kritisch)'], 'wr.assignee': ['Assignee', 'Zuständig'],
+    'wr.expiring': ['Risk acceptances expiring within {0} days', 'Risikoakzeptanzen, die in {0} Tagen ablaufen'], 'wr.expired': ['Expired risk acceptances', 'Abgelaufene Risikoakzeptanzen'],
+    'wr.owner': ['Owner', 'Verantwortlich'], 'wr.expires': ['Expires', 'Läuft ab'],
+    'nav.fleet': ['Customers (MSP)', 'Kunden (MSP)'], 'v.fleet': ['All tenants', 'Alle Tenants'], 'tenant': ['Tenant', 'Tenant'], 'tenant.home': ['Own tenant', 'Eigener Tenant'],
+    'tenant.switched': ['Switched to {0}.', 'Gewechselt zu {0}.'], 'tenant.reset': ['The selected tenant is no longer configured – back to the own tenant.', 'Der gewählte Tenant ist nicht mehr eingerichtet – zurück zum eigenen Tenant.'],
+    'fl.lede': ['Every tenant this installation reads, with the open findings of its latest runs. Open a tenant to work in it – all views, reports and licence settings then apply to that tenant.', 'Alle Tenants, die diese Installation liest, mit den offenen Befunden ihrer letzten Läufe. Öffnen Sie einen Tenant, um darin zu arbeiten – alle Ansichten, Berichte und Lizenzeinstellungen gelten dann für diesen Tenant.'],
+    'fl.tenants': ['Tenants', 'Tenants'], 'fl.critical': ['with critical findings', 'mit kritischen Befunden'], 'fl.stale': ['with stale data', 'mit veralteten Daten'], 'fl.unlicensed': ['without a valid licence', 'ohne gültige Lizenz'],
+    'fl.c.name': ['Tenant', 'Tenant'], 'fl.c.open': ['Open findings', 'Offene Befunde'], 'fl.c.last': ['Last run', 'Letzter Lauf'], 'fl.c.status': ['Data', 'Daten'], 'fl.c.lic': ['Licence', 'Lizenz'],
+    'fl.ok': ['Current', 'Aktuell'], 'fl.stale.mods': ['Stale: {0}', 'Veraltet: {0}'], 'fl.never': ['Never run', 'Noch nie gelaufen'], 'fl.open': ['Open', 'Öffnen'],
+    'fl.run.all': ['Run all tenants', 'Alle Tenants ausführen'], 'fl.run.queued': ['Runs queued for {0} tenant(s).', 'Läufe für {0} Tenant(s) eingereiht.'], 'fl.error': ['Not readable: {0}', 'Nicht lesbar: {0}'],
+    'fl.stale.help': ['A module counts as stale when it has not completed a run within {0} hours (GAPSIO_FLEET_STALE_HOURS).', 'Ein Modul gilt als veraltet, wenn es binnen {0} Stunden keinen Lauf abgeschlossen hat (GAPSIO_FLEET_STALE_HOURS).'],
+    'fl.none': ['No tenants configured.', 'Keine Tenants eingerichtet.'],
     'lic.lede': ['Gapsio checks the licence offline – it never calls home. Without a valid licence Gapsio runs as Community edition: all checks run, summaries and charts are complete, but every list shows only its first {0} entries in clear – the rest is masked on the server. The assistant needs a licence.', 'Gapsio prüft die Lizenz offline – es wird nichts nach Hause gemeldet. Ohne gültige Lizenz läuft Gapsio als Community-Edition: alle Prüfungen laufen, Zusammenfassungen und Diagramme sind vollständig, aber jede Liste zeigt nur die ersten {0} Einträge im Klartext – der Rest wird serverseitig maskiert. Der Assistent braucht eine Lizenz.'],
     'lic.assistant': ['The assistant is switched on in this installation but needs a licence: it summarises the whole tenant and cannot be limited to the first entries. It appears in the portal as soon as a valid licence key is entered.', 'Der Assistent ist in dieser Installation eingeschaltet, braucht aber eine Lizenz: Er fasst den ganzen Tenant zusammen und lässt sich nicht auf die ersten Einträge begrenzen. Er erscheint im Portal, sobald ein gültiger Lizenzschlüssel eingetragen ist.'],
     'lic.community.rows': ['Community edition: {0} of {1} entries shown in clear, the rest is masked.', 'Community-Edition: {0} von {1} Einträgen im Klartext, der Rest ist maskiert.'],
@@ -630,6 +705,25 @@
     'ap.title': ['Anti-phish drift', 'Anti-Phishing-Drift'],
     'ap.page.title': ['Anti-phish drift', 'Anti-Phishing-Drift'],
     'pm.page.title': ['Policy map', 'Policy-Map'],
+    'ob.page.title': ['Policy baseline', 'Richtlinien-Baseline'],
+    'ob.lede': ['Your EOP and Defender for Office 365 policies compared with Microsoft\'s Standard and Strict recommendations – setting by setting, read with the Exchange Online admin API (read-only).', 'Ihre EOP- und Defender-for-Office-365-Richtlinien im Vergleich mit den Standard- und Strict-Empfehlungen von Microsoft – Einstellung für Einstellung, gelesen über die Exchange Online Admin API (nur lesend).'],
+    'ob.disabled': ['The policy baseline is opt-in. It needs the feature OfficePolicies (setting GAPSIO_FEATURES contains exo): ./setup/Grant-GapsioPermissions.ps1 -Features …,OfficePolicies grants Exchange.ManageAsApp and the read-only role Global Reader.', 'Die Richtlinien-Baseline ist optional. Sie braucht das Feature OfficePolicies (Einstellung GAPSIO_FEATURES enthält exo): ./setup/Grant-GapsioPermissions.ps1 -Features …,OfficePolicies vergibt Exchange.ManageAsApp und die schreibgeschützte Rolle Globaler Leser.'],
+    'ob.unavailable': ['The policies could not be read: {0}', 'Die Richtlinien konnten nicht gelesen werden: {0}'],
+    'ob.partial': ['Read partly: {0}', 'Teilweise gelesen: {0}'],
+    'ob.stale': ['Showing the values last read on {0}.', 'Angezeigt werden die zuletzt am {0} gelesenen Werte.'],
+    'ob.kpi.evaluated': ['policies evaluated', 'Richtlinien bewertet'], 'ob.kpi.below': ['settings below Standard', 'Einstellungen unter Standard'],
+    'ob.kpi.strict': ['settings at Strict', 'Einstellungen auf Strict'], 'ob.kpi.transport': ['mail flow rules bypass filtering', 'Nachrichtenflussregeln umgehen Filter'],
+    'ob.kpi.dkim': ['domains without DKIM', 'Domänen ohne DKIM'], 'ob.kpi.audit': ['mailbox auditing', 'Postfachüberwachung'],
+    'ob.on': ['on', 'an'], 'ob.off': ['off', 'aus'],
+    'ob.policies': ['Policies', 'Richtlinien'], 'ob.settings': ['Settings', 'Einstellungen'],
+    'ob.col.type': ['Type', 'Typ'], 'ob.col.policy': ['Policy', 'Richtlinie'], 'ob.col.state': ['State', 'Status'], 'ob.col.setting': ['Setting', 'Einstellung'],
+    'ob.col.current': ['Current', 'Aktuell'], 'ob.col.standard': ['Standard', 'Standard'], 'ob.col.strict': ['Strict', 'Strict'], 'ob.col.result': ['Result', 'Ergebnis'], 'ob.col.counts': ['Strict / Standard / below', 'Strict / Standard / darunter'],
+    'ob.res.strict': ['Strict', 'Strict'], 'ob.res.standard': ['Standard', 'Standard'], 'ob.res.below': ['Below Standard', 'Unter Standard'], 'ob.res.unknown': ['Unknown', 'Unbekannt'], 'ob.res.na': ['Needs MDO', 'Braucht MDO'],
+    'ob.st.default': ['Default policy', 'Standardrichtlinie'], 'ob.st.builtin': ['Built-in protection', 'Integrierter Schutz'], 'ob.st.preset': ['Preset {0} (managed by Microsoft)', 'Voreinstellung {0} (von Microsoft verwaltet)'],
+    'ob.st.Enabled': ['Applied', 'Angewendet'], 'ob.st.Disabled': ['Rule switched off', 'Regel ausgeschaltet'], 'ob.st.none': ['No rule', 'Keine Regel'], 'ob.st.nobody': ['Covers no one', 'Gilt für niemanden'],
+    'ob.fix': ['How to fix', 'Behebung'], 'ob.why': ['Why', 'Warum'],
+    'ob.source': ['Baseline {0} from Microsoft Learn (page updated {1}):', 'Baseline {0} nach Microsoft Learn (Seite aktualisiert {1}):'],
+    'ob.none': ['No policy was evaluated.', 'Keine Richtlinie bewertet.'],
     'office.goto.antiphish': ['Anti-phish drift has its own page →', 'Anti-Phishing-Drift hat eine eigene Seite →'],
     'office.goto.policymap': ['Policy map has its own page →', 'Die Policy-Map hat eine eigene Seite →'],
     'ap.lede': ['Tracks who changed which anti-phish policy setting (phishing threshold 1–4, impersonation/spoof actions, exclusions) and what happened to phish-classified mail per policy before and after. Settings come from the Exchange admin audit trail; outcomes from mail telemetry.', 'Zeigt, wer welche Anti-Phishing-Einstellung geändert hat (Phishing-Threshold 1–4, Impersonation-/Spoof-Aktionen, Ausnahmen) und was danach mit als Phishing erkannter Post pro Policy passiert ist. Einstellungen stammen aus dem Exchange-Admin-Audit, Ausgänge aus der Mail-Telemetrie.'],
@@ -674,7 +768,7 @@
     'coll.findings': ['Finding', 'Befund'], 'coll.entitlements': ['Permission', 'Recht'], 'coll.audiences': ['Open package', 'Offenes Paket'], 'coll.bypass': ['Entra bypass role', 'Entra-Bypass-Rolle'], 'coll.agents': ['Agent', 'Agent'],
     'coll.blueprints': ['Blueprint', 'Blueprint'], 'coll.policies': ['CA policy', 'CA-Richtlinie'], 'coll.coverage': ['Coverage', 'Abdeckung'],
     // categories, coverage, usage
-    'cat.Coverage': ['Coverage', 'Abdeckung'], 'cat.Hygiene': ['Hygiene', 'Hygiene'], 'cat.Dependency': ['Dependency', 'Abhängigkeit'], 'cat.Updates': ['Updates', 'Updates'], 'cat.Inventory': ['Inventory', 'Inventar'], 'cat.Fleet': ['Fleet', 'Flotte'], 'cat.LeastPrivilege': ['Least privilege', 'Least Privilege'], 'cat.SignIn': ['Sign-in', 'Anmeldung'], 'cat.Response': ['Response', 'Response'], 'cat.Platform': ['macOS / Linux', 'macOS / Linux'],
+    'cat.Coverage': ['Coverage', 'Abdeckung'], 'cat.Hygiene': ['Hygiene', 'Hygiene'], 'cat.Dependency': ['Dependency', 'Abhängigkeit'], 'cat.Updates': ['Updates', 'Updates'], 'cat.Inventory': ['Inventory', 'Inventar'], 'cat.Fleet': ['Fleet', 'Flotte'], 'cat.LeastPrivilege': ['Least privilege', 'Least Privilege'], 'cat.SignIn': ['Sign-in', 'Anmeldung'], 'cat.Response': ['Response', 'Response'], 'cat.Platform': ['macOS / Linux', 'macOS / Linux'], 'cat.Vulnerability': ['Vulnerability', 'Schwachstelle'],
     'cov.NotOnboarded': ['Not onboarded (Intune device)', 'Nicht onboarded (Intune-Gerät)'], 'cov.CanBeOnboarded': ['Discovered, can be onboarded', 'Erkannt, kann onboarded werden'],
     'cov.SensorInactive': ['Sensor inactive', 'Sensor inaktiv'], 'cov.Misconfigured': ['Sensor misconfigured', 'Sensor falsch konfiguriert'],
     'cov.ImpairedCommunications': ['Impaired communications', 'Eingeschränkte Kommunikation'], 'cov.NoSensorData': ['No sensor data', 'Keine Sensordaten'], 'cov.SensorIssue': ['Sensor problem', 'Sensorproblem'],
@@ -788,7 +882,7 @@
 
   const SEV = ['Critical', 'High', 'Medium', 'Low'];
   const SEV_VAR = { Critical: '--sev-krit', High: '--sev-hoch', Medium: '--sev-mittel', Low: '--sev-niedrig' };
-  const state = { me: null, endpoint: null, agents: null, access: null, licensing: null, officePreview: null, purview: null, digest: null, mine: null, changes: {}, runs: null, view: null, acceptances: null, assignments: null };
+  const state = { me: null, endpoint: null, agents: null, access: null, licensing: null, officePreview: null, purview: null, digest: null, tenant: null, mine: null, changes: {}, runs: null, view: null, acceptances: null, assignments: null };
   const modules = () => arr(state.me && state.me.modules).length ? arr(state.me.modules) : ['endpoint', 'agents'];
   const hasMod = (m) => modules().includes(m);
 
@@ -825,6 +919,38 @@
     toast._t = setTimeout(() => el.classList.remove('show'), 4500);
   }
 
+  // ---------- MSP fleet: selected customer tenant (per browser tab) ----------
+  const fleet = { tenant: '' };
+  try { fleet.tenant = sessionStorage.getItem('gapsio-tenant') || ''; } catch { fleet.tenant = ''; }
+  const tenants = () => arr(state.me && state.me.tenants);
+  const hasFleet = () => !!(state.me && state.me.isAdmin && tenants().length > 1);
+  const tenantName = (x) => (x && (x.home ? (x.name || t('tenant.home')) : x.name)) || (x && x.id) || '';
+  function setTenantSelection(id) {
+    fleet.tenant = id || '';
+    try { if (fleet.tenant) sessionStorage.setItem('gapsio-tenant', fleet.tenant); else sessionStorage.removeItem('gapsio-tenant'); } catch { /* storage not available */ }
+  }
+  function resetData() {
+    state.endpoint = state.agents = state.access = state.licensing = state.mine = state.officePreview = state.purview = state.digest = state.tenant = null;
+    state.runs = state.acceptances = state.assignments = null; state.changes = {};
+  }
+  async function switchTenant(id, view) {
+    const home = tenants().find(x => x.home);
+    // The demo has one data set: show what would happen instead of pretending to switch
+    if (window.GAPSIO_DEMO && !(home && id === home.id)) { const sel = $('.tenant-switch select'); if (sel) sel.value = state.me.tenantId; toast(t('demo.tenant')); return; }
+    setTenantSelection(home && id === home.id ? '' : id);
+    resetData();
+    try { state.me = await api('me'); } catch (e) { toast(t('error', e.message)); return; }
+    syncTenant();
+    renderChrome();
+    const target = tenants().find(x => x.id === (fleet.tenant || (home && home.id)));
+    if (view && location.hash !== view) location.hash = view; else await route();
+    if (target) toast(t('tenant.switched', tenantName(target)));
+  }
+  /** After api('me'): drop a selection the server did not accept (tenant removed from GAPSIO_TENANTS, not an admin). */
+  function syncTenant() {
+    if (fleet.tenant && (!hasFleet() || !state.me || state.me.tenantId !== fleet.tenant)) { setTenantSelection(''); toast(t('tenant.reset')); }
+  }
+
   async function api(path, opts = {}) {
     // Demo mode (dist/demo): data comes from demo-data.js instead of the API.
     if (window.GAPSIO_DEMO) {
@@ -837,7 +963,9 @@
       if (key in d) return d[key];
       const e = new Error('No data'); e.status = 404; throw e;
     }
-    const res = await fetch(`api/${path}`, { ...opts, credentials: 'same-origin', referrerPolicy: 'same-origin', headers: { 'X-Gapsio': '1', ...(opts.headers || {}) } });
+    // The fleet overview and "run all tenants" always act from the home tenant
+    const tenantHeader = fleet.tenant && path.split('?')[0] !== 'fleet' && !/[?&]fleet=1\b/.test(path) ? { 'X-Gapsio-Tenant': fleet.tenant } : {};
+    const res = await fetch(`api/${path}`, { ...opts, credentials: 'same-origin', referrerPolicy: 'same-origin', headers: { 'X-Gapsio': '1', ...tenantHeader, ...(opts.headers || {}) } });
     if (res.status === 401) { location.href = '/.auth/login/aad?post_login_redirect_uri=' + encodeURIComponent(location.pathname + location.hash); throw new Error(t('not.signed.in')); }
     let body = null;
     try { body = await res.json(); } catch { body = null; }
@@ -1254,6 +1382,7 @@
         ep.coverage = await loadPages('coverage', ep.coveragePages, maxPages);
         ep.coverageTruncated = Number(ep.coveragePages.pages) > maxPages;
       }
+      if (!ep.vulnerabilities && ep.vulnerabilitiesPages) ep.vulnerabilities = await loadPages('vulnerabilities', ep.vulnerabilitiesPages, 10);
       if (window.GAPSIO_DEMO && /[?&]large\b/.test(location.search) && ep.devices && ep.deviceStats) {
         // Demo of the large-fleet view: the list comes from the emulated paged API
         state.demoDevices = ep.devices;
@@ -1274,6 +1403,7 @@
   async function loadOfficePreview(force) { if (!state.officePreview || force) state.officePreview = await api('officepreview'); return state.officePreview; }
   async function loadPurview(force) { if (!state.purview || force) state.purview = await api('purviewpreview'); return state.purview; }
   async function loadDigest(force) { if (!state.digest || force) state.digest = await api('digest'); return state.digest; }
+  async function loadTenant(force) { if (!state.tenant || force) state.tenant = await api('tenant'); return state.tenant; }
   async function loadAcceptances(force) {
     if (!state.acceptances || force) {
       await Promise.all([
@@ -1441,7 +1571,7 @@
   // Shared helper for Audit Evidence & Executive Report: loads all enabled module snapshots & control mapping
   async function loadAuditContext() {
     const map = await api('controls');
-    const snaps = { endpoint: null, agents: null, access: null, licensing: null, officepreview: null, purviewpreview: null, digest: null };
+    const snaps = { endpoint: null, agents: null, access: null, licensing: null, officepreview: null, purviewpreview: null, digest: null, tenant: null };
     await Promise.all([
       loadEndpoint().then(x => { snaps.endpoint = x; }).catch(() => null),
       hasMod('agents') ? loadAgents().then(x => { snaps.agents = x; }).catch(() => null) : null,
@@ -1449,7 +1579,8 @@
       hasMod('licensing') ? loadLicensing().then(x => { snaps.licensing = x; }).catch(() => null) : null,
       hasMod('officepreview') ? loadOfficePreview().then(x => { snaps.officepreview = x; }).catch(() => null) : null,
       hasMod('purviewpreview') ? loadPurview().then(x => { snaps.purviewpreview = x; }).catch(() => null) : null,
-      hasMod('digest') ? loadDigest().then(x => { snaps.digest = x; }).catch(() => null) : null
+      hasMod('digest') ? loadDigest().then(x => { snaps.digest = x; }).catch(() => null) : null,
+      hasMod('tenant') ? loadTenant().then(x => { snaps.tenant = x; }).catch(() => null) : null
     ]);
     await loadAcceptances();
     const acc = acceptedMap();
@@ -1657,6 +1788,62 @@
     main.append(h('p', { class: 'muted small' }, t('oc.note')));
   }
 
+  /** Office policy baseline: EOP/MDO policies against Microsoft's Standard/Strict values (mailPolicies + mailPolicySummary). */
+  function renderMailPolicies(main, o) {
+    const s = o.mailPolicySummary || {};
+    const rows = arr(o.mailPolicies);
+    if (!s.state || s.state === 'disabled') { main.append(h('div', { class: 'empty' }, t('ob.disabled'))); return; }
+    if (s.state === 'unavailable') main.append(h('div', { class: 'warnings' }, t('ob.unavailable', s.reason || ''), s.stale ? [' ', t('ob.stale', fmtDate(s.staleSince))] : ''));
+    else if (s.state === 'partial') main.append(h('div', { class: 'warnings' }, t('ob.partial', s.reason || ''), h('ul', null, arr(s.cmdlets).filter(c => c && c.status !== 'ok').map(c => h('li', { class: 'small' }, `${c.cmdlet}: ${c.error || ''}`)))));
+    if (!rows.length && s.state === 'unavailable') return;
+    const cat = s.settings || {};
+    const typeName = id => (s.types && s.types[id]) ? tx(s.types[id]) : id;
+    const settingTitle = r => cat[r.settingId] ? tx(cat[r.settingId].title) : r.settingId;
+    const resTag = r => h('span', { class: `chg chg-${r === 'below' ? 'Removed' : (r === 'strict' || r === 'standard') ? 'Added' : 'Changed'}` }, code('ob.res', r));
+    const c = s.counts || {};
+    const fact = (b, l) => h('div', { class: 'fact' }, h('b', null, b), h('span', null, l));
+    const nOrDash = v => v === null || v === undefined ? '–' : num(v);
+    main.append(h('div', { class: 'facts' }, fact(nOrDash(c.evaluated), t('ob.kpi.evaluated')), fact(nOrDash(c.below), t('ob.kpi.below')), fact(nOrDash(c.strict), t('ob.kpi.strict')),
+      fact(nOrDash(s.transportBypass), t('ob.kpi.transport')), fact(nOrDash(s.dkimDisabled), t('ob.kpi.dkim')),
+      fact(s.auditDisabled === true ? t('ob.off') : s.auditDisabled === false ? t('ob.on') : '–', t('ob.kpi.audit'))));
+    const polState = p => p.preset === 'BuiltIn' ? t('ob.st.builtin') : p.preset ? t('ob.st.preset', p.preset) : p.isDefault ? t('ob.st.default') : p.coversNobody ? t('ob.st.nobody') : code('ob.st', p.ruleState);
+    const pols = arr(s.policies);
+    if (pols.length) {
+      main.append(h('h2', null, t('ob.policies')));
+      main.append(dataTable({
+        name: 'office-baseline-policies', rows: pols, search: p => `${p.policy || ''} ${typeName(p.policyType)}`,
+        filters: [{ label: t('ob.col.type'), options: [...new Set(pols.map(p => p.policyType))], optionLabel: typeName, test: (p, v) => p.policyType === v }],
+        columns: [
+          { title: t('ob.col.type'), text: p => typeName(p.policyType) }, { title: t('ob.col.policy'), text: p => p.policy || '–' },
+          { title: t('ob.col.state'), cell: p => (p.coversNobody || (!p.isDefault && !p.preset && p.ruleState !== 'Enabled')) ? h('span', { class: 'tag warn' }, polState(p)) : polState(p), text: polState },
+          { title: t('ob.col.counts'), cell: p => p.applied && !p.preset ? h('span', null, `${num(p.strict || 0)} / ${num(p.standard || 0)} / `, p.below ? h('b', { class: 'bad' }, num(p.below)) : '0') : '–', text: p => p.applied && !p.preset ? `${p.strict || 0} / ${p.standard || 0} / ${p.below || 0}` : '' }]
+      }));
+    }
+    const groups = [];
+    const byPol = new Map();
+    for (const r of rows) { const k = `${r.policyType}|${r.policy}`; if (!byPol.has(k)) { byPol.set(k, []); groups.push(k); } byPol.get(k).push(r); }
+    main.append(h('h2', null, t('ob.settings')));
+    if (!groups.length) { main.append(h('p', { class: 'muted' }, t('ob.none'))); }
+    for (const k of groups) {
+      const list = byPol.get(k);
+      main.append(h('h3', null, `${typeName(list[0].policyType)}: ${list[0].policy || '–'}`));
+      main.append(dataTable({
+        name: `office-baseline-${k.replace(/[^A-Za-z0-9]+/g, '-').toLowerCase()}`, rows: list, search: r => `${settingTitle(r)} ${r.property || ''} ${r.current || ''}`,
+        sort: (a, b) => ['below', 'unknown', 'standard', 'strict', 'na'].indexOf(a.result) - ['below', 'unknown', 'standard', 'strict', 'na'].indexOf(b.result),
+        filters: [{ label: t('ob.col.result'), options: ['below', 'standard', 'strict', 'unknown', 'na'], optionLabel: r => code('ob.res', r), test: (r, v) => r.result === v }],
+        columns: [
+          { title: t('ob.col.setting'), cell: r => h('span', null, settingTitle(r), h('br'), h('span', { class: 'muted small mono' }, r.property || '')), text: r => `${settingTitle(r)} (${r.property || ''})` },
+          { title: t('ob.col.current'), cell: r => h('span', { class: 'mono' }, r.current ?? '–'), text: r => r.current ?? '' },
+          { title: t('ob.col.standard'), cell: r => h('span', { class: 'mono' }, r.standard ?? '–'), text: r => r.standard ?? '' },
+          { title: t('ob.col.strict'), cell: r => h('span', { class: 'mono' }, r.strict ?? '–'), text: r => r.strict ?? '' },
+          { title: t('ob.col.result'), cell: r => resTag(r.result), text: r => code('ob.res', r.result) }],
+        detail: r => { const d = cat[r.settingId]; return d ? h('div', null, h('p', null, h('b', null, `${t('ob.why')}: `), tx(d.rationale)), h('p', null, h('b', null, `${t('ob.fix')}: `), h('span', { class: 'mono' }, tx(d.fix)))) : h('p', { class: 'muted' }, r.settingId); },
+        rowClass: r => r.result === 'below' ? 'chg-row-Removed' : ''
+      }));
+    }
+    if (s.learnUrl) main.append(h('p', { class: 'muted small' }, t('ob.source', s.baselineVersion || '', s.sourceUpdated || ''), ' ', h('a', { href: s.learnUrl, target: '_blank', rel: 'noopener' }, s.learnUrl)));
+  }
+
   function renderPolicyMap(main, rows) {
     const row = k => rows.find(r => r.key === k);
     const section = (key, title, lede, columns, search) => {
@@ -1686,9 +1873,10 @@
     },
 
     async overview(main) {
-      let ep = null, ac = null, ag = null, li = null, of = null, pv = null, dg = null, epErr = null, acErr = null, agErr = null, liErr = null, ofErr = null, pvErr = null, dgErr = null;
+      let ep = null, ac = null, ag = null, li = null, of = null, pv = null, dg = null, tn = null, epErr = null, acErr = null, agErr = null, liErr = null, ofErr = null, pvErr = null, dgErr = null, tnErr = null;
       await Promise.all([
         hasMod('digest') ? loadDigest().then(x => dg = x).catch(e => dgErr = e) : null,
+        hasMod('tenant') ? loadTenant().then(x => tn = x).catch(e => tnErr = e) : null,
         loadEndpoint().then(x => ep = x).catch(e => epErr = e),
         hasMod('agents') ? loadAgents().then(x => ag = x).catch(e => agErr = e) : null,
         hasMod('access') ? loadAccess().then(x => ac = x).catch(e => acErr = e) : null,
@@ -1696,17 +1884,17 @@
         hasMod('officepreview') ? loadOfficePreview().then(x => of = x).catch(e => ofErr = e) : null,
         hasMod('purviewpreview') ? loadPurview().then(x => pv = x).catch(e => pvErr = e) : null]);
       main.append(h('h1', null, t('ov.title')));
-      const unavailable = [['endpoint', epErr], ['agents', agErr], ['access', acErr], ['licensing', liErr], ['officepreview', ofErr], ['purviewpreview', pvErr], ['digest', dgErr]].filter(([, err]) => err);
+      const unavailable = [['endpoint', epErr], ['agents', agErr], ['access', acErr], ['licensing', liErr], ['officepreview', ofErr], ['purviewpreview', pvErr], ['digest', dgErr], ['tenant', tnErr]].filter(([, err]) => err);
       const partial = unavailable.length ? t('ov.partial', unavailable.map(([module]) => code('mod', module)).join(', ')) : '';
       for (const [module, err] of unavailable) main.append(h('h2', null, code('mod', module)), noData(err, module));
-      if (!ep && !ac && !ag && !li && !of && !pv && !dg) return;
+      if (!ep && !ac && !ag && !li && !of && !pv && !dg && !tn) return;
 
-      if (ep || ag || ac || li || of || pv || dg) {
+      if (ep || ag || ac || li || of || pv || dg || tn) {
         await loadAcceptances();
         const acc = acceptedMap();
         const allFindings = [
           ...arr(ep && ep.findings), ...arr(ag && ag.findings), ...arr(ac && ac.findings), ...arr(li && li.findings),
-          ...arr(of && of.findings).filter(f => f && f.key), ...arr(pv && pv.findings).filter(f => f && f.key), ...arr(dg && dg.findings).filter(f => f && f.key)
+          ...arr(of && of.findings).filter(f => f && f.key), ...arr(pv && pv.findings).filter(f => f && f.key), ...arr(dg && dg.findings).filter(f => f && f.key), ...arr(tn && tn.findings).filter(f => f && f.key)
         ].filter(f => f && f.key);
         const counts = {};
         for (const f of allFindings) if (!acc[f.key]) counts[f.severity] = (counts[f.severity] || 0) + 1;
@@ -1784,6 +1972,13 @@
           fact(num(s.new7d), t('ov.dg.new')), fact(num(s.deadlines), t('ov.dg.deadlines')), fact(s.nextDeadline ? fmtDay(s.nextDeadline) : '–', t('ov.dg.next')), fact(num(s.due14d), t('ov.dg.due'))));
       }
 
+      if (tn && tn.summary) {
+        const s = tn.summary, ss = tn.secureScore || {};
+        main.append(h('h2', null, h('a', { href: '#/tenant' }, t('nav.tenant'))), h('div', { class: 'facts' },
+          fact(num(s.pass), t('tb.f.pass')), fact(num(s.fail), t('tb.f.fail')), fact(num(s.unknown), t('tb.f.unknown')),
+          ss.status === 'ok' ? fact(`${num(ss.percent)} %`, t('tb.f.score')) : null));
+      }
+
       const runs = await api('runs').catch(() => []);
       const trend = trendCharts(arr(runs), contentWidth());
       if (trend) main.append(h('h2', null, t('ov.trend')), trend);
@@ -1798,21 +1993,21 @@
             { title: t('col.duration'), text: r => r.durationSec ? `${r.durationSec} s` : '–' }]
         }));
       }
-      const wb = warningsBlock([...arr(ep && ep.warnings), ...arr(ag && ag.warnings), ...arr(ac && ac.warnings), ...arr(li && li.warnings), ...arr(of && of.warnings), ...arr(pv && pv.warnings), ...arr(dg && dg.warnings)]);
+      const wb = warningsBlock([...arr(ep && ep.warnings), ...arr(ag && ag.warnings), ...arr(ac && ac.warnings), ...arr(li && li.warnings), ...arr(of && of.warnings), ...arr(pv && pv.warnings), ...arr(dg && dg.warnings), ...arr(tn && tn.warnings)]);
       if (wb) main.append(wb);
     },
 
     async findings(main, params) {
       main.append(h('h1', null, t('v.findings')), h('p', { class: 'lede' }, t('f.lede')));
-      let ep = null, ag = null, ac = null, li = null, of = null, pv = null, dg = null, err = null;
+      let ep = null, ag = null, ac = null, li = null, of = null, pv = null, dg = null, tn = null, err = null;
       await Promise.all([loadEndpoint().then(x => ep = x).catch(e => err = e), hasMod('agents') ? loadAgents().then(x => ag = x).catch(() => null) : null,
         hasMod('access') ? loadAccess().then(x => ac = x).catch(() => null) : null, hasMod('licensing') ? loadLicensing().then(x => li = x).catch(() => null) : null,
         hasMod('officepreview') ? loadOfficePreview().then(x => of = x).catch(() => null) : null, hasMod('purviewpreview') ? loadPurview().then(x => pv = x).catch(() => null) : null,
-        hasMod('digest') ? loadDigest().then(x => dg = x).catch(() => null) : null]);
-      if (!ep && !ag && !ac && !li && !of && !pv && !dg) { main.append(noData(err, 'endpoint')); return; }
+        hasMod('digest') ? loadDigest().then(x => dg = x).catch(() => null) : null, hasMod('tenant') ? loadTenant().then(x => tn = x).catch(() => null) : null]);
+      if (!ep && !ag && !ac && !li && !of && !pv && !dg && !tn) { main.append(noData(err, 'endpoint')); return; }
       await loadAcceptances();
       const acc = acceptedMap(), asg = assignedMap();
-      const rows = [...arr(ep && ep.findings).map(f => ({ ...f, module: 'endpoint' })), ...arr(ag && ag.findings).map(f => ({ ...f, module: 'agents' })), ...arr(ac && ac.findings).map(f => ({ ...f, module: 'access' })), ...arr(li && li.findings).map(f => ({ ...f, module: 'licensing' })), ...arr(of && of.findings).filter(f => f && f.key).map(f => ({ ...f, module: 'officepreview' })), ...arr(pv && pv.findings).filter(f => f && f.key).map(f => ({ ...f, module: 'purviewpreview' })), ...arr(dg && dg.findings).filter(f => f && f.key).map(f => ({ ...f, module: 'digest' }))].map(f => ({ ...f, accepted: acc[f.key] || null, assigned: asg[f.key] ? asg[f.key].assignee : null }));
+      const rows = [...arr(ep && ep.findings).map(f => ({ ...f, module: 'endpoint' })), ...arr(ag && ag.findings).map(f => ({ ...f, module: 'agents' })), ...arr(ac && ac.findings).map(f => ({ ...f, module: 'access' })), ...arr(li && li.findings).map(f => ({ ...f, module: 'licensing' })), ...arr(of && of.findings).filter(f => f && f.key).map(f => ({ ...f, module: 'officepreview' })), ...arr(pv && pv.findings).filter(f => f && f.key).map(f => ({ ...f, module: 'purviewpreview' })), ...arr(dg && dg.findings).filter(f => f && f.key).map(f => ({ ...f, module: 'digest' })), ...arr(tn && tn.findings).filter(f => f && f.key).map(f => ({ ...f, module: 'tenant' }))].map(f => ({ ...f, accepted: acc[f.key] || null, assigned: asg[f.key] ? asg[f.key].assignee : null }));
       const cats = [...new Set(rows.map(r => r.category))].sort();
       const assignees = [...new Set(rows.filter(r => r.assigned).map(r => r.assigned.displayName))].sort();
       const table = dataTable({
@@ -2115,6 +2310,18 @@
             { title: t('dv.target'), text: r => r.rule.minimum ? `${code('asr', r.rule.minimum)} → ${code('asr', r.rule.recommended || r.rule.minimum)}` : '–' },
             { title: t('dv.effective'), cell: r => modeCell(r.mode), text: r => r.mode === 'n/a' ? t('na') : code('asr', r.mode) }]
         }));
+      }
+
+      if (arr(d.cves).length) {
+        main.append(h('h2', null, h('a', { href: '#/vulnerabilities' }, t('vr.dv.title'))), dataTable({
+          name: `vulnerabilities-${d.deviceName}`, rows: arr(d.cves), sort: (a, b) => (b.priority - a.priority), search: r => `${r.cveId} ${r.update || ''}`,
+          columns: [
+            { title: t('vr.col.priority'), text: r => num(r.priority) },
+            { title: t('vr.col.cve'), text: r => r.cveId },
+            { title: t('vr.col.cvss'), text: r => r.cvss === null || r.cvss === undefined ? '–' : `${r.cvss}${r.severity ? ` · ${r.severity}` : ''}` },
+            { title: t('vr.col.exploit'), cell: r => r.exploit ? h('span', { class: 'state bad' }, t('yes')) : h('span', { class: 'muted' }, t('no')), text: r => r.exploit ? t('yes') : t('no') },
+            { title: t('vr.col.update'), cell: r => r.update ? h('span', { class: 'mono small' }, r.update) : h('span', { class: 'muted small' }, t('vr.noUpdate')), text: r => r.update || '' }]
+        }), h('p', { class: 'muted small' }, t('vr.dv.more')));
       }
 
       const locals = arr(ep.localExclusions).filter(x => x.deviceId === d.deviceId);
@@ -2637,13 +2844,14 @@
 
     async officeantiphish(main, params) { return views.officepreview(main, params, 'antiphish'); },
     async officepolicymap(main, params) { return views.officepreview(main, params, 'policymap'); },
+    async officebaseline(main, params) { return views.officepreview(main, params, 'baseline'); },
     async officechanges(main, params) { return views.officepreview(main, params, 'changes'); },
     async officequarantine(main, params) { return views.officepreview(main, params, 'quarantine'); },
     async officeteams(main, params) { return views.officepreview(main, params, 'teams'); },
     async officeworkloads(main, params) { return views.officepreview(main, params, 'workloads'); },
 
     async officepreview(main, params, section = 'overview') {
-      const pages = { antiphish: ['ap.page.title', 'ap.lede'], policymap: ['pm.page.title', 'office.policyMap.lede'], changes: ['oc.page.title', 'oc.lede'], quarantine: ['oq.page.title', 'oq.lede'], teams: ['ot.page.title', 'ot.lede'], workloads: ['ow.page.title', 'ow.lede'] };
+      const pages = { baseline: ['ob.page.title', 'ob.lede'], antiphish: ['ap.page.title', 'ap.lede'], policymap: ['pm.page.title', 'office.policyMap.lede'], changes: ['oc.page.title', 'oc.lede'], quarantine: ['oq.page.title', 'oq.lede'], teams: ['ot.page.title', 'ot.lede'], workloads: ['ow.page.title', 'ow.lede'] };
       const page = pages[section] || ['office.title', 'office.lede'];
       main.append(h('h1', null, t(page[0])), h('p', { class: 'lede' }, t(page[1])));
       let o; try { o = await loadOfficePreview(); } catch (e) { main.append(noData(e, 'officepreview')); return; }
@@ -2655,6 +2863,7 @@
         fact(fmtDate(o.generatedAt), t('office.collected')), fact(t('office.window', num(o.windowDays || 0)), t('office.probes', num(o.ok || 0), num(o.errors || 0)))));
       if (section === 'antiphish') { renderAntiPhish(main, o, params); return; }
       if (section === 'policymap') { renderPolicyMap(main, rows); return; }
+      if (section === 'baseline') { renderMailPolicies(main, o); return; }
 
       const byKey = Object.fromEntries(rows.map(r => [r.key, r]));
       const okRow = k => byKey[k] && byKey[k].status === 'ok';
@@ -2839,7 +3048,7 @@
           { title: t('f.recommendation'), text: f => tx(f.recommendation) }],
         empty: t('om.findings.none')
       }));
-      main.append(h('p', null, `${t('om.more')}: `, ...['officeantiphish', 'officepolicymap', 'officechanges', 'officequarantine', 'officeteams', 'officeworkloads'].flatMap((v, i) => [i ? ' · ' : '', h('a', { href: `#/${v}` }, t(`v.${v}`))])));
+      main.append(h('p', null, `${t('om.more')}: `, ...['officeantiphish', 'officepolicymap', 'officebaseline', 'officechanges', 'officequarantine', 'officeteams', 'officeworkloads'].flatMap((v, i) => [i ? ' · ' : '', h('a', { href: `#/${v}` }, t(`v.${v}`))])));
 
       const threatTrend = many('threat_trend_daily'), actionTrend = many('action_trend_daily');
       if (threatTrend.length || actionTrend.length) {
@@ -3034,6 +3243,49 @@
         empty: t('dvc.policies.none')
       }));
       main.append(h('p', { class: 'muted small' }, t('dvc.note')));
+    },
+
+    async vulnerabilities(main) {
+      main.append(h('h1', null, t('v.vulnerabilities')), h('p', { class: 'lede' }, t('vr.lede')));
+      let ep; try { ep = await loadEndpoint(); } catch (e) { main.append(noData(e, 'endpoint')); return; }
+      const s = ep.summary && ep.summary.vulnerabilities;
+      if (!s) { main.append(h('div', { class: 'empty' }, t('posture.rerun'))); return; }
+      if (s.state !== 'ok') { main.append(h('div', { class: 'empty' }, t(s.state === 'off' ? 'vr.state.off' : 'vr.state.unavailable'))); return; }
+      const rows = arr(ep.vulnerabilities);
+      const fact = (b, x) => h('div', { class: 'fact' }, h('b', null, b), h('span', null, x));
+      main.append(h('div', { class: 'facts' },
+        fact(num(s.cves), t('vr.fact.cves')), fact(num(s.exploitable), t('vr.fact.exploitable')), fact(num(s.devicesAffected), t('vr.fact.devices')),
+        fact(num(s.weakenedDevices), t('vr.fact.weakened')), fact(num(s.high), t('vr.fact.high'))));
+      if (s.truncated) main.append(h('p', { class: 'muted small' }, t('vr.truncated', num(s.limit), num(s.cves))));
+      if (!s.correlated && rows.length) main.append(h('div', { class: 'warnings' }, t('vr.uncorrelated')));
+      const reasonText = (codes) => arr(codes).map(c => code('vr.r', c)).join(', ');
+      const devList = (r) => arr(r.affected).map(a => h('li', null, deviceLink(a.deviceId, a.deviceName),
+        arr(a.weakenedReasons).length ? [' – ', h('span', { class: 'state bad' }, reasonText(a.weakenedReasons))] : null,
+        a.internetFacing ? [' ', h('span', { class: 'tag warn' }, t('vr.col.inet'))] : null));
+      main.append(dataTable({
+        name: 'exploitable-vulnerabilities', rows, sort: (a, b) => (b.priority - a.priority) || ((b.cvss || 0) - (a.cvss || 0)),
+        search: r => `${r.cveId} ${arr(r.software).join(' ')} ${r.update || ''} ${arr(r.affected).map(a => a.deviceName).join(' ')}`,
+        filters: [
+          { label: t('vr.col.finding'), options: ['High', 'Medium'], optionLabel: v => code('sev', v), test: (r, v) => r.findingSeverity === v },
+          { type: 'check', label: t('vr.onlyExploit'), test: r => r.exploit === true }],
+        columns: [
+          { title: t('vr.col.priority'), cell: r => h('span', null, h('b', null, num(r.priority)), r.findingSeverity ? [' ', sevCell(r.findingSeverity)] : null), text: r => String(r.priority) },
+          { title: t('vr.col.cve'), cell: r => h('span', null, h('a', { href: `https://security.microsoft.com/vulnerabilities/vulnerability/${encodeURIComponent(r.cveId)}/overview`, target: '_blank', rel: 'noopener noreferrer', onclick: (e) => e.stopPropagation() }, r.cveId), arr(r.software).length ? [h('br'), h('span', { class: 'muted small' }, arr(r.software).join('; '))] : null), text: r => r.cveId },
+          { title: t('vr.col.cvss'), cell: r => h('span', null, r.cvss === null || r.cvss === undefined ? '–' : String(r.cvss), r.severity ? [h('br'), h('span', { class: 'muted small' }, r.severity)] : null), text: r => r.cvss === null || r.cvss === undefined ? '' : String(r.cvss) },
+          { title: t('vr.col.exploit'), cell: r => r.exploit ? h('span', { class: 'state bad' }, t('yes')) : h('span', { class: 'muted' }, t('no')), text: r => r.exploit ? t('yes') : t('no') },
+          { title: t('vr.col.devices'), text: r => num(r.devices) },
+          { title: t('vr.col.weakened'), cell: r => r.weakenedDevices ? h('span', { class: 'state bad', title: reasonText(r.weakenedReasons) }, num(r.weakenedDevices)) : h('span', { class: 'muted' }, '0'), text: r => String(r.weakenedDevices || 0) },
+          { title: t('vr.col.inet'), cell: r => r.internetFacingDevices ? h('span', { class: 'state warn' }, num(r.internetFacingDevices)) : h('span', { class: 'muted' }, '0'), text: r => String(r.internetFacingDevices || 0) },
+          { title: t('vr.col.update'), cell: r => r.update ? h('span', { class: 'mono small' }, r.update) : h('span', { class: 'muted small' }, t('vr.noUpdate')), text: r => r.update || '' }],
+        detail: r => h('div', null, dl([
+          [t('vr.col.published'), r.publishedDate ? `${fmtDay(r.publishedDate)}${r.ageDays !== null && r.ageDays !== undefined ? ` (${r.ageDays} d)` : ''}` : null],
+          [t('vr.col.software'), arr(r.software).length ? list(arr(r.software)) : null],
+          [t('vr.col.tags'), arr(r.cveTags).length ? arr(r.cveTags).join(', ') : null],
+          [t('vr.col.reasons'), arr(r.weakenedReasons).length ? reasonText(r.weakenedReasons) : null],
+          [t('f.device'), arr(r.affected).length ? h('ul', { class: 'plain small' }, devList(r), r.devices > arr(r.affected).length ? h('li', { class: 'muted' }, '…') : null) : null]])),
+        empty: t('vr.none')
+      }));
+      main.append(h('p', { class: 'muted small' }, t('vr.note')));
     },
 
     async disruption(main) {
@@ -3417,13 +3669,17 @@
       main.append(h('h2', { id: 'signins' }, t('si.title')));
       const ss = ac.signInSummary;
       if (!ss) main.append(h('p', { class: 'muted small' }, t('si.rerun')));
-      else if (ss.state !== 'ok') main.append(h('p', { class: 'muted small' }, t(ss.state === 'off' ? 'si.off' : 'si.unavailable')));
       else {
+        // Stage 1 (hunting) and stage 2 (Graph sign-in logs) are available independently; older snapshots lack stage 2
+        const huntOk = ss.state === 'ok', stage2 = !!ss.deviceCodeState, dcOk = ss.deviceCodeState === 'ok';
         const si = arr(ac.signIns);
-        const kinds = ['legacy', 'risky', 'noca', 'singlefactor'];
-        main.append(h('p', { class: 'lede' }, t('si.lede', ss.days || 30)),
-          h('p', { class: 'muted small' }, t('si.summary', num(ss.legacyAccounts), num(ss.riskyAccounts), num(ss.noCaAccounts), num(ss.singleFactorAccounts), num(ss.privilegedAccounts)), ss.truncated ? [h('br'), t('si.truncated')] : null));
-        main.append(dataTable({
+        const kinds = ['devicecode', 'legacy', 'risky', 'noca', 'singlefactor'];
+        main.append(h('p', { class: 'lede' }, t('si.lede', ss.days || 30)));
+        if (huntOk) main.append(h('p', { class: 'muted small' }, t('si.summary', num(ss.legacyAccounts), num(ss.riskyAccounts), num(ss.noCaAccounts), num(ss.singleFactorAccounts), num(ss.privilegedAccounts)), ss.truncated ? [h('br'), t('si.truncated')] : null));
+        else main.append(h('p', { class: 'muted small' }, t(ss.state === 'off' ? 'si.off' : 'si.unavailable')));
+        if (dcOk) main.append(h('p', { class: 'muted small' }, t('si.dc', num(ss.deviceCodeAccounts), num(ss.deviceCodeSignIns), num(ss.deviceCodePrivileged)), ss.deviceCodeTruncated ? [h('br'), t('si.dcTruncated')] : null));
+        else if (stage2) main.append(h('p', { class: 'muted small' }, t('si.logUnavailable')));
+        if (huntOk || dcOk || si.length) main.append(dataTable({
           name: 'access-signins', rows: si,
           sort: (a, b) => Number(!!b.privileged) - Number(!!a.privileged) || kinds.indexOf(a.kind) - kinds.indexOf(b.kind) || (b.signIns || 0) - (a.signIns || 0),
           search: r => `${r.upn} ${arr(r.apps).join(' ')} ${arr(r.clients).join(' ')} ${arr(r.privilegedRoles).join(' ')}`,
@@ -3439,6 +3695,31 @@
             { title: t('si.last'), text: r => r.lastSeen ? fmtDay(r.lastSeen) : '–' }],
           empty: t('si.none')
         }));
+        if (stage2) {
+          const pm = arr(ac.privilegedMethods);
+          const prs = ['no', 'unknown', 'nosignin', 'yes'];
+          main.append(h('h3', null, t('si.pm.title')), h('p', { class: 'muted small' }, t('si.pm.lede', ss.days || 30)));
+          if (ss.methodsState === 'none') main.append(h('p', { class: 'muted small' }, t('si.pm.none')));
+          else {
+            main.append(h('p', { class: 'muted small' }, t('si.pm.summary', num(ss.privilegedTotal), num(ss.privilegedPhishingResistant), num(ss.privilegedNotPhishingResistant), num(ss.privilegedNoSignIn), num(ss.privilegedUnknown))));
+            main.append(dataTable({
+              name: 'access-signin-methods', rows: pm,
+              sort: (a, b) => prs.indexOf(a.phishingResistant) - prs.indexOf(b.phishingResistant) || String(a.upn).localeCompare(String(b.upn)),
+              search: r => `${r.upn} ${r.displayName || ''} ${arr(r.roles).join(' ')} ${arr(r.methods).join(' ')}`,
+              filters: [
+                { label: t('si.pm.pr'), options: prs.filter(k => pm.some(r => r.phishingResistant === k)), optionLabel: k => code('sipr', k), test: (r, v) => r.phishingResistant === v },
+                { type: 'check', label: t('si.pm.onlyWeak'), test: r => r.phishingResistant === 'no' }],
+              columns: [
+                { title: t('r.person'), cell: r => h('span', null, r.upn, r.displayName ? [h('br'), h('span', { class: 'muted small' }, r.displayName)] : null), text: r => r.upn },
+                { title: t('si.pm.roles'), cell: r => h('span', { class: 'small' }, arr(r.roles).join(', ')), text: r => arr(r.roles).join(', ') },
+                { title: t('si.pm.methods'), cell: r => h('span', { class: 'small' }, arr(r.methods).join(', ') || '–', arr(r.weakMethods).length ? [h('br'), h('span', { class: 'muted' }, t('si.pm.weak', arr(r.weakMethods).join(', ')))] : null), text: r => arr(r.methods).join(', ') },
+                { title: t('si.pm.pr'), cell: r => h('span', { class: r.phishingResistant === 'no' ? 'tag warn' : 'tag' }, code('sipr', r.phishingResistant)), text: r => code('sipr', r.phishingResistant) },
+                { title: t('si.signIns'), text: r => r.phishingResistant === 'unknown' && !r.signIns ? '–' : num(r.signIns) },
+                { title: t('si.last'), text: r => r.lastSignIn ? fmtDay(r.lastSignIn) : '–' }],
+              empty: t('si.pm.none')
+            }));
+          }
+        }
       }
       const aud = arr(ac.audiences);
       if (aud.length) {
@@ -3772,6 +4053,121 @@
       const wb = warningsBlock(dg.warnings); if (wb) main.append(wb);
     },
 
+    async tenant(main) {
+      main.append(h('h1', null, t('v.tenant')), h('p', { class: 'lede' }, t('tb.lede')), h('p', { class: 'muted small' }, t('tb.source')));
+      let tn; try { tn = await loadTenant(); } catch (e) { main.append(noData(e, 'tenant')); return; }
+      const s = tn.summary || {}, ss = tn.secureScore || {};
+      const fact = (b, sub) => h('div', { class: 'fact' }, h('b', null, b), h('span', null, sub));
+      main.append(h('div', { class: 'facts' }, fact(num(s.pass), t('tb.f.pass')), fact(num(s.fail), t('tb.f.fail')), fact(num(s.unknown), t('tb.f.unknown')),
+        ss.status === 'ok' ? fact(`${num(ss.percent)} %`, `${t('tb.f.score')} · ${t('tb.f.points', num(ss.currentScore), num(ss.maxScore))}`) : null,
+        ss.status === 'ok' && ss.trendDelta !== null && ss.trendDelta !== undefined ? fact(`${ss.trendDelta > 0 ? '+' : ''}${num(ss.trendDelta)}`, t('tb.f.delta', num(ss.trendDays))) : null,
+        ss.status === 'ok' && arr(ss.thirdParty).length ? fact(num(ss.thirdPartyPoints), t('tb.f.thirdParty')) : null));
+
+      const checks = arr(tn.checks);
+      const resRank = { Fail: 0, Unknown: 1, Pass: 2 };
+      const resCell = (r) => h('span', { class: `state ${r.result === 'Pass' ? 'good' : r.result === 'Fail' ? 'bad' : 'warn'}` }, code('tbr', r.result));
+      const refs = (r) => [r.references && r.references.cis ? `CIS ${r.references.cis}` : null, r.references && r.references.scuba ? r.references.scuba : null].filter(Boolean).join(' · ') || '–';
+      main.append(h('h2', null, t('tb.checks')), dataTable({
+        name: 'tenant', rows: checks, sort: (a, b) => (resRank[a.result] - resRank[b.result]) || (sevRank(a.severity) - sevRank(b.severity)),
+        search: r => `${r.checkId} ${tx(r.title)} ${tx(r.evidence)} ${refs(r)}`,
+        filters: [
+          { label: t('tb.filter.result'), options: ['Fail', 'Unknown', 'Pass'].filter(v => checks.some(r => r.result === v)), optionLabel: v => code('tbr', v), test: (r, v) => r.result === v },
+          { label: t('tb.filter.area'), options: [...new Set(checks.map(r => r.area).filter(Boolean))], optionLabel: v => code('tba', v), test: (r, v) => r.area === v }],
+        columns: [
+          { title: t('tb.col.result'), cell: resCell, text: r => code('tbr', r.result) },
+          { title: t('tb.col.check'), cell: r => h('span', null, tx(r.title), h('br'), h('span', { class: 'muted small' }, tx(r.evidence))), text: r => `${tx(r.title)} – ${tx(r.evidence)}` },
+          { title: t('tb.col.area'), text: r => code('tba', r.area) },
+          { title: t('tb.col.refs'), text: refs },
+          { title: t('tb.col.severity'), cell: r => sevCell(r.severity), text: r => code('sev', r.severity) }],
+        detail: r => dl([[t('tb.d.evidence'), tx(r.evidence)], [t('tb.d.rationale'), tx(r.rationale)], [t('tb.d.fix'), tx(r.fix)], [t('tb.d.id'), h('span', { class: 'mono' }, r.checkId || '')],
+          [t('tb.d.learn'), /^https:\/\/learn\.microsoft\.com\//.test(r.learnUrl || '') ? h('a', { href: r.learnUrl, target: '_blank', rel: 'noopener noreferrer' }, r.learnUrl) : null]]),
+        empty: t('tb.none')
+      }));
+
+      main.append(h('h2', null, t('tb.ss')));
+      if (ss.status === 'unavailable') main.append(h('div', { class: 'card' }, t('tb.ss.unavailable', ss.error || t('unknown.error'))));
+      else if (ss.status !== 'ok') main.append(h('div', { class: 'card' }, t('tb.ss.empty')));
+      else {
+        const hist = arr(ss.history);
+        if (hist.length > 1) {
+          main.append(columnChart({
+            width: Math.min(contentWidth(), 900), title: t('tb.ss.trend', hist.length),
+            buckets: hist.map(x => ({ id: x.date, label: dayShort(x.date), title: `${dayLong(x.date)} · ${t('tb.f.points', num(x.score), num(x.maxScore))}`, values: { percent: Number(x.percent) || 0 } })),
+            keys: [{ id: 'percent', label: t('tb.ss.percent'), color: 'var(--sev-ok)' }]
+          }));
+        }
+        const avg = arr(ss.averages).filter(a => a && a.basis);
+        if (avg.length) main.append(h('p', { class: 'muted small' }, t('tb.ss.averages', avg.map(a => `${code('tbb', a.basis)} ${num(a.averageScore)}`).join(' · '))));
+        const ctlCols = (extra) => [
+          { title: t('tb.ss.col.control'), cell: r => h('span', null, r.title || r.controlName, h('br'), h('span', { class: 'muted small' }, [r.category, r.service].filter(Boolean).join(' · '))), text: r => `${r.title} ${r.category || ''} ${r.service || ''}` },
+          { title: t('tb.ss.col.points'), text: r => `${num(r.score)} / ${num(r.maxScore)}` },
+          ...extra,
+          { title: t('tb.ss.col.action'), cell: r => /^https:\/\//.test(r.actionUrl || '') ? h('a', { href: r.actionUrl, target: '_blank', rel: 'noopener noreferrer' }, t('tb.ss.open')) : '–', text: r => r.actionUrl || '' }];
+        main.append(h('h3', null, t('tb.ss.top')), dataTable({
+          name: 'tenant-securescore', rows: arr(ss.topControls), search: r => `${r.title} ${r.controlName} ${r.category}`,
+          columns: ctlCols([
+            { title: t('tb.ss.col.open'), text: r => num(Math.round(((Number(r.maxScore) || 0) - (Number(r.score) || 0)) * 100) / 100) },
+            { title: t('tb.ss.col.cost'), text: r => r.implementationCost || '–' },
+            { title: t('tb.ss.col.impact'), text: r => r.userImpact || '–' }]),
+          empty: t('tb.ss.none')
+        }));
+        if (arr(ss.thirdParty).length) {
+          main.append(h('h3', null, t('tb.ss.thirdParty')), h('p', { class: 'muted small' }, t('tb.ss.thirdParty.note')), dataTable({
+            name: 'tenant-thirdparty', rows: arr(ss.thirdParty), search: r => `${r.title} ${r.stateBy || ''} ${r.stateComment || ''}`,
+            columns: ctlCols([{ title: t('tb.ss.col.by'), cell: r => h('span', null, r.stateBy || '–', h('br'), h('span', { class: 'muted small' }, r.stateAt ? fmtDate(r.stateAt) : '')), text: r => `${r.stateBy || ''} ${r.stateAt || ''}` }])
+          }));
+        }
+        if (arr(ss.ignored).length) {
+          main.append(h('h3', null, t('tb.ss.ignored')), dataTable({
+            name: 'tenant-ignored', rows: arr(ss.ignored), search: r => `${r.title} ${r.stateBy || ''} ${r.stateComment || ''}`,
+            columns: ctlCols([{ title: t('tb.ss.col.by'), cell: r => h('span', null, r.stateBy || '–', h('br'), h('span', { class: 'muted small' }, r.stateComment || '')), text: r => `${r.stateBy || ''} ${r.stateComment || ''}` }])
+          }));
+        }
+      }
+      const wb = warningsBlock(tn.warnings); if (wb) main.append(wb);
+    },
+
+    async fleet(main) {
+      main.append(h('h1', null, t('v.fleet')), h('p', { class: 'lede' }, t('fl.lede')));
+      let f; try { f = await api('fleet'); } catch (e) { main.append(noData(e, 'all')); return; }
+      const rows = arr(f.tenants);
+      const unlicensed = rows.filter(r => !r.license || !['Valid', 'ExpiringSoon'].includes(r.license.status));
+      const tile = (n, label, cls) => h('div', { class: `fleet-kpi${cls && n ? ` ${cls}` : ''}` }, h('b', null, num(n)), h('span', null, label));
+      main.append(h('div', { class: 'fleet-kpis' },
+        tile(rows.length, t('fl.tenants')),
+        tile(rows.filter(r => r.findings && r.findings.Critical > 0).length, t('fl.critical'), 'bad'),
+        tile(rows.filter(r => arr(r.stale).length || r.error).length, t('fl.stale'), 'warn'),
+        tile(unlicensed.length, t('fl.unlicensed'), 'warn')),
+        h('div', { class: 'toolbar' }, h('span', { class: 'spacer' }),
+          h('button', { type: 'button', class: 'primary', onclick: async (e) => {
+            const btn = e.currentTarget; btn.disabled = true;
+            try { const r = await api('run?module=all&fleet=1', { method: 'POST' }); toast(window.GAPSIO_DEMO ? r.message : t('fl.run.queued', num(r.tenants || 1))); }
+            catch (err) { toast(t('run.failed', err.message)); }
+            finally { setTimeout(() => { btn.disabled = false; }, 4000); }
+          } }, t('fl.run.all'))));
+      const sevBadges = (c) => h('span', { class: 'fleet-sev' }, SEV.map(s => h('span', { class: `sev sev-${s}${c && c[s] ? '' : ' zero'}`, title: code('sev', s) }, num(c && c[s]))));
+      const dataCell = (r) => r.error ? h('span', { class: 'state bad', title: r.error }, t('fl.error', r.error))
+        : !r.lastRun ? h('span', { class: 'state warn' }, t('fl.never'))
+          : arr(r.stale).length ? h('span', { class: 'state warn', title: t('fl.stale.help', f.staleHours || 48) }, t('fl.stale.mods', arr(r.stale).join(', ')))
+            : h('span', { class: 'state good' }, t('fl.ok'));
+      const licCell = (r) => !r.license ? h('span', { class: 'muted' }, '–') : h('span', { class: `state ${r.license.status === 'Valid' ? 'good' : r.license.status === 'ExpiringSoon' ? 'warn' : 'bad'}` }, licenseShort(r.license));
+      const score = (r) => r.findings ? r.findings.Critical * 1e6 + r.findings.High * 1e3 + r.findings.Medium : 0;
+      main.append(dataTable({
+        name: 'gapsio-tenants', rows,
+        search: (r) => `${tenantName(r)} ${r.id}`,
+        sort: (a, b) => score(b) - score(a) || tenantName(a).localeCompare(tenantName(b)),
+        columns: [
+          { title: t('fl.c.name'), cell: (r) => h('span', null, h('strong', null, tenantName(r)), h('br'), h('span', { class: 'mono muted' }, r.id)), text: (r) => tenantName(r) },
+          { title: t('fl.c.open'), cell: (r) => sevBadges(r.findings), csv: (r) => SEV.map(s => `${s} ${(r.findings && r.findings[s]) || 0}`).join(', ') },
+          { title: t('fl.c.last'), cell: (r) => r.lastRun ? fmtDate(r.lastRun) : '–', csv: (r) => r.lastRun || '' },
+          { title: t('fl.c.status'), cell: dataCell, csv: (r) => r.error ? `error: ${r.error}` : arr(r.stale).join(' ') || 'current' },
+          { title: t('fl.c.lic'), cell: licCell, csv: (r) => r.license ? r.license.status : '' },
+          { title: '', cell: (r) => h('button', { type: 'button', onclick: (e) => { e.stopPropagation(); switchTenant(r.id, '#/overview'); } }, t('fl.open')), csv: () => '' }
+        ],
+        empty: t('fl.none')
+      }));
+    },
+
     async license(main) {
       main.append(h('h1', null, t('v.license')), h('p', { class: 'lede' }, t('lic.lede', num(communityRows() || 10))));
       if (state.me && state.me.assistantNeedsLicense) main.append(h('div', { class: 'card' }, t('lic.assistant')));
@@ -3794,6 +4190,63 @@
         } catch (err) { toast(t('error', err.message)); }
       });
       main.append(h('h2', null, t('lic.enter')), form);
+    },
+
+    async weeklyreport(main) {
+      main.append(h('h1', null, t('v.weeklyreport')), h('p', { class: 'lede' }, t('wr.lede')));
+      const rl = lang === 'de' ? 'de' : 'en';
+      let d; try { d = await api(`report?lang=${rl}`); } catch (e) { main.append(noData(e, 'endpoint')); return; }
+      const st = (d && d.status) || {};
+      const last = st.last || null;
+      const onOff = st.configured ? (st.valid ? h('span', { class: 'state good' }, t('wr.on')) : h('span', { class: 'state bad' }, t('wr.invalid'))) : h('span', { class: 'state warn' }, t('wr.off'));
+      const lastCell = last ? h('span', null, h('span', { class: `state ${last.result === 'sent' ? 'good' : 'bad'}` }, t(`wr.res.${last.result === 'sent' ? 'sent' : 'failed'}`)),
+        h('span', { class: 'muted' }, ` · ${fmtDate(last.at)} · ${last.trigger === 'test' ? t('wr.trig.test', last.by || '–') : t('wr.trig.schedule')}${last.error ? ` · ${last.error}` : ''}`)) : t('wr.never');
+      main.append(h('div', { class: 'detail card' }, dl([
+        [t('wr.status'), onOff], [t('wr.target'), st.configured ? t(`wr.src.${st.source === 'notify' ? 'notify' : 'report'}`) : null],
+        [t('wr.schedule'), st.schedule ? h('span', { class: 'mono' }, st.schedule) : null], [t('wr.lang'), LANGS[st.lang] || st.lang],
+        [t('wr.last'), lastCell], [t('wr.lastSched'), last && last.lastScheduledAt ? fmtDate(last.lastScheduledAt) : null]])));
+      if (!st.configured) main.append(h('div', { class: 'card' }, t('wr.off.hint')));
+      else {
+        const btn = h('button', { type: 'button', class: 'primary', disabled: st.valid ? null : 'disabled' }, t('wr.send'));
+        btn.addEventListener('click', async () => {
+          btn.disabled = true;
+          try { const r = await api('report/send', { method: 'POST' }); toast(window.GAPSIO_DEMO ? r.message : t('wr.sent')); if (!window.GAPSIO_DEMO) route(); }
+          catch (err) { toast(t('error', err.message)); }
+          finally { setTimeout(() => { btn.disabled = false; }, 4000); }
+        });
+        main.append(h('div', { class: 'accept-actions' }, btn), h('p', { class: 'muted small' }, t('wr.once', st.minHours || 20)));
+      }
+      const p = d && d.preview;
+      if (!p) return;
+      main.append(h('h2', null, t('wr.preview')), h('p', { class: 'muted' }, `${p.period ? p.period.text : ''} · ${t('wr.preview.hint')}`));
+      const att = arr(p.attention);
+      main.append(h('div', { class: 'card' }, h('h3', null, t('wr.attention')), att.length ? h('ul', null, att.map(a => h('li', null, a))) : h('p', { class: 'muted' }, t('wr.none'))));
+      const tot = p.totals || {};
+      const sevs = ['Critical', 'High', 'Medium', 'Low'];
+      const prevText = tot.previous ? sevs.map(s => `${code('sev', s)} ${num(tot.previous[s] || 0)}`).join(' · ') : null;
+      main.append(h('div', { class: 'detail card' }, h('h3', null, t('wr.open')), dl([
+        ...sevs.map(s => [sevCell(s), h('span', null, num((tot.open && tot.open[s]) || 0), tot.delta ? h('span', { class: 'muted' }, ` (${tot.delta[s] > 0 ? '+' : ''}${tot.delta[s]})`) : null)]),
+        [t('wr.vs', (p.period && p.period.days) || 7), prevText],
+        [t('wr.new'), num(tot.new || 0)], [t('wr.resolved'), num(tot.resolved || 0)], [t('wr.unassigned'), num(tot.unassignedHigh || 0)], [t('wr.warnings'), num(tot.warnings || 0)]])));
+      const row = (cells, head) => h('tr', null, cells.map(c => h(head ? 'th' : 'td', head ? { scope: 'col' } : null, c)));
+      const cnt = (o) => o ? sevs.map(s => o[s] || 0).join('/') : '–';
+      main.append(h('div', { class: 'card' }, h('table', null,
+        h('thead', null, row([t('wr.module'), `${t('wr.open')} (C/H/M/L)`, `${t('wr.new')}/${t('wr.resolved')}`, t('wr.lastRun')], true)),
+        h('tbody', null, arr(p.modules).map(m => row([m.name || m.module, cnt(m.open), `${m.new || 0}/${m.resolved || 0}`,
+          m.stale ? h('span', { class: 'state bad' }, `${m.lastRun ? fmtDate(m.lastRun) : t('wr.never')} · ${t('wr.stale', p.staleHours || 48)}`) : fmtDate(m.lastRun)]))))));
+      if (arr(p.top).length) {
+        main.append(h('h3', null, t('wr.top')), h('div', { class: 'card' }, h('table', null,
+          h('thead', null, row([t('f.severity'), t('wr.module'), t('f.finding'), t('wr.assignee')], true)),
+          h('tbody', null, arr(p.top).map(f => row([sevCell(f.severity), f.moduleName || f.module, f.title, f.assignee || '–']))))));
+      }
+      const acc = p.acceptances || {};
+      [['expiring', t('wr.expiring', acc.expiringDays || 14)], ['expired', t('wr.expired')]].forEach(([k, title]) => {
+        if (!arr(acc[k]).length) return;
+        main.append(h('h3', null, title), h('div', { class: 'card' }, h('table', null,
+          h('thead', null, row([t('f.finding'), t('wr.module'), t('wr.owner'), t('wr.expires')], true)),
+          h('tbody', null, arr(acc[k]).map(a => row([a.title, code('mod', a.module), a.owner || '–', fmtDay(a.expires)]))))));
+      });
+      arr(p.notes).forEach(n => main.append(h('p', { class: 'muted' }, n)));
     },
 
     async changes(main, params) {
@@ -3849,22 +4302,24 @@
   };
 
   const NAV = [
-    { group: 'nav.endpoint', admin: true, items: ['overview', 'findings', 'exclusions', 'asr', 'devices', 'baseline', 'conflicts', 'devicecontrol', 'disruption', 'detections'] },
-    { group: 'nav.office', admin: true, module: 'officepreview', items: ['officepreview', 'officeantiphish', 'officepolicymap', 'officechanges', 'officequarantine', 'officeteams', 'officeworkloads'] },
+    { group: 'nav.fleet', admin: true, fleet: true, items: ['fleet'] },
+    { group: 'nav.endpoint', admin: true, items: ['overview', 'findings', 'exclusions', 'asr', 'devices', 'vulnerabilities', 'baseline', 'conflicts', 'devicecontrol', 'disruption', 'detections'] },
+    { group: 'nav.office', admin: true, module: 'officepreview', items: ['officepreview', 'officeantiphish', 'officepolicymap', 'officebaseline', 'officechanges', 'officequarantine', 'officeteams', 'officeworkloads'] },
     { group: 'nav.purview', admin: true, module: 'purviewpreview', items: ['purview', 'purviewdevices', 'purviewlicensing', 'purviewaccess', 'purviewhunting'] },
     { group: 'nav.agents', admin: true, module: 'agents', items: ['agents', 'agentca'] },
     { group: 'nav.access', admin: true, module: 'access', items: ['access', 'whocan'] },
     { group: 'nav.licensing', admin: true, module: 'licensing', items: ['licensing'] },
     { group: 'nav.digest', admin: true, module: 'digest', items: ['digest'] },
+    { group: 'nav.tenant', admin: true, module: 'tenant', items: ['tenant'] },
     { group: 'nav.everyone', admin: false, module: 'access', items: ['mine'] },
     { group: 'nav.history', admin: true, items: ['changes', 'accepted', 'evidence', 'report'] },
-    { group: 'nav.settings', admin: true, items: ['license'] }
+    { group: 'nav.settings', admin: true, items: ['license', 'weeklyreport'] }
   ];
   const VIEW_MODULE = {
     agents: 'agents', agentca: 'agents',
     access: 'access', whocan: 'access', mine: 'access',
-    licensing: 'licensing', digest: 'digest',
-    officepreview: 'officepreview', officeantiphish: 'officepreview', officepolicymap: 'officepreview', officechanges: 'officepreview', officequarantine: 'officepreview', officeteams: 'officepreview', officeworkloads: 'officepreview',
+    licensing: 'licensing', digest: 'digest', tenant: 'tenant',
+    officepreview: 'officepreview', officeantiphish: 'officepreview', officepolicymap: 'officepreview', officebaseline: 'officepreview', officechanges: 'officepreview', officequarantine: 'officepreview', officeteams: 'officepreview', officeworkloads: 'officepreview',
     purview: 'purviewpreview', purviewdevices: 'purviewpreview', purviewlicensing: 'purviewpreview', purviewaccess: 'purviewpreview', purviewhunting: 'purviewpreview'
   };
   const NAV_ALIAS = { device: 'devices' };
@@ -3875,7 +4330,7 @@
   function renderNav() {
     const isAdmin = state.me && state.me.isAdmin;
     const active = navGroupOf(state.view);
-    const groups = NAV.filter(g => (isAdmin || !g.admin) && (!g.module || hasMod(g.module)));
+    const groups = NAV.filter(g => (isAdmin || !g.admin) && (!g.module || hasMod(g.module)) && (!g.fleet || hasFleet()));
     $('#nav').replaceChildren(...groups.map(g => {
       const open = g.group === active || !navCollapsed[g.group];
       const btn = h('button', { type: 'button', class: 'nav-group-title', 'aria-expanded': String(open), onclick: () => { navCollapsed[g.group] = open; try { localStorage.setItem('gapsio-nav', JSON.stringify(navCollapsed)); } catch { /* ignore */ } renderNav(); } },
@@ -3925,9 +4380,15 @@
     const langSel = h('select', { 'aria-label': t('language'), onchange: (e) => setLang(e.target.value) }, Object.entries(LANGS).map(([k, v]) => { const o = h('option', { value: k }, v); if (k === lang) o.selected = true; return o; }));
     const actions = $('#actions');
     actions.replaceChildren(h('label', { class: 'lang-switch' }, t('language'), langSel));
+    if (hasFleet()) {
+      const current = state.me.tenantId;
+      const tenantSel = h('select', { 'aria-label': t('tenant'), onchange: (e) => switchTenant(e.target.value) },
+        tenants().map(x => { const o = h('option', { value: x.id }, tenantName(x)); if (x.id === current) o.selected = true; return o; }));
+      actions.prepend(h('label', { class: 'lang-switch tenant-switch' }, t('tenant'), tenantSel));
+    }
     if (isAdmin) {
       actions.append(
-        h('button', { type: 'button', onclick: async () => { state.endpoint = state.agents = state.access = state.licensing = state.mine = state.officePreview = state.purview = state.digest = null; state.changes = {}; await route(); toast(t('reloaded')); } }, t('reload')),
+        h('button', { type: 'button', onclick: async () => { resetData(); await route(); toast(t('reloaded')); } }, t('reload')),
         h('button', { type: 'button', class: 'primary', onclick: (e) => runNow('all', e.currentTarget) }, t('run.now')));
     }
   }
@@ -4000,7 +4461,7 @@
   }
 
   function updateMeta() {
-    const ts = [state.endpoint, state.agents, state.access, state.mine, state.licensing, state.officePreview, state.purview, state.digest]
+    const ts = [state.endpoint, state.agents, state.access, state.mine, state.licensing, state.officePreview, state.purview, state.digest, state.tenant]
       .map(x => x && x.generatedAt).filter(Boolean).sort().pop();
     $('#meta').textContent = ts ? t('data.as.of', fmtDate(ts)) : 'Gapsio';
   }
@@ -4011,7 +4472,7 @@
     const isAdmin = state.me && state.me.isAdmin;
     const fallback = isAdmin ? 'overview' : (hasMod('access') ? 'mine' : 'noaccess');
     let view = name || fallback;
-    if (!views[view] || (!isAdmin && view !== 'mine') || (VIEW_MODULE[view] && !hasMod(VIEW_MODULE[view]))) view = fallback;
+    if (!views[view] || (!isAdmin && view !== 'mine') || (VIEW_MODULE[view] && !hasMod(VIEW_MODULE[view])) || (view === 'fleet' && !hasFleet())) view = fallback;
     state.view = view;
     renderNav();
     closeDrawer();
@@ -4028,8 +4489,12 @@
   async function init() {
     document.documentElement.lang = lang;
     $('#meta').textContent = t('loading');
+    // Deep link from a notification of a customer tenant: /?tenant=<id>#/findings
+    const linked = new URLSearchParams(location.search).get('tenant');
+    if (linked && /^[0-9a-f-]{36}$/i.test(linked)) { setTenantSelection(linked.toLowerCase()); history.replaceState(null, '', location.pathname + location.hash); }
     try { state.me = await api('me'); }
     catch (e) { $('#main').replaceChildren(h('div', { class: 'empty' }, t('signin.failed', e.message))); return; }
+    syncTenant();
     renderChrome();
     window.addEventListener('hashchange', route);
     window.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeDrawer(); });

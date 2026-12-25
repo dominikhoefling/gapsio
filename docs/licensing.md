@@ -33,7 +33,7 @@ switches to the full view immediately – nothing has to be collected again, bec
 ## Getting a licence key
 
 Enterprise costs **€99 per month or €990 per year per tenant, excl. VAT** – €117.81 or €1,178.10 including 19% German
-VAT (Partner/MSP plans for several tenants are listed on [gapsio.cloud](https://gapsio.cloud/#pricing)). Customers in
+VAT (Partner/MSP plans for several tenants are listed on [gapsio.cloud](https://gapsio.cloud/#pricing); with the [MSP fleet](msp.md) each customer tenant's key is stored in the portal while that tenant is open). Customers in
 other EU countries pay their local VAT rate, EU businesses with a valid VAT ID are charged reverse charge; the final
 amount is shown at checkout before you pay.
 

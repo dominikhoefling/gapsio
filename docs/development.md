@@ -13,10 +13,10 @@ setup/               Install-, Update-, Uninstall-Gapsio, Grant-GapsioPermission
                      permissions.json (permission model), GapsioSetup.ps1 (shared helpers)
 src/functionapp/
   Modules/Gapsio/    Core.ps1, Endpoint.ps1, Posture.ps1, Agents.ps1, Access.ps1, Licensing.ps1,
-                     OfficePreview.ps1, OfficeAntiPhish.ps1, PurviewPreview.ps1, Digest.ps1,
-                     Assistant.ps1, License.ps1, Gapsio.psd1 (version)
+                     OfficePreview.ps1, OfficeAntiPhish.ps1, PurviewPreview.ps1, Digest.ps1, Tenant.ps1,
+                     Assistant.ps1, Report.ps1, License.ps1, Gapsio.psd1 (version)
   CollectEndpoint, CollectAgents, CollectAccess, CollectLicensing,
-  CollectOfficePreview, CollectPurviewPreview, CollectDigest, RunOnDemand, Api, Portal (functions)
+  CollectOfficePreview, CollectPurviewPreview, CollectDigest, CollectTenant, RunOnDemand, SendReport, Api, Portal (functions)
   www/               portal (HTML/CSS/JS, no dependencies, English/German)
   config/            mdav-baseline.json, control-mapping.json, knowledge/*.md (assistant corpus)
 build/               New-GapsioPackage.ps1, New-GapsioRelease.ps1, New-GapsioDemo.ps1, Sync-GapsioKnowledge.ps1

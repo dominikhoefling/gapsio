@@ -28,8 +28,11 @@
       Audit       optional   Unified audit log for Defender portal actions (offboarding, live response, settings)
       Licensing   optional   Defender for Endpoint licence indication: SKUs, licensed users, onboarded devices without a licensed user
       Office      optional   Defender for Office 365 all workloads (alias OfficePreview): Exchange, Teams, SharePoint & OneDrive, click-to-alert chains, anti-phish drift
+      OfficePolicies optional Office policy baseline (alias exo, opt-in): EOP/MDO policies vs. Microsoft Standard/Strict via the undocumented
+                             Exchange Online admin API – grants Exchange.ManageAsApp plus the read-only Entra role Global Reader
       Purview     optional   Purview DLP private preview (alias PurviewPreview): licences, roles, sensitivity labels, Endpoint & AI DLP hunting
       Digest      optional   Change digest: message center posts about Defender, Intune, Entra and Purview – deadlines and what to do
+      Tenant      optional   Tenant baseline: Entra ID checks from CIS Microsoft 365 Foundations and CISA SCuBA, Microsoft Secure Score
       Inventory   optional   Device inventory via Intune Remediations (use -DeviceInventory, deploys a detection script)
     Show the exact permissions without installing:  ./setup/Install-Gapsio.ps1 -ShowPermissions -Features Hunting,Agents
 
@@ -116,6 +119,8 @@ param(
     [switch]$SkipFirstRun,
     [string]$NotifyWebhookUrl,
     [ValidateSet('Critical', 'High', 'Medium', 'Low')][string]$NotifyMinSeverity = 'High',
+    [string]$ReportWebhookUrl,
+    [ValidateSet('en', 'de')][string]$ReportLanguage = 'en',
     [ValidatePattern('^(GP1\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+)?$')][string]$LicenseKey,
     [switch]$DeviceInventory,
     [string]$DeviceInventoryGroupId,
@@ -134,8 +139,8 @@ if ($DeviceInventory -and $RemoveDeviceInventory) { throw '-DeviceInventory and 
 $featureList = @($Features) + $(if ($DeviceInventory) { 'Inventory' })
 $featureList = @($featureList | Where-Object { -not ($RemoveDeviceInventory -and $_ -eq 'Inventory') })
 $featureList = Resolve-GapsioFeatures -Features $featureList
-$modules = @('endpoint') + $(if ($featureList -contains 'Agents') { 'agents' }) + $(if ($featureList -contains 'Access') { 'access' }) + $(if ($featureList -contains 'Licensing') { 'licensing' }) + $(if ($featureList -contains 'OfficePreview') { 'officepreview' }) + $(if ($featureList -contains 'PurviewPreview') { 'purviewpreview' }) + $(if ($featureList -contains 'Digest') { 'digest' })
-$endpointFeatures = @($featureList | Where-Object { $_ -in 'Hunting', 'Indicators', 'Coverage', 'Inventory', 'Response', 'Detections', 'Audit' } | ForEach-Object { $_.ToLowerInvariant() })
+$modules = @('endpoint') + $(if ($featureList -contains 'Agents') { 'agents' }) + $(if ($featureList -contains 'Access') { 'access' }) + $(if ($featureList -contains 'Licensing') { 'licensing' }) + $(if ($featureList -contains 'OfficePreview' -or $featureList -contains 'OfficePolicies') { 'officepreview' }) + $(if ($featureList -contains 'PurviewPreview') { 'purviewpreview' }) + $(if ($featureList -contains 'Digest') { 'digest' }) + $(if ($featureList -contains 'Tenant') { 'tenant' })
+$endpointFeatures = @($featureList | Where-Object { $_ -in 'Hunting', 'Indicators', 'Coverage', 'Inventory', 'Response', 'Detections', 'Audit', 'OfficePolicies' } | ForEach-Object { if ($_ -eq 'OfficePolicies') { 'exo' } else { $_.ToLowerInvariant() } })
 
 if ($ShowPermissions) {
     Write-Host "`nGapsio features: $($featureList -join ', ')" -ForegroundColor Cyan
@@ -232,14 +237,22 @@ if (-not $CustomDomain -and $existing.ContainsKey('functionapp')) {
     if ($CustomDomain) { Write-Ok "Custom domain: $CustomDomain (kept)" }
 }
 
-# Re-runs: keep the notification and retention settings unless they are passed explicitly (app settings are rewritten by the template)
+# Re-runs: keep the notification, report and retention settings unless they are passed explicitly (app settings are rewritten by the template)
+$reportSchedule = $null
 if ($existing.ContainsKey('functionapp')) {
     $cur = Invoke-Az -Arguments @('functionapp', 'config', 'appsettings', 'list', '-g', $ResourceGroup, '-n', $existing['functionapp'], '-o', 'json') -AllowFailure
     if ($cur) {
         $curMap = @{}; foreach ($x in @($cur | ConvertFrom-Json)) { $curMap[$x.name] = $x.value }
         if (-not $PSBoundParameters.ContainsKey('NotifyWebhookUrl') -and $curMap['GAPSIO_NOTIFY_WEBHOOK']) { $NotifyWebhookUrl = $curMap['GAPSIO_NOTIFY_WEBHOOK']; Write-Ok 'Notification webhook: kept' }
         if (-not $PSBoundParameters.ContainsKey('NotifyMinSeverity') -and $curMap['GAPSIO_NOTIFY_MIN_SEVERITY']) { $NotifyMinSeverity = $curMap['GAPSIO_NOTIFY_MIN_SEVERITY'] }
+        if (-not $PSBoundParameters.ContainsKey('ReportWebhookUrl') -and $curMap['GAPSIO_REPORT_WEBHOOK']) { $ReportWebhookUrl = $curMap['GAPSIO_REPORT_WEBHOOK']; Write-Ok 'Weekly report webhook: kept' }
+        if (-not $PSBoundParameters.ContainsKey('ReportLanguage') -and $curMap['GAPSIO_REPORT_LANG'] -in 'en', 'de') { $ReportLanguage = $curMap['GAPSIO_REPORT_LANG'] }
+        if ($curMap['GAPSIO_REPORT_SCHEDULE']) { $reportSchedule = $curMap['GAPSIO_REPORT_SCHEDULE'] }
         if (-not $PSBoundParameters.ContainsKey('LicenseKey') -and $curMap['GAPSIO_LICENSE_KEY']) { $LicenseKey = $curMap['GAPSIO_LICENSE_KEY'] }
+        if (-not $PSBoundParameters.ContainsKey('DataAppId') -and $curMap['GAPSIO_DATA_APP_ID']) { $DataAppId = $curMap['GAPSIO_DATA_APP_ID']; Write-Ok "Data-access app: $DataAppId (kept)" }
+        # MSP fleet (setup/Add-GapsioTenant.ps1): the customer tenant list must survive a template update
+        if ($curMap['GAPSIO_TENANTS']) { $script:customerTenants = $curMap['GAPSIO_TENANTS']; Write-Ok "Customer tenants: $(@($curMap['GAPSIO_TENANTS'] -split '[;\r\n]+' | Where-Object { $_.Trim() }).Count) (kept)" }
+        if ($curMap['GAPSIO_TENANT_NAME']) { $script:tenantName = $curMap['GAPSIO_TENANT_NAME'] }
         if (-not $PSBoundParameters.ContainsKey('Assistant') -and $curMap['GAPSIO_ASSISTANT'] -eq 'true') {
             $Assistant = $true
             if (-not $AssistantEndpoint -and $curMap['GAPSIO_AI_ENDPOINT'] -and $curMap['GAPSIO_AI_ENDPOINT'] -notmatch '^https://oai-') { $AssistantEndpoint = $curMap['GAPSIO_AI_ENDPOINT'] }
@@ -257,6 +270,7 @@ if ($existing.ContainsKey('functionapp')) {
 if (-not $SnapshotRetentionDays) { $SnapshotRetentionDays = $RetentionDays }
 if (-not $ChangeRetentionDays) { $ChangeRetentionDays = $RetentionDays }
 if ($NotifyWebhookUrl -and $NotifyWebhookUrl -notmatch '^https://') { throw '-NotifyWebhookUrl must be an https URL.' }
+if ($ReportWebhookUrl -and $ReportWebhookUrl -ne 'notify' -and $ReportWebhookUrl -notmatch '^https://') { throw '-ReportWebhookUrl must be an https URL or "notify" (use the notification webhook).' }
 
 function Deploy-Infrastructure {
     param([string]$SsoClientId = '')
@@ -268,6 +282,17 @@ function Deploy-Infrastructure {
         "features=$($endpointFeatures -join ',')", "dataAppId=$DataAppId", "notifyMinSeverity=$NotifyMinSeverity"
     )
     if ($NotifyWebhookUrl) { $params += "notifyWebhook=$NotifyWebhookUrl" }
+    if ($ReportWebhookUrl) { $params += "reportWebhook=$ReportWebhookUrl" }
+    $params += "reportLang=$ReportLanguage"
+    if ($reportSchedule) { $params += "scheduleReport=$reportSchedule" }
+    # Tenant list and name go through a parameters file: '|' and ';' would be shell syntax for az.cmd on Windows
+    $fleetFile = $null
+    if ($script:customerTenants -or $script:tenantName) {
+        $fleetFile = Join-Path ([IO.Path]::GetTempPath()) "gapsio-fleet-$([guid]::NewGuid().ToString('n')).json"
+        ConvertTo-Json -Depth 4 -InputObject @{ '$schema' = 'https://schema.management.azure.com/schemas/2019-04-01/deploymentParameters.json#'; contentVersion = '1.0.0.0'
+            parameters = @{ customerTenants = @{ value = [string]$script:customerTenants }; tenantName = @{ value = [string]$script:tenantName } } } | Set-Content -Path $fleetFile -Encoding utf8
+        $params += "@$fleetFile"
+    }
     $params += "enableAssistant=$($Assistant.IsPresent.ToString().ToLower())"
     if ($Assistant) {
         $params += "assistantDeployment=$AssistantDeployment"
@@ -286,7 +311,8 @@ function Deploy-Infrastructure {
         if ($LogWorkspaceName) { $params += "customLogWorkspaceName=$LogWorkspaceName" }
         if ($AppInsightsName) { $params += "customAppInsightsName=$AppInsightsName" }
     }
-    $out = Invoke-Az -Arguments (@('deployment', 'group', 'create', '-g', $ResourceGroup, '-n', $name, '--template-file', $template, '--query', 'properties.outputs', '-o', 'json', '--parameters') + $params)
+    try { $out = Invoke-Az -Arguments (@('deployment', 'group', 'create', '-g', $ResourceGroup, '-n', $name, '--template-file', $template, '--query', 'properties.outputs', '-o', 'json', '--parameters') + $params) }
+    finally { if ($fleetFile) { Remove-Item -Path $fleetFile -Force -ErrorAction SilentlyContinue } }
     $o = $out | ConvertFrom-Json
     [pscustomobject]@{
         FunctionAppName   = $o.functionAppName.value
@@ -524,7 +550,7 @@ if (-not $SkipFirstRun -and -not $SkipCode) {
     Write-Note 'New Graph permissions take effect with the next token of the managed identity (usually within an hour, at most 24 hours). Until then the portal shows HTTP 403 notices.'
     try {
         $keys = Invoke-Az -Arguments @('functionapp', 'keys', 'list', '-g', $ResourceGroup, '-n', $infra.FunctionAppName, '-o', 'json') | ConvertFrom-Json
-        $fns = @('CollectEndpoint') + $(if ($modules -contains 'agents') { 'CollectAgents' }) + $(if ($modules -contains 'access') { 'CollectAccess' }) + $(if ($modules -contains 'licensing') { 'CollectLicensing' }) + $(if ($modules -contains 'officepreview') { 'CollectOfficePreview' }) + $(if ($modules -contains 'purviewpreview') { 'CollectPurviewPreview' }) + $(if ($modules -contains 'digest') { 'CollectDigest' })
+        $fns = @('CollectEndpoint') + $(if ($modules -contains 'agents') { 'CollectAgents' }) + $(if ($modules -contains 'access') { 'CollectAccess' }) + $(if ($modules -contains 'licensing') { 'CollectLicensing' }) + $(if ($modules -contains 'officepreview') { 'CollectOfficePreview' }) + $(if ($modules -contains 'purviewpreview') { 'CollectPurviewPreview' }) + $(if ($modules -contains 'digest') { 'CollectDigest' }) + $(if ($modules -contains 'tenant') { 'CollectTenant' })
         foreach ($fn in $fns) {
             Invoke-RestMethod -Method Post -Uri "https://$($infra.HostName)/admin/functions/$fn" -Headers @{ 'x-functions-key' = $keys.masterKey } -ContentType 'application/json' -Body '{"input":""}' | Out-Null
         }

@@ -5,7 +5,7 @@
     "_generator": {
       "name": "bicep",
       "version": "0.48.1.52935",
-      "templateHash": "4301980202672142650"
+      "templateHash": "17185946505522314015"
     }
   },
   "parameters": {
@@ -196,6 +196,20 @@
         "description": "Optional webhook for notifications about new findings (Teams workflow, Power Automate or any HTTPS endpoint accepting JSON)."
       }
     },
+    "customerTenants": {
+      "type": "string",
+      "defaultValue": "",
+      "metadata": {
+        "description": "MSP fleet: customer tenants read through the multi-tenant data-access app (dataAppId), separated by semicolons: <tenant-id>=<name>[|<module>,<module>]. Managed by setup/Add-GapsioTenant.ps1."
+      }
+    },
+    "tenantName": {
+      "type": "string",
+      "defaultValue": "",
+      "metadata": {
+        "description": "Display name of the home tenant in the MSP overview and in notifications (optional)."
+      }
+    },
     "notifyMinSeverity": {
       "type": "string",
       "defaultValue": "High",
@@ -207,6 +221,31 @@
       ],
       "metadata": {
         "description": "Minimum severity of new findings that trigger a notification."
+      }
+    },
+    "reportWebhook": {
+      "type": "securestring",
+      "defaultValue": "",
+      "metadata": {
+        "description": "Optional webhook for the weekly report (management summary). Empty = off; \"notify\" = use the notification webhook."
+      }
+    },
+    "reportLang": {
+      "type": "string",
+      "defaultValue": "en",
+      "allowedValues": [
+        "en",
+        "de"
+      ],
+      "metadata": {
+        "description": "Language of the weekly report."
+      }
+    },
+    "scheduleReport": {
+      "type": "string",
+      "defaultValue": "0 30 6 * * 1",
+      "metadata": {
+        "description": "Schedule of the weekly report (NCRONTAB, UTC). Default: Monday 06:30."
       }
     },
     "licenseKey": {
@@ -242,6 +281,13 @@
       "defaultValue": "0 17 3 * * *",
       "metadata": {
         "description": "Schedule of the licensing module (NCRONTAB, UTC)."
+      }
+    },
+    "scheduleTenant": {
+      "type": "string",
+      "defaultValue": "0 35 4 * * *",
+      "metadata": {
+        "description": "Schedule of the tenant baseline module (NCRONTAB, UTC)."
       }
     },
     "enableAssistant": {
@@ -738,6 +784,10 @@
               "value": "[parameters('scheduleLicensing')]"
             },
             {
+              "name": "GAPSIO_SCHEDULE_TENANT",
+              "value": "[parameters('scheduleTenant')]"
+            },
+            {
               "name": "GAPSIO_CHANGE_RETENTION_DAYS",
               "value": "[string(variables('changeDays'))]"
             },
@@ -762,6 +812,14 @@
               "value": "[parameters('dataAppId')]"
             },
             {
+              "name": "GAPSIO_TENANTS",
+              "value": "[parameters('customerTenants')]"
+            },
+            {
+              "name": "GAPSIO_TENANT_NAME",
+              "value": "[parameters('tenantName')]"
+            },
+            {
               "name": "GAPSIO_UPDATE_CHECK",
               "value": "[string(parameters('updateCheck'))]"
             },
@@ -772,6 +830,18 @@
             {
               "name": "GAPSIO_NOTIFY_MIN_SEVERITY",
               "value": "[parameters('notifyMinSeverity')]"
+            },
+            {
+              "name": "GAPSIO_REPORT_WEBHOOK",
+              "value": "[parameters('reportWebhook')]"
+            },
+            {
+              "name": "GAPSIO_REPORT_LANG",
+              "value": "[parameters('reportLang')]"
+            },
+            {
+              "name": "GAPSIO_REPORT_SCHEDULE",
+              "value": "[parameters('scheduleReport')]"
             },
             {
               "name": "GAPSIO_LICENSE_KEY",

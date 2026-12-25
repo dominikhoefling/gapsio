@@ -8,6 +8,10 @@
     "mde": {
       "appId": "fc780465-2017-40d4-a0c5-307022471b92",
       "name": "WindowsDefenderATP (Microsoft Defender for Endpoint API)"
+    },
+    "exchange": {
+      "appId": "00000002-0000-0ff1-ce00-000000000000",
+      "name": "Office 365 Exchange Online"
     }
   },
   "features": [
@@ -227,7 +231,7 @@
         {
           "resource": "graph",
           "value": "RoleManagement.Read.Directory",
-          "why": "Entra roles that bypass unified RBAC (Global/Security Administrator, Security Operator/Reader, Global Reader)"
+          "why": "Entra roles that bypass unified RBAC (Global/Security Administrator, Security Operator/Reader, Global Reader) and holders of highly privileged Entra roles for sign-in reality"
         },
         {
           "resource": "graph",
@@ -247,7 +251,7 @@
         {
           "resource": "graph",
           "value": "AuditLog.Read.All",
-          "why": "Sign-ins to the Defender portal – when a permission was last actually used"
+          "why": "Sign-ins to the Defender portal – when a permission was last actually used; sign-in reality: device code flow and MFA methods of privileged accounts (Entra ID P1)"
         },
         {
           "resource": "graph",
@@ -311,6 +315,28 @@
       ]
     },
     {
+      "id": "OfficePolicies",
+      "default": false,
+      "module": "officepreview",
+      "flag": "exo",
+      "name": "Office policy baseline (opt-in, undocumented Exchange Online admin API): EOP/Defender for Office 365 policies compared with Microsoft's Standard/Strict recommendations, mail flow rules that bypass filtering, auto-forwarding, DKIM, mailbox auditing",
+      "permissions": [
+        {
+          "resource": "exchange",
+          "value": "Exchange.ManageAsApp",
+          "readOnlyVia": "directoryRole",
+          "why": "App-only access to the Exchange Online admin API (the REST API behind Exchange Online PowerShell). What the app may do is decided by its Entra role below – Global Reader allows only Get- cmdlets; Gapsio additionally sends only an allow-list of Get- cmdlets"
+        }
+      ],
+      "directoryRoles": [
+        {
+          "templateId": "f2ef992c-3afb-46b9-b7cf-a126ee74c451",
+          "name": "Global Reader",
+          "why": "Read-only Exchange Online role (View-Only Organization Management) for the Get- cmdlets of all protection policies, mail flow rules, accepted domains, DKIM and the organisation config. Security Reader is narrower but does not cover Get-TransportRule, Get-OrganizationConfig, Get-AcceptedDomain or Get-DkimSigningConfig"
+        }
+      ]
+    },
+    {
       "id": "PurviewPreview",
       "default": false,
       "module": "purviewpreview",
@@ -353,6 +379,29 @@
           "resource": "graph",
           "value": "ServiceMessage.Read.All",
           "why": "Microsoft 365 message center posts of the tenant (admin/serviceAnnouncement/messages)"
+        }
+      ]
+    },
+    {
+      "id": "Tenant",
+      "default": false,
+      "module": "tenant",
+      "name": "Tenant baseline: Entra ID checks from CIS Microsoft 365 Foundations and CISA SCuBA (Conditional Access, consent, guests, Global Administrators, authentication methods) and Microsoft Secure Score",
+      "permissions": [
+        {
+          "resource": "graph",
+          "value": "Policy.Read.All",
+          "why": "Conditional Access policies, security defaults, authorization policy (consent, app registration, guests), admin consent request policy and authentication methods policy"
+        },
+        {
+          "resource": "graph",
+          "value": "RoleManagement.Read.Directory",
+          "why": "Global Administrator assignments, active and PIM-eligible (roleManagement/directory)"
+        },
+        {
+          "resource": "graph",
+          "value": "SecurityEvents.Read.All",
+          "why": "Microsoft Secure Score, its 30-day history and the control profiles (security/secureScores, security/secureScoreControlProfiles)"
         }
       ]
     }
