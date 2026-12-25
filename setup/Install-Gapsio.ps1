@@ -28,6 +28,8 @@
       Audit       optional   Unified audit log for Defender portal actions (offboarding, live response, settings)
       Licensing   optional   Defender for Endpoint licence indication: SKUs, licensed users, onboarded devices without a licensed user
       Office      optional   Defender for Office 365 all workloads (alias OfficePreview): Exchange, Teams, SharePoint & OneDrive, click-to-alert chains, anti-phish drift
+      OfficePolicies optional Office policy baseline (alias exo, opt-in): EOP/MDO policies vs. Microsoft Standard/Strict via the undocumented
+                             Exchange Online admin API – grants Exchange.ManageAsApp plus the read-only Entra role Global Reader
       Purview     optional   Purview DLP private preview (alias PurviewPreview): licences, roles, sensitivity labels, Endpoint & AI DLP hunting
       Digest      optional   Change digest: message center posts about Defender, Intune, Entra and Purview – deadlines and what to do
       Tenant      optional   Tenant baseline: Entra ID checks from CIS Microsoft 365 Foundations and CISA SCuBA, Microsoft Secure Score
@@ -137,8 +139,8 @@ if ($DeviceInventory -and $RemoveDeviceInventory) { throw '-DeviceInventory and 
 $featureList = @($Features) + $(if ($DeviceInventory) { 'Inventory' })
 $featureList = @($featureList | Where-Object { -not ($RemoveDeviceInventory -and $_ -eq 'Inventory') })
 $featureList = Resolve-GapsioFeatures -Features $featureList
-$modules = @('endpoint') + $(if ($featureList -contains 'Agents') { 'agents' }) + $(if ($featureList -contains 'Access') { 'access' }) + $(if ($featureList -contains 'Licensing') { 'licensing' }) + $(if ($featureList -contains 'OfficePreview') { 'officepreview' }) + $(if ($featureList -contains 'PurviewPreview') { 'purviewpreview' }) + $(if ($featureList -contains 'Digest') { 'digest' }) + $(if ($featureList -contains 'Tenant') { 'tenant' })
-$endpointFeatures = @($featureList | Where-Object { $_ -in 'Hunting', 'Indicators', 'Coverage', 'Inventory', 'Response', 'Detections', 'Audit' } | ForEach-Object { $_.ToLowerInvariant() })
+$modules = @('endpoint') + $(if ($featureList -contains 'Agents') { 'agents' }) + $(if ($featureList -contains 'Access') { 'access' }) + $(if ($featureList -contains 'Licensing') { 'licensing' }) + $(if ($featureList -contains 'OfficePreview' -or $featureList -contains 'OfficePolicies') { 'officepreview' }) + $(if ($featureList -contains 'PurviewPreview') { 'purviewpreview' }) + $(if ($featureList -contains 'Digest') { 'digest' }) + $(if ($featureList -contains 'Tenant') { 'tenant' })
+$endpointFeatures = @($featureList | Where-Object { $_ -in 'Hunting', 'Indicators', 'Coverage', 'Inventory', 'Response', 'Detections', 'Audit', 'OfficePolicies' } | ForEach-Object { if ($_ -eq 'OfficePolicies') { 'exo' } else { $_.ToLowerInvariant() } })
 
 if ($ShowPermissions) {
     Write-Host "`nGapsio features: $($featureList -join ', ')" -ForegroundColor Cyan

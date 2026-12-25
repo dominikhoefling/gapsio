@@ -28,6 +28,7 @@ $script:GapsioAssistantViews = @(
     @{ view = 'officepreview'; module = 'officepreview'; en = 'Defender for Office 365 (all workloads): Exchange, Teams, SharePoint & OneDrive, attachments, outbound threats and cross-workload chains' }
     @{ view = 'officeantiphish'; module = 'officepreview'; en = 'Anti-phish policy drift: who changed which setting, weaker or stronger, delivered phishing before and after' }
     @{ view = 'officepolicymap'; module = 'officepreview'; en = 'Policy map: which protection acted on inbound mail, organisation-level and mailbox policies' }
+    @{ view = 'officebaseline'; module = 'officepreview'; en = 'Office policy baseline (opt-in): EOP and Defender for Office 365 policies against Microsoft Standard/Strict, mail flow rules bypassing filtering, auto-forwarding, DKIM' }
     @{ view = 'officechanges'; module = 'officepreview'; en = 'Changes to all Defender for Office 365 protection policies, rated when they weaken protection' }
     @{ view = 'officequarantine'; module = 'officepreview'; en = 'Quarantine: releases, release requests, who released mail with a phishing or malware verdict' }
     @{ view = 'officeteams'; module = 'officepreview'; en = 'Teams protection: Teams messages rated phishing or malware, delivered and not removed' }

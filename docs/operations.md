@@ -22,7 +22,8 @@ Set by the install script; change them in the Function App configuration or via 
 | Setting | Default | Meaning |
 |---|---|---|
 | `GAPSIO_MODULES` | `endpoint,agents` | Enabled modules (`endpoint`, `agents`, `access`, `licensing`, `officepreview`, `purviewpreview`, `digest`, `tenant`) – derived from `-Features` |
-| `GAPSIO_FEATURES` | `hunting,indicators` | Endpoint data sources (`hunting`, `indicators`, `coverage`, `response`, `detections`, `inventory`, `audit`) – derived from `-Features` |
+| `GAPSIO_FEATURES` | `hunting,indicators` | Endpoint data sources (`hunting`, `indicators`, `coverage`, `response`, `detections`, `inventory`, `audit`) and `exo` (Office policy baseline via the Exchange Online admin API, feature OfficePolicies) – derived from `-Features` |
+| `GAPSIO_EXO_BASE_URL` | `https://outlook.office365.com` | Exchange Online admin API host for the Office policy baseline; sovereign clouds: `https://outlook.office365.us` (GCC High), `https://outlook-dod.office365.us` (DoD), `https://outlook.office365.cn` (21Vianet). Other hosts are rejected |
 | `GAPSIO_SCHEDULE_ENDPOINT` | `0 17 2 * * *` | Schedule of the endpoint collection (NCRONTAB, UTC) |
 | `GAPSIO_SCHEDULE_AGENTS` | `0 32 2 * * *` | Schedule of the agents collection |
 | `GAPSIO_SCHEDULE_ACCESS` | `0 47 2 * * *` | Schedule of the access collection |

@@ -35,12 +35,14 @@ All exports are UTC-stamped and contain the Gapsio version that produced them.
 | A.5.15 / A.5.18 | Access control / Access rights | Privileged role assignments, permanent vs. eligible (PIM), stale or orphaned assignments | Access |
 | A.5.32 | Intellectual property rights | Indication whether MDE plans owned cover the users and devices actually protected; over-consumption finding | Licensing |
 | A.8.1 | User endpoint devices | Defender AV mode (active/passive/disabled), real-time protection, tamper protection, EDR sensor health per device | Endpoint |
-| A.8.7 | Protection against malware | Baseline comparison of Defender Antivirus settings, signature age, cloud protection, ASR rules; third-party AV/EDR running alongside Defender; Defender for Office 365 all-workloads telemetry (Exchange, Teams, SharePoint/OneDrive) | Endpoint, Office |
+| A.8.7 | Protection against malware | Baseline comparison of Defender Antivirus settings, signature age, cloud protection, ASR rules; third-party AV/EDR running alongside Defender; Defender for Office 365 all-workloads telemetry (Exchange, Teams, SharePoint/OneDrive); Office policy baseline (anti-malware, Safe Attachments, anti-spam settings against Microsoft Standard/Strict) | Endpoint, Office |
 | A.8.8 | Management of technical vulnerabilities | Onboarding gaps (devices without EDR sensor are blind to vulnerability management), exploitable vulnerabilities on devices with weakened protection or internet exposure | Endpoint |
-| A.8.9 | Configuration management | Baseline and drift history; setting changes appear in the change history with date | Endpoint |
+| A.8.9 | Configuration management | Baseline and drift history; setting changes appear in the change history with date; Office policy baseline against Microsoft Standard/Strict | Endpoint, Office |
+| A.8.23 | Web filtering | Office policy baseline: Safe Links settings (time-of-click URL scanning, click-through) and their coverage | Office |
 | A.8.15 / A.8.16 | Logging / Monitoring activities | Sensor health, devices not reporting, inactive devices, Purview `BehaviorInfo` alert-tuning signals; Gapsio's own portal access log | Endpoint, Purview, Core |
 | A.8.2 | Privileged access rights | PIM usage, break-glass accounts, role assignments outside PIM | Access |
 | A.8.5 | Secure authentication | Successful sign-ins with legacy authentication, without MFA or without any Conditional Access policy; Conditional Access coverage of AI agents | Access, Agents |
+| A.5.14 | Information transfer | Office policy baseline: anti-spam, anti-phishing, auto-forwarding and DKIM settings of email | Office |
 | A.5.23 | Information security for use of cloud services | Visibility of AI agents (Copilot Studio, Azure AI) and whether they are covered by Defender; MDO SharePoint/OneDrive/Teams malware exposure | Agents, Office |
 | A.7.10 / A.8.12 | Storage media / Data leakage prevention | USB storage in use versus device control policies; Purview Endpoint DLP active vs silent devices, DLP overrides, and label downgrades | Endpoint, Purview |
 | A.8.16 | Monitoring activities | Custom detection rules that were switched off, fail or are disabled | Endpoint (`Detections`) |
@@ -53,9 +55,9 @@ All exports are UTC-stamped and contain the Gapsio version that produced them.
 | (a) | Policies on risk analysis and information system security | Defender baseline vs. effective state, policy conflicts, combined findings, dynamic agent risk, Microsoft service changes |
 | (b) | Incident handling | Response readiness, attack disruption prerequisites, custom detection rules that stopped, MDO click-to-alert chains & outbound compromise signals |
 | (d) | Supply chain security | Unpinned/untrusted MCP servers, unapproved local agents, third-party cloud agent posture, broad exclusions, MDO third-party allows |
-| (e) | Security in acquisition, development and maintenance, including vulnerability handling | Update findings (Defender platform, engine and signature age, update rings), exploitable vulnerabilities (CVEs with exploit on weakened or internet-facing devices), Microsoft change digest, MCP servers |
-| (f) | Assessing the effectiveness of risk-management measures | Baseline versus effective state, policy conflicts, dependency and combined findings, coverage gaps, Purview & change digest |
-| (g) | Basic cyber hygiene practices | Exclusions, allow indicators, ASR rules, device state, device control, MDO all-workloads protection (attachments, Safe Links, anti-phish) & Purview DLP |
+| (e) | Security in acquisition, development and maintenance, including vulnerability handling | Update findings (Defender platform, engine and signature age, update rings), exploitable vulnerabilities (CVEs with exploit on weakened or internet-facing devices), Microsoft change digest, MCP servers, maintained email protection policies (Office policy baseline) |
+| (f) | Assessing the effectiveness of risk-management measures | Baseline versus effective state, policy conflicts, dependency and combined findings, coverage gaps, Purview & change digest, Office policies against Microsoft Standard/Strict |
+| (g) | Basic cyber hygiene practices | Exclusions, allow indicators, ASR rules, device state, device control, MDO all-workloads protection (attachments, Safe Links, anti-phish), mail flow rule bypasses, DKIM, auto-forwarding & Purview DLP |
 | (i) | Access control policies and asset management | Defender roles and their use, API apps, device, licence, and agent inventory |
 | (j) | Multi-factor or continuous authentication | Sign-ins without MFA or Conditional Access (sign-in reality), Conditional Access coverage of AI agents |
 

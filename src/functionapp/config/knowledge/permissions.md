@@ -23,6 +23,7 @@ the install, grant and app registration scripts all read it.
 | `Audit` | off | Defender for Endpoint portal activity from the Purview unified audit log: offboarding package downloads, live response, setting changes | Graph: `AuditLogsQuery.Read.All` |
 | `Licensing` | off | Defender for Endpoint licence indication: plans owned, entitled users, onboarded client devices and their users ([Licensing module](modules/licensing.md)); needs `Hunting` | Graph: `Organization.Read.All`, `User.Read.All` |
 | `Office` (`OfficePreview`) | off | Defender for Office 365 all workloads: Exchange, Teams, SharePoint/OneDrive, risky attachments, outbound compromise, click-to-alert chains, policy changes, quarantine and anti-phish drift ([Office module](modules/office-preview.md)); uses Advanced Hunting data | Graph: `ThreatHunting.Read.All` |
+| `OfficePolicies` (`exo`) | off | Office policy baseline (opt-in): EOP and Defender for Office 365 policies compared with Microsoft's Standard/Strict recommendations, mail flow rules that bypass filtering, automatic forwarding, DKIM, mailbox auditing ([Office module](modules/office-preview.md#policy-baseline)); uses the undocumented Exchange Online admin API | Office 365 Exchange Online: `Exchange.ManageAsApp` **plus** the read-only Entra role **Global Reader** – see below |
 | `PurviewPreview` | off | Purview DLP private preview: licences, Purview roles, sensitivity labels, DLP hunting ([Purview DLP preview module](modules/purview-preview.md)) | Graph: `ThreatHunting.Read.All`, `Organization.Read.All`, `User.Read.All`, `RoleManagement.Read.Directory`, `InformationProtectionPolicy.Read.All` |
 | `Digest` | off | Change digest: message center posts about Defender, Intune, Entra, Purview and Agent 365 with deadlines and what Microsoft asks to do ([Change digest module](modules/digest.md)) | Graph: `ServiceMessage.Read.All` |
 | `Tenant` | off | Tenant baseline: Entra ID checks from CIS Microsoft 365 Foundations v5 and CISA SCuBA – Conditional Access (legacy authentication, MFA, phishing-resistant MFA for admins, risk policies, device code flow), security defaults, user consent and admin consent workflow, app registration, tenant and security group creation, guest access and invitations, number of Global Administrators, authentication methods – plus Microsoft Secure Score with controls claimed as resolved through a third party ([Tenant baseline module](modules/tenant.md)) | Graph: `Policy.Read.All`, `RoleManagement.Read.Directory`, `SecurityEvents.Read.All` |
@@ -40,12 +41,39 @@ the install, grant and app registration scripts all read it.
 
 # Add the optional Office (Defender for Office 365) module
 ./setup/Install-Gapsio.ps1 -ResourceGroup rg-gapsio -Features Hunting,Indicators,Coverage,Response,Agents,Office
+
+# Add the opt-in Office policy baseline (Exchange.ManageAsApp + Global Reader)
+./setup/Grant-GapsioPermissions.ps1 -PrincipalId <object ID> -Features Hunting,Indicators,Coverage,Response,Agents,Office,OfficePolicies
 ```
 
 - **Switching a feature off** and running the script again removes the permissions that are no longer needed.
 - A feature that is not selected is **skipped quietly** at runtime – no errors for missing permissions.
 - New releases may add permissions only in a new **minor** version; `Update-Gapsio.ps1` reports them before updating
   ([updates](updates.md)).
+
+## Office policy baseline: why Exchange.ManageAsApp is read-only here
+
+Policy settings of Exchange Online Protection and Defender for Office 365 are not in Microsoft Graph. The only
+Microsoft API for them is the **Exchange Online admin API** that Exchange Online PowerShell (V3) uses. App-only access to
+it needs two things ([App-only authentication in Exchange Online PowerShell](https://learn.microsoft.com/powershell/exchange/app-only-auth-powershell-v2)):
+
+1. The application permission **`Exchange.ManageAsApp`** on *Office 365 Exchange Online*
+   (`00000002-0000-0ff1-ce00-000000000000`). Despite its name it grants **no rights of its own** – it only lets the app
+   sign in to the admin API.
+2. An **Entra directory role** that decides which cmdlets the app may run. Gapsio assigns **Global Reader**
+   (`f2ef992c-3afb-46b9-b7cf-a126ee74c451`), which maps to the Exchange role group *View-Only Organization Management*:
+   only `Get-` cmdlets ([Permissions in Exchange Online](https://learn.microsoft.com/exchange/permissions-exo/permissions-exo)).
+
+*Security Reader* would be narrower, but it does not cover `Get-TransportRule`, `Get-OrganizationConfig`,
+`Get-AcceptedDomain` and `Get-DkimSigningConfig`, which the baseline needs for mail flow rule bypasses, auditing and DKIM.
+Global Reader also lets the identity read the rest of the directory and Microsoft 365 configuration – that is the cost of the
+feature, which is why it is **off by default**. On top of the role, Gapsio's code only sends an **allow-list of 21 `Get-`
+cmdlets**; any other cmdlet is refused before a request is made.
+
+The grant scripts (`Install-Gapsio.ps1`, `Grant-GapsioPermissions.ps1`, `New-GapsioAppRegistrations.ps1`) assign the role
+tenant-wide (`directoryScopeId /`) when `OfficePolicies` is selected – idempotently, and with `-Prune` they remove it
+again when the feature is switched off. Note: `-Prune` also removes a Global Reader assignment of the same identity
+that someone made by hand. Exchange Online can take up to an hour to pick up a new role.
 
 ## Who holds the permissions?
 
