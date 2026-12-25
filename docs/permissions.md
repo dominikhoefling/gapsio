@@ -12,7 +12,7 @@ the install, grant and app registration scripts all read it.
 | Feature | Default | What you get | Permissions (read-only, application) |
 |---|---|---|---|
 | `Core` | always | Intune policies: exclusions, ASR configuration, MDAV baseline (Windows, macOS, Linux), software compliance policies, Multi Admin Approval policies; Entra directory roles of agents; people picker for assignments; portal sign-in fallback for missing roles claim | Graph: `DeviceManagementConfiguration.Read.All`, `DeviceManagementRBAC.Read.All`, `GroupMember.Read.All`, `User.ReadBasic.All`, `RoleManagement.Read.Directory` |
-| `Hunting` | on | Device state, local exclusions, effective ASR mode, Linux/macOS drift, local AI agents (Advanced Hunting) | Graph: `ThreatHunting.Read.All` |
+| `Hunting` | on | Device state, local exclusions, effective ASR mode, Linux/macOS drift, local AI agents, sign-in reality of the access module (Advanced Hunting; `EntraIdSignInEvents` needs Entra ID P2) | Graph: `ThreatHunting.Read.All` |
 | `Indicators` | on | Allow indicators from Defender for Endpoint | Defender for Endpoint: `Ti.Read.All` |
 | `Response` | on | Response readiness: response actions of the last 90 days, investigations waiting for approval, forgotten isolations, untriaged alerts | Defender for Endpoint: `Machine.Read.All`, `Alert.Read.All` |
 | `Coverage` | on | Intune-managed devices that are not onboarded to Defender for Endpoint (sensor problems and device discovery need only `Hunting`); Intune connector for Defender, device risk in compliance, Conditional Access requiring compliant devices | Graph: `DeviceManagementManagedDevices.Read.All`, `DeviceManagementServiceConfig.Read.All`, `Policy.Read.All` |

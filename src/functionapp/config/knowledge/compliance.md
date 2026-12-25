@@ -40,6 +40,7 @@ All exports are UTC-stamped and contain the Gapsio version that produced them.
 | A.8.9 | Configuration management | Baseline and drift history; setting changes appear in the change history with date | Endpoint |
 | A.8.15 / A.8.16 | Logging / Monitoring activities | Sensor health, devices not reporting, inactive devices, Purview `BehaviorInfo` alert-tuning signals; Gapsio's own portal access log | Endpoint, Purview, Core |
 | A.8.2 | Privileged access rights | PIM usage, break-glass accounts, role assignments outside PIM | Access |
+| A.8.5 | Secure authentication | Successful sign-ins with legacy authentication, without MFA or without any Conditional Access policy; Conditional Access coverage of AI agents | Access, Agents |
 | A.5.23 | Information security for use of cloud services | Visibility of AI agents (Copilot Studio, Azure AI) and whether they are covered by Defender; MDO SharePoint/OneDrive/Teams malware exposure | Agents, Office |
 | A.7.10 / A.8.12 | Storage media / Data leakage prevention | USB storage in use versus device control policies; Purview Endpoint DLP active vs silent devices, DLP overrides, and label downgrades | Endpoint, Purview |
 | A.8.16 | Monitoring activities | Custom detection rules that were switched off, fail or are disabled | Endpoint (`Detections`) |
@@ -56,7 +57,7 @@ All exports are UTC-stamped and contain the Gapsio version that produced them.
 | (f) | Assessing the effectiveness of risk-management measures | Baseline versus effective state, policy conflicts, dependency and combined findings, coverage gaps, Purview & change digest |
 | (g) | Basic cyber hygiene practices | Exclusions, allow indicators, ASR rules, device state, device control, MDO all-workloads protection (attachments, Safe Links, anti-phish) & Purview DLP |
 | (i) | Access control policies and asset management | Defender roles and their use, API apps, device, licence, and agent inventory |
-| (j) | Multi-factor or continuous authentication | Conditional Access coverage of AI agents |
+| (j) | Multi-factor or continuous authentication | Sign-ins without MFA or Conditional Access (sign-in reality), Conditional Access coverage of AI agents |
 
 ## Audit evidence and Executive report in the portal
 

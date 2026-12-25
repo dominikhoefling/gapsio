@@ -6,6 +6,17 @@ a **patch** version only fixes bugs. Update with `./setup/Update-Gapsio.ps1 -Res
 
 ## [Unreleased]
 
+## [0.16.0] – 2026-12-25
+
+Adds *sign-in reality* to the access module – Conditional Access checked against successful Entra sign-ins – and fixes lost updates when two administrators save exceptions or assignments at the same time and CSV formula injection in portal exports. No new permissions required (sign-in reality uses the existing feature `Hunting` and needs Entra ID P2).
+
+### Added
+- **Access – sign-in reality (`Access.ps1`, `www/app.js`)**: checks Conditional Access against successful Entra sign-ins of the last 30 days (Advanced Hunting `EntraIdSignInEvents`, feature `Hunting`, Entra ID P2). Reports legacy authentication, risky sign-ins that were let through, interactive sign-ins without any Conditional Access policy and sign-ins without MFA from devices that are not compliant. Privileged accounts (Global/Security Administrator, Security Operator) get a High finding each. New finding category *Sign-in*, new portal section *Access → Sign-in reality*, mapped to ISO/IEC 27001:2022 A.8.5 (new) and A.5.15 and NIS2 Art. 21(2)(j). No new permissions.
+
+### Fixed
+- **Exceptions, assignments and audit log – lost updates (`Core.ps1`)**: two administrators saving at the same time could overwrite each other's risk acceptance, assignment or audit-log entry (read-modify-write without concurrency control). Writes now use the blob ETag (`If-Match`, `If-None-Match: *` for a new list) and retry on a conflict (HTTP 412/409) with the fresh list via the new `Update-GapsioBlobList`. A read error still stops the write.
+- **Portal – CSV injection (`www/app.js`)**: CSV exports prefix cells that start with `=`, `+`, `-`, `@`, tab or carriage return with an apostrophe, so tenant-controlled text (device, app, user or policy names) cannot run as a formula in Excel. Plain numbers such as `-3` stay numbers; cells with a carriage return are quoted.
+
 ## [0.15.0] – 2026-12-25
 
 Adds the self-service 14-day `Trial` licence plan (no grace period after expiry), the `Purview` setup alias, a `?lang=en|de` portal override, a Deploy to Azure button and documentation, SEO and pricing fixes (net prices plus gross prices incl. 19% German VAT). No new permissions required.

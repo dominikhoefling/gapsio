@@ -155,7 +155,8 @@ function Invoke-GapsioRest {
     <#
     .SYNOPSIS
     REST call with a managed identity token; retries on 429/5xx (honours Retry-After).
-    -Raw returns the response body as text instead of a parsed object.
+    -Raw returns the response body as text instead of a parsed object. -ResponseHeaders receives the headers of the
+    successful response (e.g. the ETag of a blob).
     #>
     param(
         [Parameter(Mandatory)][string]$Uri,
@@ -165,7 +166,8 @@ function Invoke-GapsioRest {
         [hashtable]$Headers = @{},
         [string]$ContentType = 'application/json; charset=utf-8',
         [switch]$Raw,
-        [int]$MaxRetries = 5
+        [int]$MaxRetries = 5,
+        [ref]$ResponseHeaders
     )
     $attempt = 0
     while ($true) {
@@ -205,7 +207,7 @@ function Invoke-GapsioRest {
             throw
         }
 
-        if ($status -ge 200 -and $status -lt 300) { return $content }
+        if ($status -ge 200 -and $status -lt 300) { if ($ResponseHeaders) { $ResponseHeaders.Value = $respHeaders }; return $content }
 
         if (($status -eq 429 -or $status -ge 500) -and $attempt -le $MaxRetries) {
             $wait = [Math]::Pow(2, $attempt)
@@ -466,14 +468,21 @@ function Get-GapsioBlobUri {
 }
 
 function Get-GapsioBlobText {
-    param([Parameter(Mandatory)][string]$Container, [Parameter(Mandatory)][string]$Name)
+    # -ETag receives the blob's ETag ($null when the blob does not exist) for a conditional write with Set-GapsioBlob -IfMatch.
+    param([Parameter(Mandatory)][string]$Container, [Parameter(Mandatory)][string]$Name, [ref]$ETag)
+    $rh = $null
     try {
-        Invoke-GapsioRest -Uri (Get-GapsioBlobUri $Container $Name) -Resource 'https://storage.azure.com/' -Headers @{ 'x-ms-version' = $script:GapsioStorageVersion } -Raw
+        $text = Invoke-GapsioRest -Uri (Get-GapsioBlobUri $Container $Name) -Resource 'https://storage.azure.com/' -Headers @{ 'x-ms-version' = $script:GapsioStorageVersion } -Raw -ResponseHeaders ([ref]$rh)
     }
     catch {
-        if ($_.Exception.Data['Status'] -eq 404) { return $null }
+        if ($_.Exception.Data['Status'] -eq 404) { if ($ETag) { $ETag.Value = $null }; return $null }
         throw
     }
+    if ($ETag) {
+        $ETag.Value = $null
+        if ($rh) { foreach ($hk in @($rh.Keys)) { if ([string]$hk -eq 'ETag') { $ETag.Value = [string](@($rh[$hk])[0]) } } }
+    }
+    $text
 }
 
 function Get-GapsioBlob {
@@ -487,13 +496,45 @@ function Set-GapsioBlob {
     param(
         [Parameter(Mandatory)][string]$Container,
         [Parameter(Mandatory)][string]$Name,
-        [Parameter(Mandatory)]$Object,
+        [Parameter(Mandatory)][AllowEmptyCollection()][AllowNull()]$Object,
         [int]$Depth = 32,
-        [string]$ContentType = 'application/json; charset=utf-8'
+        [string]$ContentType = 'application/json; charset=utf-8',
+        [string]$IfMatch,       # write only if the blob still has this ETag (HTTP 412 otherwise)
+        [switch]$IfNoneMatch    # write only if the blob does not exist yet (HTTP 409 otherwise)
     )
     $json = if ($Object -is [string]) { $Object } else { ConvertTo-Json -InputObject $Object -Depth $Depth -Compress }
     $headers = @{ 'x-ms-version' = $script:GapsioStorageVersion; 'x-ms-blob-type' = 'BlockBlob'; 'x-ms-blob-content-type' = $ContentType }
+    if ($IfMatch) { $headers['If-Match'] = $IfMatch }
+    if ($IfNoneMatch) { $headers['If-None-Match'] = '*' }
     Invoke-GapsioRest -Uri (Get-GapsioBlobUri $Container $Name) -Method PUT -Body $json -Resource 'https://storage.azure.com/' -Headers $headers | Out-Null
+}
+
+function Update-GapsioBlobList {
+    <#
+    .SYNOPSIS
+    Read-modify-write of a JSON list blob without lost updates: reads the list with its ETag, applies -Update (gets the
+    current items, returns the new items) and writes only if nobody changed the blob in between (If-Match, or
+    If-None-Match for a new blob). On a conflict (HTTP 412/409) it reads again and reapplies -Update, up to -Attempts
+    times. A read error throws – the list is never rewritten from an empty read.
+    #>
+    param([Parameter(Mandatory)][string]$Container, [Parameter(Mandatory)][string]$Name, [Parameter(Mandatory)][scriptblock]$Update, [int]$Attempts = 6)
+    for ($ublTry = 1; ; $ublTry++) {
+        $ublTag = $null
+        $ublText = Get-GapsioBlobText -Container $Container -Name $Name -ETag ([ref]$ublTag)
+        $ublItems = if ([string]::IsNullOrWhiteSpace($ublText)) { @() } else { @($ublText | ConvertFrom-Json -Depth 64 | Where-Object { $null -ne $_ }) }
+        $ublNew = @(& $Update $ublItems | Where-Object { $null -ne $_ })
+        try {
+            if ($ublTag) { Set-GapsioBlob -Container $Container -Name $Name -Object $ublNew -IfMatch $ublTag }
+            elseif ($null -eq $ublText) { Set-GapsioBlob -Container $Container -Name $Name -Object $ublNew -IfNoneMatch }
+            else { Set-GapsioBlob -Container $Container -Name $Name -Object $ublNew }
+            return
+        }
+        catch {
+            $ublStatus = $_.Exception.Data['Status']
+            if ($ublStatus -notin 409, 412 -or $ublTry -ge $Attempts) { throw }
+            Start-Sleep -Milliseconds (Get-Random -Minimum 50 -Maximum (100 * $ublTry + 150))
+        }
+    }
 }
 
 function Remove-GapsioBlob {
@@ -1099,15 +1140,8 @@ function Set-GapsioAcceptance {
     $key = [string](Get-GapsioProp $Data 'key')
     if ($key -notmatch '^[a-f0-9]{8,64}$') { throw [System.ArgumentException]::new('Invalid key.') }
     $now = [DateTime]::UtcNow
-    $list = [System.Collections.Generic.List[object]]::new()
-    $existing = $null
-    foreach ($x in Get-GapsioAcceptances -Strict) { if ($x.key -ne $key) { $list.Add($x) } else { $existing = $x } }
-    if ($Revoke) {
-        if (-not $existing) { throw [System.ArgumentException]::new('No acceptance for this key.') }
-        $existing | Add-Member -NotePropertyName revokedAt -NotePropertyValue $now.ToString('o') -Force
-        $existing | Add-Member -NotePropertyName revokedBy -NotePropertyValue $By -Force
-        $list.Add($existing); $entry = $existing; $action = 'revoke'
-    }
+    $entry = $null
+    if ($Revoke) { $action = 'revoke' }
     else {
         $just = ([string](Get-GapsioProp $Data 'justification')).Trim()
         $owner = ([string](Get-GapsioProp $Data 'owner')).Trim()
@@ -1127,9 +1161,23 @@ function Set-GapsioAcceptance {
             title = (& $clip (Get-GapsioProp $Data 'title') 300); justification = $just; owner = $owner; ticket = (& $clip (Get-GapsioProp $Data 'ticket') 100)
             expires = $expires; assignee = $assignee; acceptedBy = $By; acceptedAt = $now.ToString('o')
         }
-        $list.Add($entry); $action = 'accept'
+        $action = 'accept'
     }
-    Set-GapsioBlob -Container 'state' -Name 'acceptances.json' -Object @($list.ToArray())
+    # The list is changed inside Update-GapsioBlobList so a concurrent change by another administrator is kept.
+    $out = @{ entry = $entry }
+    Update-GapsioBlobList -Container 'state' -Name 'acceptances.json' -Update {
+        param($items)
+        $existing = $null
+        $keep = @(foreach ($x in $items) { if ($x.key -ne $key) { $x } else { $existing = $x } })
+        if ($Revoke) {
+            if (-not $existing) { throw [System.ArgumentException]::new('No acceptance for this key.') }
+            $existing | Add-Member -NotePropertyName revokedAt -NotePropertyValue $now.ToString('o') -Force
+            $existing | Add-Member -NotePropertyName revokedBy -NotePropertyValue $By -Force
+            $out.entry = $existing
+        }
+        $keep + @($out.entry)
+    }
+    $entry = $out.entry
     Add-GapsioAcceptanceLog -Entry ([pscustomobject]@{ at = $now.ToString('o'); action = $action; by = $By; key = $key; title = $entry.title; justification = $entry.justification; owner = $entry.owner; ticket = $entry.ticket; expires = $entry.expires; assignee = (Get-GapsioProp $entry 'assignee') })
     $entry
 }
@@ -1138,10 +1186,7 @@ function Add-GapsioAcceptanceLog {
     <# .SYNOPSIS Prepends one entry to the audit log (state/acceptances-log.json), capped at 5000 entries. A read error
     throws: rewriting the log from an empty read would erase the audit trail. #>
     param([Parameter(Mandatory)]$Entry)
-    $log = [System.Collections.Generic.List[object]]::new()
-    $log.Add($Entry)
-    foreach ($l in @(Get-GapsioBlob -Container 'state' -Name 'acceptances-log.json')) { if ($l -and $log.Count -lt 5000) { $log.Add($l) } }
-    Set-GapsioBlob -Container 'state' -Name 'acceptances-log.json' -Object @($log.ToArray())
+    Update-GapsioBlobList -Container 'state' -Name 'acceptances-log.json' -Update { param($items) @($Entry) + @($items | Select-Object -First 4999) }
 }
 
 function Get-GapsioAssignments {
@@ -1168,14 +1213,9 @@ function Set-GapsioAssignment {
     $key = [string](Get-GapsioProp $Data 'key')
     if ($key -notmatch '^[a-f0-9]{8,64}$') { throw [System.ArgumentException]::new('Invalid key.') }
     $now = [DateTime]::UtcNow
-    $list = [System.Collections.Generic.List[object]]::new()
-    $existing = $null
-    foreach ($x in Get-GapsioAssignments -Strict) { if ($x.key -ne $key) { $list.Add($x) } else { $existing = $x } }
     $clip = { param($v, $n) $s = ([string]$v).Trim(); if ($s.Length -gt $n) { $s.Substring(0, $n) } else { $s } }
-    if ($Clear) {
-        if (-not $existing) { throw [System.ArgumentException]::new('No assignment for this key.') }
-        $entry = $existing; $action = 'unassign'
-    }
+    $entry = $null
+    if ($Clear) { $action = 'unassign' }
     else {
         $assignee = ConvertTo-GapsioAssignee (Get-GapsioProp $Data 'assignee')
         if (-not $assignee) { throw [System.ArgumentException]::new('An assignee is required.') }
@@ -1184,9 +1224,21 @@ function Set-GapsioAssignment {
             title = (& $clip (Get-GapsioProp $Data 'title') 300); assignee = $assignee; note = (& $clip (Get-GapsioProp $Data 'note') 1000)
             assignedBy = $By; assignedAt = $now.ToString('o')
         }
-        $list.Add($entry); $action = 'assign'
+        $action = 'assign'
     }
-    Set-GapsioBlob -Container 'state' -Name 'assignments.json' -Object @($list.ToArray())
+    $out = @{ entry = $entry }
+    Update-GapsioBlobList -Container 'state' -Name 'assignments.json' -Update {
+        param($items)
+        $existing = $null
+        $keep = @(foreach ($x in $items) { if ($x.key -ne $key) { $x } else { $existing = $x } })
+        if ($Clear) {
+            if (-not $existing) { throw [System.ArgumentException]::new('No assignment for this key.') }
+            $out.entry = $existing
+            return $keep
+        }
+        $keep + @($out.entry)
+    }
+    $entry = $out.entry
     Add-GapsioAcceptanceLog -Entry ([pscustomobject]@{ at = $now.ToString('o'); action = $action; by = $By; key = $key; title = $entry.title; justification = $entry.note; assignee = $entry.assignee })
     $entry
 }

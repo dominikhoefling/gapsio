@@ -693,13 +693,20 @@ $queue = [System.Collections.Generic.List[string]]::new()
     function script:V { param($Items) [pscustomobject]@{ value = @($Items) } }
 
     function script:Invoke-GapsioRest {
-        param([string]$Uri, [string]$Method = 'GET', $Body, [string]$Resource, [hashtable]$Headers = @{}, [string]$ContentType, [switch]$Raw, [int]$MaxRetries)
+        param([string]$Uri, [string]$Method = 'GET', $Body, [string]$Resource, [hashtable]$Headers = @{}, [string]$ContentType, [switch]$Raw, [int]$MaxRetries, [ref]$ResponseHeaders)
         if ($Uri -match '\.blob\.core\.windows\.net/(.+)$') {
             $k = $Matches[1]
             if ($Method -eq 'GET' -and @($script:BlobReadFail) -contains $k) { throw (New-GapsioHttpException -Status 503 -Message "503 $k") }
-            if ($Method -eq 'PUT') { $script:Blobs[$k] = [string]$Body; return '' }
+            # Conditional writes like Azure Storage: ETag = hash of the content; If-Match -> 412, If-None-Match: * -> 409
+            if ($Method -eq 'PUT') {
+                if ($script:BeforeBlobPut) { $hook = $script:BeforeBlobPut; $script:BeforeBlobPut = $null; & $hook $k }
+                if ($Headers['If-Match'] -and (-not $script:Blobs.ContainsKey($k) -or $Headers['If-Match'] -ne "`"$(Get-GapsioHash $script:Blobs[$k])`"")) { throw (New-GapsioHttpException -Status 412 -Message "412 $k") }
+                if ($Headers['If-None-Match'] -eq '*' -and $script:Blobs.ContainsKey($k)) { throw (New-GapsioHttpException -Status 409 -Message "409 $k") }
+                $script:Blobs[$k] = [string]$Body; return ''
+            }
             if ($Method -eq 'DELETE') { if ($script:Blobs.ContainsKey($k)) { $script:Blobs.Remove($k); return '' }; throw (New-GapsioHttpException -Status 404 -Message "404 $k") }
             if (-not $script:Blobs.ContainsKey($k)) { throw (New-GapsioHttpException -Status 404 -Message "404 $k") }
+            if ($ResponseHeaders) { $ResponseHeaders.Value = @{ ETag = @("`"$(Get-GapsioHash $script:Blobs[$k])`"") } }
             if ($Raw) { return $script:Blobs[$k] } else { return ($script:Blobs[$k] | ConvertFrom-Json) }
         }
         if ($Uri -match '\.queue\.core\.windows\.net/') { $script:Queue.Add([string]$Body); return '' }
@@ -709,6 +716,7 @@ $queue = [System.Collections.Generic.List[string]]::new()
             $rows = if ($q -match '^AgentsInfo\s*\|\s*getschema') { if ($script:Hunt.AgentsSchemaFail) { throw 'getschema is not supported' }; @($script:Hunt.AgentsSchema | Where-Object { $_ } | ForEach-Object { [pscustomobject]@{ ColumnName = $_ } }) }
             elseif ($q -match '^AgentsInfo') { $script:Hunt.AgentsInfo }
             elseif ($q -match '// GapsioOffice:(\w+)') { $ok = $Matches[1]; if ($script:Hunt.OfficeFail -contains $ok) { throw (New-GapsioHttpException -Status 400 -Message "Failed to resolve table for $ok") }; if ($script:Hunt.OfficeMissing -contains $ok) { throw (New-GapsioHttpException -Status 400 -Message 'HTTP 400 for POST https://graph.microsoft.com/v1.0/security/runHuntingQuery :: {"error":{"code":"BadRequest","message":"''where'' operator: Failed to resolve table expression named ''[\"MessageEvents\"]'' in the database. Fix semantic errors in your query."}}') }; $script:Hunt.Office[$ok] }
+            elseif ($q -match '// GapsioSignIns') { if ($script:Hunt.SignInsMissing) { throw (New-GapsioHttpException -Status 400 -Message "Failed to resolve table expression named 'EntraIdSignInEvents'") }; $script:Hunt.SignIns }
             elseif ($q -match '// GapsioUsbMounts') { $script:Hunt.UsbMounts }
             elseif ($q -match '// GapsioDeviceControl') { $script:Hunt.DeviceControl }
             elseif ($q -match '// GapsioMdi') { if ($script:Hunt.MdiMissing) { throw "Failed to resolve table expression named 'IdentityDirectoryEvents'" }; $script:Hunt.Mdi }
@@ -1125,6 +1133,24 @@ Write-Host '== Accepted risks and notifications' -ForegroundColor Cyan
     & $A (@(Get-GapsioAssignments 3>$null).Count -eq 0) 'Reading for display only (notifications, counts) still degrades to an empty list'
     $script:BlobReadFail = @()
 
+    # Two administrators at the same time: the second write must not drop the first (ETag, If-Match, retry)
+    $script:BeforeBlobPut = { param($k) $l = @($script:Blobs[$k] | ConvertFrom-Json) + @([pscustomobject]@{ key = 'abcd9999'; title = 'Parallel'; justification = 'Accepted in another browser'; owner = 'Bob'; acceptedBy = 'bob@contoso.com'; acceptedAt = [DateTime]::UtcNow.ToString('o') }); $script:Blobs[$k] = ConvertTo-Json -InputObject $l -Depth 10 -Compress }
+    $keepLogC = $script:Blobs['state/acceptances-log.json']; $keepAccC = $script:Blobs['state/acceptances.json']
+    $logBefore = @($script:Blobs['state/acceptances-log.json'] | ConvertFrom-Json).Count
+    $par = Set-GapsioAcceptance -Data ([pscustomobject]@{ key = '1234abcd'; kind = 'finding'; module = 'endpoint'; title = 'Mine'; justification = 'Accepted in this browser'; owner = 'Alice' }) -By 'alice@contoso.com'
+    $accNow = @($script:Blobs['state/acceptances.json'] | ConvertFrom-Json)
+    & $A ($par.key -eq '1234abcd' -and @($accNow | Where-Object { $_.key -eq 'abcd9999' }).Count -eq 1 -and @($accNow | Where-Object { $_.key -eq '1234abcd' }).Count -eq 1 -and $null -eq $script:BeforeBlobPut) 'Concurrent acceptance: the conflicting write is retried and both exceptions are kept'
+    & $A (@($script:Blobs['state/acceptances-log.json'] | ConvertFrom-Json).Count -eq $logBefore + 1) 'Concurrent acceptance: logged once'
+    $script:BeforeBlobPut = { param($k) $l = @([pscustomobject]@{ at = [DateTime]::UtcNow.ToString('o'); action = 'assign'; by = 'bob@contoso.com'; key = 'abcd9999' }) + @($script:Blobs[$k] | ConvertFrom-Json); $script:Blobs[$k] = ConvertTo-Json -InputObject $l -Depth 10 -Compress }
+    Add-GapsioAcceptanceLog -Entry ([pscustomobject]@{ at = [DateTime]::UtcNow.ToString('o'); action = 'accept'; by = 'alice@contoso.com'; key = '1234abcd' })
+    $logNow = @($script:Blobs['state/acceptances-log.json'] | ConvertFrom-Json)
+    & $A ($logNow.Count -eq $logBefore + 3 -and $logNow[0].by -eq 'alice@contoso.com' -and $logNow[1].by -eq 'bob@contoso.com') 'Concurrent audit-log entries: none is lost'
+    $script:Blobs.Remove('state/new-list.json') | Out-Null
+    $script:BeforeBlobPut = { param($k) $script:Blobs[$k] = '[{"key":"other"}]' }
+    Update-GapsioBlobList -Container 'state' -Name 'new-list.json' -Update { param($items) @($items) + @([pscustomobject]@{ key = 'mine' }) }
+    & $A ((@($script:Blobs['state/new-list.json'] | ConvertFrom-Json).key -join ',') -eq 'other,mine') 'New list created concurrently: If-None-Match conflict is retried'
+    $script:Blobs['state/acceptances.json'] = $keepAccC; $script:Blobs['state/acceptances-log.json'] = $keepLogC; $script:Blobs.Remove('state/new-list.json') | Out-Null
+
     # Assignments: user / group / distribution list / plain e-mail, one per key, audit-logged
     $as1 = Set-GapsioAssignment -Data ([pscustomobject]@{ key = 'aaaa1111'; kind = 'finding'; module = 'endpoint'; title = 'New high'; assignee = [pscustomobject]@{ type = 'user'; id = 'u-bob'; displayName = 'Bob'; mail = 'bob@contoso.com' }; note = 'Please check' }) -By 'alice@contoso.com'
     & $A ($as1.assignee.type -eq 'user' -and $as1.assignee.mail -eq 'bob@contoso.com' -and $as1.assignedBy -eq 'alice@contoso.com') 'Assignment to an Entra user stored'
@@ -1528,6 +1554,42 @@ Assert (@($ac2.findings | Where-Object { $_.title.en -like 'Eligible Defender ro
 $access.pimActivations['g1'] = @([pscustomobject]@{ groupId = 'g1'; principalId = 'u-gina'; accessId = 'member'; action = 'selfActivate'; createdDateTime = (T 10) })
 $access.signIns = @([pscustomobject]@{ userId = 'u-alice'; createdDateTime = (T 2) }, [pscustomobject]@{ userId = 'u-gina'; createdDateTime = (T 10) })
 $e = @($ac.entitlements)
+# Sign-in reality: successful sign-ins that Conditional Access should have stopped (EntraIdSignInEvents)
+$siRow = { param($kind, $upn, $oid, $n, $client = 'Browser', $risk = 0) [pscustomobject]@{ Kind = $kind; AccountUpn = $upn; AccountObjectId = $oid; SignIns = $n; LastSeen = (T 1); Apps = '["Office 365 Exchange Online","Azure Portal"]'; Clients = "[`"$client`"]"; Countries = '["DE"]'; MaxRisk = $risk } }
+$hunting.SignInsMissing = $true
+$null = Invoke-GapsioAccessCollection 6>$null
+$acS3 = $blobs['state/access-latest.json'] | ConvertFrom-Json -Depth 64
+Assert ($acS3.signInSummary.state -eq 'unavailable' -and @($acS3.warnings | Where-Object { $_ -match 'Entra ID P2' }).Count -eq 1 -and @($acS3.findings | Where-Object { $_.category -eq 'SignIn' }).Count -eq 0) 'Table missing (no Entra ID P2): notice, state unavailable, no finding'
+$hunting.SignInsMissing = $false
+$hunting.SignIns = @((& $siRow 'legacy' 'scanner@contoso.com' 'u-scan' 7 'POP3'))
+$null = Invoke-GapsioAccessCollection 6>$null
+$acS2 = $blobs['state/access-latest.json'] | ConvertFrom-Json -Depth 64
+$legKey = @($acS2.findings | Where-Object { $_.category -eq 'SignIn' })[0].key
+Assert (@($acS2.findings | Where-Object { $_.category -eq 'SignIn' }).Count -eq 1 -and $acS2.signInSummary.legacySignIns -eq 7) 'One legacy account: one aggregated finding'
+# The last access run keeps the full data set so the demo shows the section
+$hunting.SignIns = @(
+    (& $siRow 'noca' 'alice@contoso.com' 'U-ALICE' 4),
+    (& $siRow 'legacy' 'scanner@contoso.com' 'u-scan' 120 'Authenticated SMTP'),
+    (& $siRow 'legacy' 'bob@contoso.com' 'u-bob' 3 'IMAP4'),
+    (& $siRow 'risky' 'frank@contoso.com' 'u-frank' 2 'Browser' 100),
+    (& $siRow 'noca' 'gina@contoso.com' 'u-gina' 9),
+    (& $siRow 'singlefactor' 'hank@contoso.com' 'u-hank' 5)
+)
+$null = Invoke-GapsioAccessCollection 6>$null
+$acS = $blobs['state/access-latest.json'] | ConvertFrom-Json -Depth 64
+Assert (@(& $mod { $script:HuntQueries | Where-Object { $_ -match '// GapsioSignIns' } })[-1] -match 'ErrorCode == 0' -and $acS.warnings.Count -eq 0) "Sign-in reality: query on EntraIdSignInEvents, no warning ($($acS.warnings -join ' | '))"
+$ss = $acS.signInSummary
+Assert ($ss.state -eq 'ok' -and $ss.legacyAccounts -eq 2 -and $ss.legacySignIns -eq 123 -and $ss.riskyAccounts -eq 1 -and $ss.noCaAccounts -eq 2 -and $ss.singleFactorAccounts -eq 1 -and $ss.privilegedAccounts -eq 1 -and -not $ss.truncated) "Sign-in summary: $($ss | ConvertTo-Json -Compress)"
+Assert ($acS.signIns[0].upn -eq 'alice@contoso.com' -and $acS.signIns[0].privileged -and @($acS.signIns[0].privilegedRoles) -contains 'Global Administrator' -and @($acS.signIns[0].apps).Count -eq 2) 'Sign-in rows: privileged accounts first, object ID matched case-insensitively, apps parsed'
+$sf = @($acS.findings | Where-Object { $_.category -eq 'SignIn' })
+$sfPriv = @($sf | Where-Object { $_.title.en -eq 'Privileged account signs in without MFA: alice@contoso.com' })
+Assert ($sfPriv.Count -eq 1 -and $sfPriv[0].severity -eq 'High' -and $sfPriv[0].detail.en -match 'no Conditional Access policy' -and $sfPriv[0].detail.de -match 'Global Administrator') 'Privileged account without CA: High finding per account'
+$sfLeg = @($sf | Where-Object { $_.title.en -match '^Legacy authentication succeeded for 2 account' })
+Assert ($sfLeg.Count -eq 1 -and $sfLeg[0].severity -eq 'High' -and $sfLeg[0].detail.en -match 'Authenticated SMTP, IMAP4' -and $sfLeg[0].detail.en -match 'scanner@contoso.com \(120\)') 'Legacy authentication: one aggregated High finding with clients and accounts'
+Assert ($sfLeg[0].key -eq $legKey) 'Aggregated sign-in finding keeps its key when the counts change (acceptances stay attached)'
+Assert (@($sf | Where-Object { $_.title.en -match '^Risky sign-ins succeeded for 1' -and $_.detail.en -match '1 account\(s\) with high risk' }).Count -eq 1) 'Risky sign-ins: aggregated finding'
+Assert (@($sf | Where-Object { $_.title.en -match '^1 account\(s\) signed in without any Conditional Access' -and $_.detail.en -match 'gina' -and $_.detail.en -notmatch 'alice' }).Count -eq 1) 'No CA: privileged accounts are not counted twice'
+Assert (@($sf | Where-Object { $_.title.en -match 'without MFA from unmanaged devices' -and $_.severity -eq 'Medium' }).Count -eq 1 -and $sf.Count -eq 5) "Single factor: Medium; five sign-in findings in total ($($sf.Count))"
 $fixtures.machineActions = $null; $fixtures.mdeAlerts = $null
 
 Write-Host '== End-to-end: licensing (Defender for Endpoint)' -ForegroundColor Cyan
