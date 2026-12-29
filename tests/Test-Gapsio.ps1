@@ -3669,6 +3669,77 @@ Write-Host '== Purview deterministic keys, setup aliases, assistant frontmatter 
         Assert (Test-Path -LiteralPath (Join-Path $root $p)) "SEO/docs asset exists: $p"
     }
 }
+& {
+    $qaScript = Join-Path $root 'tools/Invoke-GapsioQuickAudit.ps1'
+    Assert (Test-Path -LiteralPath $qaScript) 'Quick Audit script exists: tools/Invoke-GapsioQuickAudit.ps1'
+    . $qaScript -NoRun
+
+    # All-null inputs degrade gracefully to skipped with zero findings
+    $emptyRep = Get-QuickAuditFindings
+    Assert ($emptyRep.total -eq 0 -and @($emptyRep.checks | Where-Object { $_.status -eq 'skipped' }).Count -eq 4) 'Quick Audit marks all checks skipped when permissions/data are absent'
+
+    # Full analysis path
+    $samplePolicies = @(
+        @{
+            name     = 'Bad Policy <script>alert(1)</script>'
+            settings = @(
+                @{
+                    settingInstance = @{
+                        settingDefinitionId          = 'device_vendor_msft_policy_config_defender_excludedpaths'
+                        simpleSettingCollectionValue = @(
+                            @{ value = 'C:\*' }
+                            @{ value = 'powershell.exe' }
+                        )
+                    }
+                }
+                @{
+                    settingInstance = @{
+                        settingDefinitionId         = 'device_vendor_msft_policy_config_defender_attacksurfacereductionrules'
+                        groupSettingCollectionValue = @(
+                            @{
+                                children = @(
+                                    @{ choiceSettingValue = @{ value = 'asr_rule_audit' } }
+                                )
+                            }
+                        )
+                    }
+                }
+            )
+        }
+    )
+    $sampleCa = @(
+        @{
+            displayName   = 'All Users Unprotected'
+            state         = 'enabled'
+            conditions    = @{ users = @{ includeUsers = @('All'); excludeUsers = @(); excludeGroups = @() } }
+            grantControls = @{ builtInControls = @('mfa') }
+        }
+        @{
+            displayName = 'Report Only Test'
+            state       = 'enabledForReportingButNotEnforced'
+            conditions  = @{}
+        }
+    )
+    $sampleGa = @(1..5 | ForEach-Object { @{ id = "ga-$_" } })
+    $sampleSa = @(1..4 | ForEach-Object { @{ id = "sa-$_" } })
+    $sampleHunting = @{
+        tamperOff         = 2
+        passiveMode       = 1
+        clickFixOutdated  = 3
+        mdoThreatsInInbox = 4
+        dlpBehaviors      = 5
+        dlpAlerts         = 0
+    }
+    $rep = Get-QuickAuditFindings -Policies $samplePolicies -CaPolicies $sampleCa -GlobalAdminAssignments $sampleGa -SecurityAdminAssignments $sampleSa -Hunting $sampleHunting
+    $ids = @($rep.findings | ForEach-Object { $_.id })
+    foreach ($expectedId in @('qa.broad_exclusions', 'qa.local_admin_merge', 'qa.asr_audit_or_off', 'qa.ca_device_code', 'qa.ca_legacy_auth', 'qa.ca_admin_phish_resistant', 'qa.ca_report_only', 'qa.ca_no_breakglass', 'qa.standing_ga', 'qa.standing_secadmin', 'qa.tamper_off', 'qa.passive_mode', 'qa.clickfix_outdated', 'qa.mdo_inbox', 'qa.dlp_behaviors')) {
+        Assert ($ids -contains $expectedId) "Quick Audit detects finding $expectedId"
+    }
+    $htmlEn = ConvertTo-QuickAuditHtml -Report $rep -Lang en -TenantHint 'Contoso <script>'
+    $htmlDe = ConvertTo-QuickAuditHtml -Report $rep -Lang de -TenantHint 'Contoso <script>'
+    Assert ($htmlEn -match '&lt;script&gt;alert\(1\)&lt;/script&gt;' -and $htmlEn -notmatch '<script>alert\(1\)</script>') 'Quick Audit EN HTML escapes untrusted script tags'
+    Assert ($htmlEn -match 'Top 5 Priority Actions' -and $htmlDe -match 'Top-5-Handlungsempfehlungen') 'Quick Audit renders EN and DE Top-5 sections'
+}
 
 if ($OutDir) {
     New-Item -ItemType Directory -Force -Path $OutDir | Out-Null

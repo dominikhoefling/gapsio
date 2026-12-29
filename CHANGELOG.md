@@ -6,6 +6,13 @@ a **patch** version only fixes bugs. Update with `./setup/Update-Gapsio.ps1 -Res
 
 ## [Unreleased]
 
+## [0.18.0] – 2026-12-29
+
+Adds a zero-deployment, read-only 30-second Quick Audit script (`tools/Invoke-GapsioQuickAudit.ps1`) that runs locally or in Azure Cloud Shell using an existing `az login` session and writes a self-contained EN/DE HTML report. No new permissions required.
+
+### Added
+- **Zero-deployment Quick Audit (`tools/Invoke-GapsioQuickAudit.ps1`, `docs/quick-audit.md`, `build/New-GapsioRelease.ps1`)**: read-only Microsoft Graph audit script with zero Azure deployment, zero app registration and zero third-party modules. Checks Intune Defender exclusions & `DisableLocalAdminMerge`, ASR rules in Audit/Off mode, Conditional Access gaps (Device Code Flow, Legacy Auth, phishing-resistant MFA for admins, report-only policies, missing break-glass exclusions), standing Global/Security Administrators, and optional Advanced Hunting signals (Tamper Protection, Passive mode, ClickFix platform `< 4.18.2608`, MDO inbox threats, Purview `BehaviorInfo` alert tuning). Gracefully marks missing permissions as `skipped`. Shipped inside `gapsio.zip` under `tools/` and documented on `docs/quick-audit.md`.
+
 ## [0.17.0] – 2026-12-26
 
 Adds six features: exploitable vulnerabilities (CVEs) correlated with the device's protection, sign-in reality stage 2 (device code flow and privileged sign-ins without phishing-resistant MFA), a weekly management report to Teams or Power Automate, the optional tenant baseline (CIS/CISA SCuBA Entra ID checks and Microsoft Secure Score), the opt-in Office policy baseline (EOP/Defender for Office 365 against Microsoft Standard/Strict) and the MSP fleet (many customer tenants, one installation). **New permissions only if you turn on the new features:** `Tenant` (`Policy.Read.All`, `RoleManagement.Read.Directory`, `SecurityEvents.Read.All`) and `OfficePolicies` (`Exchange.ManageAsApp` plus the read-only Entra role Global Reader). Existing installations keep their permissions; `Update-Gapsio.ps1` adds the new timers `CollectTenant` and `SendReport` (both do nothing until enabled).

@@ -56,6 +56,7 @@ nav:
   - Overview: index.md
   - Get started:
       - Quick start: getting-started.md
+      - 30-second Quick Audit (no Azure): quick-audit.md
       - Installation: installation.md
       - Features and permissions: permissions.md
       - Separation of duties: separation-of-duties.md

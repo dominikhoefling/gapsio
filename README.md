@@ -45,6 +45,9 @@ stays free, see the [open-core promise](docs/manifesto.md).
 
 ## Quick start (Azure Cloud Shell, PowerShell)
 
+Want a read-only snapshot first without deploying Azure resources? Run `./tools/Invoke-GapsioQuickAudit.ps1 -OpenReport`
+from the extracted release zip (see [30-second Quick Audit](docs/quick-audit.md)).
+
 ```powershell
 Invoke-WebRequest https://github.com/dominikhoefling/gapsio/releases/latest/download/gapsio.zip -OutFile gapsio.zip
 Expand-Archive gapsio.zip -DestinationPath . -Force; cd gapsio
