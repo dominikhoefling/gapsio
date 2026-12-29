@@ -45,6 +45,7 @@ At the end the script prints the portal URL. Sign in with an account that has th
 
 ## Next steps
 
+- Try without deploying Azure first: [30-second Quick Audit (`Invoke-GapsioQuickAudit.ps1`)](quick-audit.md)
 - Choose features: [features and permissions](permissions.md)
 - All installation options, device inventory, Deploy to Azure: [installation](installation.md)
 - Keep Gapsio current: [updates](updates.md)

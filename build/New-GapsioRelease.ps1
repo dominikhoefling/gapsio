@@ -1,4 +1,4 @@
-#Requires -Version 7.2
+﻿#Requires -Version 7.2
 <#
 .SYNOPSIS
     Builds the release assets in dist/release – the same files the GitHub release workflow publishes.
@@ -34,6 +34,11 @@ $stage = Join-Path ([IO.Path]::GetTempPath()) "gapsio-release-$([guid]::NewGuid(
 $bundle = Join-Path $stage 'gapsio'
 New-Item -ItemType Directory -Force -Path (Join-Path $bundle 'dist') | Out-Null
 Copy-Item -Recurse -Path (Join-Path $root 'setup'), (Join-Path $root 'deploy') -Destination $bundle
+$quickAudit = Join-Path $root 'tools/Invoke-GapsioQuickAudit.ps1'
+if (Test-Path $quickAudit) {
+    New-Item -ItemType Directory -Force -Path (Join-Path $bundle 'tools') | Out-Null
+    Copy-Item -Path $quickAudit -Destination (Join-Path $bundle 'tools/Invoke-GapsioQuickAudit.ps1')
+}
 Copy-Item -Path $pkg -Destination (Join-Path $bundle 'dist/gapsio-functionapp.zip')
 foreach ($f in 'README.md', 'CHANGELOG.md', 'LICENSE', 'SECURITY.md', 'SUPPORT.md') { if (Test-Path (Join-Path $root $f)) { Copy-Item (Join-Path $root $f) $bundle } }
 Compress-Archive -Path $bundle -DestinationPath (Join-Path $OutDir 'gapsio.zip') -CompressionLevel Optimal
